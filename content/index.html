@@ -432,6 +432,23 @@
   .set-body { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
   /* Fiche vidéo : blocs blancs sur fond gris, couleurs franches */
   .sheet.vsheet { background: #f3f4f7; }
+  /* Fiche vidéo : en-tête « ciel pixel » comme le reste de l'app, contenu blanc en dessous */
+  .sheet.vsheet:not(.writing) { padding-top: 0; }
+  .sheet.vsheet:not(.writing) > .grip { position: absolute; left: 50%; top: 8px; margin: 0; transform: translateX(-50%); z-index: 3; }
+  .sheet.vsheet:not(.writing) > .grip::after { background: rgba(255,255,255,.55); }
+  .vs-hero { position: relative; margin: 0 -18px 4px; padding: 34px 18px 20px; overflow: hidden; background: #2c3c77; border-radius: var(--r-l) var(--r-l) 0 0; }
+  .vs-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .vs-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8,10,24,.18), rgba(8,10,24,.5)); pointer-events: none; }
+  .vs-hero-in { position: relative; z-index: 1; }
+  .vs-hero .vs-title { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.3); caret-color: #fff; }
+  .vs-hero .vs-title::placeholder { color: rgba(255,255,255,.55); }
+  .vs-hero .st6 i { border-radius: 0; background: rgba(255,255,255,.28); }
+  .vs-hero .st6::before { border-radius: 0; background: rgba(255,255,255,.28); }
+  .vs-hero .st6.past i, .vs-hero .st6.now i, .vs-hero .st6.past::before, .vs-hero .st6.now::before { background: var(--c); }
+  .vs-hero .st6.now i { box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
+  .vs-hero .st6 span { color: rgba(255,255,255,.8); }
+  .vs-h b { display: inline-flex; align-items: center; gap: 8px; }
+  .vs-h b .pix { width: 22px; height: 22px; }
   .vs-title { width: 100%; border: 0; outline: 0; background: none; font-family: var(--body); font-weight: 700; font-size: 26px; letter-spacing: -.02em; line-height: 1.15; padding: 4px 2px 0; text-align: center; }
   .vs-title::placeholder { color: var(--faint); }
   .vs-card { background: #fff; border-radius: var(--r-l); padding: 14px 16px; margin-top: 12px; box-shadow: 0 1px 2px rgba(20,20,30,.04); }
@@ -1526,12 +1543,12 @@ function useTemplate(id, k) { const v = vid(id); v.notes = TEMPLATES[k]; touch(v
 /* Feuille vidéo (mobile) */
 function videoSheetHtml(v) {
   const n = refsOf(v.id).length
-  return `<input class="vs-title" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
-    ${stageBlock(v)}
-    <div class="vs-card"><div class="vs-h"><b>Accroche</b><span>3 premières secondes</span></div><input class="hook-in" id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
-    <div class="vs-card"><div class="vs-h"><b>Script</b><span>${countLine(v.notes)}</span></div><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span>` : `<span class="sc-e">Touche pour écrire ton script</span>`}</button></div>
-    <div class="vs-card"><div class="vs-h"><b>Inspirations</b><span>${n || ''}</span></div>${refsBlock(v)}</div>
-    <div class="vs-card"><div class="vs-h"><b>Infos</b></div>${detailsBlock(v)}</div>
+  return `<div class="vs-hero"><canvas id="vs-sky" aria-hidden="true"></canvas><div class="vs-hero-in"><input class="vs-title" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
+    ${stageBlock(v)}</div></div>
+    <div class="vs-card"><div class="vs-h"><b>${pixIcon('idee')}Accroche</b><span>3 premières secondes</span></div><input class="hook-in" id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
+    <div class="vs-card"><div class="vs-h"><b>${pixIcon('mic')}Script</b><span>${countLine(v.notes)}</span></div><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span>` : `<span class="sc-e">Touche pour écrire ton script</span>`}</button></div>
+    <div class="vs-card"><div class="vs-h"><b>${pixIcon('inspi')}Inspirations</b><span>${n || ''}</span></div>${refsBlock(v)}</div>
+    <div class="vs-card"><div class="vs-h"><b>${pixIcon('cal')}Infos</b></div>${detailsBlock(v)}</div>
     <button class="vs-del" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
 /* ═════════ Écriture du script (mobile) : le panneau de la vidéo s'agrandit et devient l'éditeur ═════════ */
@@ -1643,15 +1660,33 @@ function openSheet(kind, id) {
 }
 function closeSheet(keepLock) {
   if (writerId) closeWriter(true)
+  cancelAnimationFrame(heroRaf)
   if (sheetKind === 'video') dropEmptyVideo(openId)
   sheetKind = null; openId = null
   $('sheet').classList.remove('show', 'vsheet'); $('sheet-bg').classList.remove('show')
   if (!keepLock) { const y = +(document.body.dataset.scroll || 0); document.body.classList.remove('locked'); document.body.style.top = ''; window.scrollTo(0, y) }
   document.activeElement && document.activeElement.blur && document.activeElement.blur(); render()
 }
+/* En-tête de la fiche vidéo : une fenêtre sur le ciel de l'accueil, recopié en direct */
+let heroRaf = 0
+function heroSky() {
+  cancelAnimationFrame(heroRaf)
+  let last = 0
+  const tick = ts => {
+    const c = $('vs-sky'), src = $('sky'); if (!c || !src || !src.width || !c.getBoundingClientRect) return
+    if (ts - last > 60) {
+      last = ts; const r = c.getBoundingClientRect(); if (!r.width) { heroRaf = requestAnimationFrame(tick); return }
+      const k = src.width / (src.getBoundingClientRect().width || innerWidth), w = Math.round(r.width * k), h = Math.round(r.height * k)
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, Math.min(src.width, w), Math.min(src.height, h), 0, 0, w, h)
+    }
+    heroRaf = requestAnimationFrame(tick)
+  }
+  heroRaf = requestAnimationFrame(tick)
+}
 function renderSheet() {
   const body = $('sheet-body')
-  if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v) }
+  if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v); heroSky() }
   else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
   else if (sheetKind === 'plan') {
     const list = videos().filter(v => v.stage < LIVE).sort((a, b) => (a.due ? 1 : 0) - (b.due ? 1 : 0) || b.updatedAt - a.updatedAt)
