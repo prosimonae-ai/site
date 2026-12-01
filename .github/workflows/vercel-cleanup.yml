@@ -1,0 +1,42 @@
+# Nettoyage Vercel : après chaque mise en ligne, ne garde que les 3 dernières versions du site.
+# Vercel crée une copie complète du site à chaque envoi (~160 Mo) ; sans nettoyage, ça s'accumule.
+# À configurer une fois dans GitHub → Settings → Secrets and variables → Actions :
+#   VERCEL_TOKEN   : un jeton créé sur https://vercel.com/account/tokens
+#   VERCEL_PROJECT : le nom du projet Vercel (tel qu'affiché dans le tableau de bord)
+#   VERCEL_TEAM    : (facultatif) l'identifiant de l'équipe, seulement si le projet est dans une équipe
+# Sans VERCEL_TOKEN, le nettoyage ne fait rien.
+name: Nettoyage Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-cleanup
+  cancel-in-progress: true
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supprimer les anciennes versions (garde les 3 dernières)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PROJECT: ${{ secrets.VERCEL_PROJECT }}
+          TEAM: ${{ secrets.VERCEL_TEAM }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$PROJECT" ]; then echo "VERCEL_TOKEN ou VERCEL_PROJECT manquant : rien à faire."; exit 0; fi
+          # on laisse le temps à la nouvelle version d'être en ligne avant de faire le ménage
+          sleep 120
+          Q="projectId=$PROJECT&limit=100"; [ -n "$TEAM" ] && Q="$Q&teamId=$TEAM"
+          T=""; [ -n "$TEAM" ] && T="?teamId=$TEAM"
+          LIST=$(curl -sf -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v6/deployments?$Q") || { echo "Lecture des versions impossible"; exit 1; }
+          # versions prêtes : on garde les 3 plus récentes (dont celle en ligne) ; versions en échec ou annulées : on les supprime toutes sauf la plus récente
+          OLD_READY=$(echo "$LIST" | jq -r '[.deployments[] | select(.state == "READY")] | sort_by(.created) | reverse | .[3:] | .[].uid')
+          OLD_FAILED=$(echo "$LIST" | jq -r '[.deployments[] | select(.state == "ERROR" or .state == "CANCELED")] | sort_by(.created) | reverse | .[1:] | .[].uid')
+          n=0
+          for id in $OLD_READY $OLD_FAILED; do
+            curl -sf -X DELETE -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id$T" > /dev/null && n=$((n+1))
+          done
+          echo "$n ancienne(s) version(s) supprimée(s)."
