@@ -148,9 +148,11 @@
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
-  #sky-veil { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .32s cubic-bezier(.2,.8,.2,1); }
-  body[data-view="home"] #sky-veil { opacity: 0; }
-  body[data-view="studio"] #sky-veil { background: rgba(255,255,255,.97); }
+  /* Hors de l'accueil, le ciel lui-même est flouté et assombri (pas de calque par-dessus : Safari colore ses barres d'après les éléments fixes) */
+  #sky { transition: filter .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); }
+  body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64) saturate(1.2); transform: scale(1.08); }
+  body[data-view="studio"] #sky { visibility: hidden; }
+  body[data-view="studio"] main { background: #fff; }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
   body:not([data-view="home"]):not([data-view="studio"]) main .vhead h1, body:not([data-view="home"]):not([data-view="studio"]) main .cal-head h2, body:not([data-view="home"]):not([data-view="studio"]) main .dd-h b { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
   body:not([data-view="home"]):not([data-view="studio"]) main .vhead .lede, body:not([data-view="home"]):not([data-view="studio"]) main .label, body:not([data-view="home"]):not([data-view="studio"]) main .label button, body:not([data-view="home"]):not([data-view="studio"]) main .bar-top .tc, body:not([data-view="home"]):not([data-view="studio"]) main .cal-wd, body:not([data-view="home"]):not([data-view="studio"]) main .view > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .view > div > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .empty b { color: rgba(255,255,255,.85); }
@@ -519,7 +521,7 @@
     .pal .foot.desk-only { display: flex !important; }
     .app { display: grid; grid-template-columns: var(--sbw) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
     .app.collapsed { --sbw: 76px; }
-    #sky, #sky-veil { left: var(--sbw); width: auto; }
+    #sky { left: var(--sbw); width: auto; }
     .side { z-index: 5; }
     .side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); background: #fff; overflow: hidden; }
     .side .brand { padding: 6px 10px 18px; white-space: nowrap; font-family: var(--display); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
@@ -692,7 +694,6 @@
 <body data-view="home">
 <div class="app" id="app">
 <canvas id="sky" aria-hidden="true"></canvas>
-<div id="sky-veil" aria-hidden="true"></div>
 
 <!-- ═══ BARRE LATÉRALE (ordinateur) ═══ -->
 <aside class="side" id="side">
@@ -1108,7 +1109,7 @@ const Sky = {
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map((v, i) => Math.round(v * (1 - k) + [8, 10, 24][i] * k)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
     const k = view === 'home' || view === 'studio' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
-    document.documentElement.style.background = bot; document.body.style.background = bot
+    document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top
   },
   base(m) { return m.startsWith('nuit') ? 'nuit' : SKY_PAL[m] ? m : 'jour' },
   fx(m) { return m.includes('pluie') ? 'pluie' : m.includes('neige') ? 'neige' : m.includes('orage') ? 'orage' : null },
