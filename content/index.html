@@ -1045,12 +1045,14 @@ const WEATHER = c => c === 0 ? ['☀️', 'sun'] : c <= 2 ? ['🌤️', 'sun'] :
 const distKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) }
 let ctxBusy = false
 async function getJson(url) { const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(url, { signal: c.signal }); return await r.json() } finally { clearTimeout(t) } }
-function locate() { return new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej, { maximumAge: 10 * 60e3, timeout: 10000, enableHighAccuracy: false }) : rej(new Error('geo'))) }
+function locate() { return new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude, speed: p.coords.speed }), rej, { maximumAge: 10 * 60e3, timeout: 10000, enableHighAccuracy: false }) : rej(new Error('geo'))) }
 // Type de lieu d'après OpenStreetMap : forêt, parc, plage, salle de sport, ville ou campagne
 function areaOf(os) {
   if (!os || !os.elements) return null
   const tg = os.elements.map(e => e.tags || {}), has = (k, vs) => tg.some(x => vs.includes(x[k]))
   if (has('leisure', ['sports_centre', 'fitness_centre', 'fitness_station', 'stadium'])) return 'sport'
+  if (has('shop', ['supermarket', 'convenience'])) return 'marche'
+  if (has('railway', ['station', 'halt', 'subway_entrance', 'tram_stop']) || has('public_transport', ['station'])) return 'gare'
   if (has('natural', ['beach', 'coastline', 'water', 'bay']) || has('leisure', ['beach_resort'])) return 'plage'
   if (has('landuse', ['forest']) || has('natural', ['wood'])) return 'foret'
   if (has('leisure', ['park', 'garden', 'nature_reserve'])) return 'parc'
@@ -1068,10 +1070,11 @@ async function refreshCtx(force) {
     const [w, g, os] = await Promise.all([
       getJson(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`).catch(() => null),
       (c.city && c.lat && distKm(c, pos) < 3) ? Promise.resolve({ city: c.city }) : getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lon}&localityLanguage=fr`).catch(() => null),
-      moved ? getJson('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(`[out:json][timeout:8];is_in(${pos.lat},${pos.lon})->.a;area.a[~"^(landuse|leisure|natural)$"~"."];out tags;`)).catch(() => null) : Promise.resolve(null),
+      moved ? getJson('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(`[out:json][timeout:8];is_in(${pos.lat},${pos.lon})->.a;area.a[~"^(landuse|leisure|natural)$"~"."];out tags;(nwr(around:60,${pos.lat},${pos.lon})[leisure~"^(fitness_centre|sports_centre)$"];nwr(around:50,${pos.lat},${pos.lon})[shop~"^(supermarket|convenience)$"];nwr(around:120,${pos.lat},${pos.lon})[railway~"^(station|halt|subway_entrance|tram_stop)$"];nwr(around:120,${pos.lat},${pos.lon})[public_transport=station];);out tags;`)).catch(() => null) : Promise.resolve(null),
     ])
     const area = moved ? areaOf(os) : c.area
-    prefs.ctx = { ...pos, at: now(), area, city: (g && (g.city || g.locality)) || c.city || '', temp: w?.current ? Math.round(w.current.temperature_2m) : null, code: w?.current?.weather_code ?? null, isDay: w?.current?.is_day ?? null, sunset: w?.daily?.sunset?.[0] ? new Date(w.daily.sunset[0]).getTime() : null, sunrise: w?.daily?.sunrise?.[0] ? new Date(w.daily.sunrise[0]).getTime() : null }
+    prefs.ctx = { ...pos, at: now(), area,  // speed : vitesse en m/s (en train ou en voiture, on affiche la gare)
+      city: (g && (g.city || g.locality)) || c.city || '', temp: w?.current ? Math.round(w.current.temperature_2m) : null, code: w?.current?.weather_code ?? null, isDay: w?.current?.is_day ?? null, sunset: w?.daily?.sunset?.[0] ? new Date(w.daily.sunset[0]).getTime() : null, sunrise: w?.daily?.sunrise?.[0] ? new Date(w.daily.sunrise[0]).getTime() : null }
     savePrefs(); if (view === 'home') renderHome()
   } catch (e) { if (e && e.code === 1) { prefs.geo = false; savePrefs(); toast('Localisation refusée. Tu peux la réactiver dans les réglages du navigateur.'); if (view === 'home') renderHome() } }
   finally { ctxBusy = false }
@@ -1238,6 +1241,7 @@ function sceneOf() {
   const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null; if (!c) return null
   if (prefs.home && distKm(prefs.home, c) < .15) return 'maison'
   if (prefs.gym && distKm(prefs.gym, c) < .15) return 'sport'
+  if (c.speed > 7) return 'gare'
   return c.area || (c.city ? 'ville' : 'campagne')
 }
 /* ═════════ « Rue néon » : ta rue en pixel art (immeuble, café, enseignes, lampadaires, reflets), décor de « chez moi » ═════════
@@ -1247,9 +1251,9 @@ const ST_MODES = {
   golden: { far: [150, 96, 120], farLit: [255, 200, 140], mid: [120, 78, 104], mid2: [100, 64, 92], fg: [150, 98, 112], fg2: [124, 80, 98], trim: [196, 138, 140], street: [70, 52, 76], side: [110, 82, 102], glass: [200, 140, 140], neon: .45, lit: .3 },
   jour: { far: [168, 186, 214], farLit: [210, 225, 245], mid: [196, 184, 206], mid2: [172, 160, 186], fg: [232, 214, 200], fg2: [206, 186, 172], trim: [250, 244, 236], street: [104, 104, 120], side: [168, 164, 178], glass: [150, 190, 232], neon: 0, lit: 0 },
 }
-const ST_FONT = { C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], T: ['111', '010', '010', '010', '010'], L: ['100', '100', '100', '100', '111'] }
+const ST_FONT = { C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], T: ['111', '010', '010', '010', '010'], L: ['100', '100', '100', '100', '111'], G: ['111', '100', '101', '101', '111'], Y: ['101', '101', '010', '010', '010'], M: ['101', '111', '111', '101', '101'], R: ['110', '101', '110', '101', '101'] }
 const ST_BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
+function drawStreet(buf, lw, lh, skyCol, mode, rain, t, kind = 'maison') {
   // la rue est posée tout en bas de l'écran : les immeubles gardent leur taille mais montent moins haut dans le ciel
   const M = ST_MODES[mode], night = mode === 'nuit', SY = lh + (isDesk() ? -10 : 14), ROAD = SY + 7
   const ox = Math.round((lw - 135) / 2), X = v => ox + v, Y = v => SY - 198 + v
@@ -1287,7 +1291,7 @@ function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
   rect(fx - 3, ftop - 3, fw + 6, 3, M.trim); rect(fx - 1, ftop - 6, fw + 2, 3, M.fg2)
   rect(fx + 8, ftop - 14, 5, 8, M.fg2); rect(fx + 7, ftop - 15, 7, 1, M.trim); rect(fx + 56, ftop - 12, 4, 6, M.fg2)
   for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) {
-    const x = fx + 6 + i * 17, y = ftop + 8 + f * 22, home = f === 1 && i === 2, id = f * 9 + i + 50
+    const x = fx + 6 + i * 17, y = ftop + 8 + f * 22, home = kind === 'maison' && f === 1 && i === 2, id = f * 9 + i + 50
     const on = home || scHash(id, 6) < M.lit, warm = scHash(id, 7)
     rect(x - 2, y - 2, 11, 16, M.trim); const g = home ? (mode === 'jour' ? M.glass : [255, 150, 190]) : on ? (warm > .7 ? [140, 175, 255] : [255, 190, 104]) : M.glass
     rect(x, y, 7, 12, g); rect(x + 3, y, 1, 12, M.trim, .8); rect(x, y + 5, 7, 1, M.trim, .8)
@@ -1310,6 +1314,28 @@ function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
   const word = (txt, x, y, c, vertical) => { [...txt].forEach((ch, n) => { const g = ST_FONT[ch]; if (!g) return; const ox2 = vertical ? x : x + n * 4, oy = vertical ? y + n * 6 : y; g.forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') put(ox2 + i, oy + j, neonOn ? mixc(c, [255, 255, 255], .35) : mixc(c, [60, 50, 70], .6)) })) }); if (neonOn) glow(x + (vertical ? 1 : txt.length * 2), y + (vertical ? txt.length * 3 : 2), vertical ? 18 : 14, c, .5 * M.neon) }
   word('CAFE', fx + 12, cy - 11, [70, 230, 255]); put(fx + 25, cy - 13, neonOn ? [200, 250, 255] : [60, 70, 80])
   rect(fx + fw + 2, Y(120), 7, 34, [30, 22, 40]); word('HOTEL', fx + fw + 4, Y(122), [255, 70, 170], true)
+  // grande enseigne lumineuse sur le toit : on voit tout de suite où on est
+  const SIGN = { sport: ['GYM', [255, 96, 60]], marche: ['MARCHE', [90, 255, 150]], gare: ['GARE', [90, 170, 255]] }[kind]
+  if (SIGN) {
+    const [txt, col] = SIGN, w2 = txt.length * 8 + 6, sx = fx + Math.round((fw - w2) / 2), sy = ftop - 24
+    rect(sx + 4, sy + 14, 1, 10, [20, 18, 30]); rect(sx + w2 - 5, sy + 14, 1, 10, [20, 18, 30]); rect(sx + 4, sy + 18, w2 - 8, 1, [20, 18, 30])
+    rect(sx, sy, w2, 14, [18, 14, 30]); rect(sx, sy, w2, 1, mixc(col, [0, 0, 0], .5))
+    ;[...txt].forEach((ch, n) => { const g = ST_FONT[ch]; if (!g) return; g.forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') rect(sx + 4 + n * 8 + i * 2, sy + 2 + j * 2, 2, 2, neonOn ? mixc(col, [255, 255, 255], .35) : mixc(col, [60, 50, 70], .6)) })) })
+    if (neonOn) glow(sx + w2 / 2, sy + 7, w2 * .7, col, .45 * M.neon)
+    if (kind === 'sport') { const dx = sx + w2 + 3, dy = sy + 4; rect(dx, dy, 2, 6, col); rect(dx + 2, dy + 2, 6, 2, col); rect(dx + 8, dy, 2, 6, col) }
+  }
+  // gare : un viaduc et un train de nuit qui passe de temps en temps
+  if (kind === 'gare') {
+    const vy = SY - 58
+    rect(0, vy, lw, 4, mode === 'jour' ? [150, 140, 160] : [52, 46, 80]); rect(0, vy + 4, lw, 1, [24, 20, 40])
+    for (let x = -((t * 0) | 0) % 16; x < lw; x += 16) rect(x, vy + 5, 3, 40, mode === 'jour' ? [130, 122, 144] : [40, 36, 64])
+    rect(0, vy - 3, lw, 1, [24, 20, 40]); for (let x = 0; x < lw; x += 4) put(x, vy - 2, [24, 20, 40])
+    const L = 96, span = lw + L + 120, tx = (t * 3) % span - L
+    if (tx > -L && tx < lw) { rect(tx, vy - 10, L, 8, mode === 'jour' ? [226, 232, 240] : [70, 80, 120]); rect(tx, vy - 3, L, 1, [40, 120, 200]); rect(tx + L, vy - 8, 3, 6, mode === 'jour' ? [226, 232, 240] : [70, 80, 120])
+      for (let k = 0; k < L; k += 24) rect(tx + k, vy - 10, 1, 8, [30, 30, 50])
+      for (let k = 3; k < L - 2; k += 6) { const on = mode !== 'jour'; rect(tx + k, vy - 8, 4, 3, on ? [255, 226, 150] : [150, 190, 232]); if (on) glow(tx + k + 2, vy - 6, 5, [255, 220, 140], .2) }
+      if (mode !== 'jour') { put(tx + L + 2, vy - 5, [255, 250, 220]); glow(tx + L + 3, vy - 5, 10, [255, 240, 200], .5) } }
+  }
   // trottoir, lampadaires, chaussée
   rect(0, SY, lw, ROAD - SY, M.side); rect(0, SY, lw, 1, mixc(M.side, [255, 255, 255], .15)); rect(0, ROAD, lw, lh - ROAD, M.street)
   ;[X(8), X(112)].forEach(x => { rect(x, SY - 46, 2, 46, [22, 20, 34]); rect(x - 1, SY - 48, 6, 2, [22, 20, 34]); rect(x + 3, SY - 46, 2, 1, mode === 'jour' ? [200, 200, 200] : [255, 230, 160])
@@ -1540,12 +1566,12 @@ const Sky = {
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) if (M[y * lw + x]) set(x, y, !mk(x, y - 2) ? CL[0] : !mk(x, y + 2) ? CL[2] : CL[1])
     if (fx === 'pluie' || fx === 'orage') { const ground = Math.round(lh * .74); this.drops.forEach(d => { d.y += d.v * dt * (fx === 'orage' ? 1.3 : 1); d.x -= d.v * .3 * dt; if (d.y > ground) { const sc = [200, 214, 232]; front(d.x - 1, ground, sc); front(d.x + 1, ground, sc); front(d.x - 2, ground + 1, sc); front(d.x + 2, ground + 1, sc); d.y = -rr(2, lh * .4); d.x = Math.random() * (lw + 10) } for (let k = 0; k < d.l; k++) front(d.x + k * .3, d.y - k, k === 0 ? [235, 242, 252] : this.dark(m) ? [150, 170, 205] : [120, 142, 175]) }) }
     if (fx === 'neige') this.flakes.forEach(f => { f.y += f.v * dt; f.ph += .02 * dt; if (f.y > lh) { f.y = -3; f.x = Math.random() * lw } const x = f.x + Math.sin(f.ph) * 3; front(x, f.y, [255, 255, 255]); if (f.big) { front(x + 1, f.y, [235, 242, 250]); front(x, f.y + 1, [235, 242, 250]) } })
-    if (this.place === 'maison' || this.place === 'ville') {
-      const smode = this.dark(m) ? 'nuit' : b === 'golden' ? 'golden' : 'jour', st = Math.floor(t / 5), key = [smode, !!fx, st, lw, lh].join()
+    if (['maison', 'ville', 'sport', 'marche', 'gare'].includes(this.place)) {
+      const smode = this.dark(m) ? 'nuit' : b === 'golden' ? 'golden' : 'jour', st = Math.floor(t / 5), key = [smode, !!fx, st, lw, lh, this.place].join()
       if (this.stKey !== key) {
         this.stKey = key; if (!this.stBuf || this.stBuf.length !== lw * lh * 4) this.stBuf = new Uint8ClampedArray(lw * lh * 4)
         const pal = SKY_PAL[b].sky.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), skyCol = y => { const f = Math.min(1, y / (lh - 1)) * (pal.length - 1), i = Math.min(pal.length - 2, Math.floor(f)), k = f - i; return pal[i].map((v, j) => v + (pal[i + 1][j] - v) * k) }
-        drawStreet(this.stBuf, lw, lh, skyCol, smode, fx === 'pluie' || fx === 'orage', st)
+        drawStreet(this.stBuf, lw, lh, skyCol, smode, fx === 'pluie' || fx === 'orage', st, this.place)
       }
       const S = this.stBuf; for (let o = 0; o < S.length; o += 4) if (S[o + 3]) { D[o] = S[o]; D[o + 1] = S[o + 1]; D[o + 2] = S[o + 2]; D[o + 3] = 255 }
     } else drawScene(this.place, front, lw, lh, this.dark(m), t, this.pal)
