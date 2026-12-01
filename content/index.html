@@ -115,6 +115,14 @@
   .deadline .d.late { color: var(--rec); font-weight: 700; }
   .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-only { display: none !important; }
+  #sky { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #v-home > *:not(#sky) { position: relative; z-index: 1; }
+  #v-home.dark h1, #v-home.dark .brand { color: #fff; }
+  #v-home.dark .ctx { background: rgba(255,255,255,.14); color: rgba(255,255,255,.85); }
+  #v-home.dark .resume, #v-home.dark .geo-ask { color: rgba(255,255,255,.75); }
+  #v-home.dark .resume b { color: #fff; }
+  #v-home.dark .resume:hover, #v-home.dark .geo-ask:hover { background: rgba(255,255,255,.1); }
+  #v-home.dark .icon-btn { background: rgba(255,255,255,.14); color: #fff; }
   .hero-simple { min-height: calc(100vh - var(--tab-h) - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding: 20px 0; }
   .hero-simple h1 { font-size: 34px; max-width: 16ch; }
   .ctx { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 20px; background: var(--soft); font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -323,6 +331,8 @@
     .pal .foot.desk-only { display: flex !important; }
     .app { display: grid; grid-template-columns: var(--sbw) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
     .app.collapsed { --sbw: 76px; }
+    #sky { left: var(--sbw); width: auto; }
+    .side { z-index: 5; }
     .side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); background: #fff; overflow: hidden; }
     .side .brand { padding: 6px 10px 18px; white-space: nowrap; }
     .side .search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--muted); font-size: 14px; margin-bottom: 14px; white-space: nowrap; }
@@ -469,6 +479,7 @@
 <main>
 <!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
 <section class="view active" id="v-home">
+  <canvas id="sky" aria-hidden="true"></canvas>
   <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
   <div class="hero-simple">
     <div id="ctx"></div>
@@ -674,6 +685,7 @@ function go(v) {
   view = v
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
   document.querySelectorAll('#side-nav button, #tabbar button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
+  if (v !== 'home') { $('v-home').classList.remove('dark'); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff') }
   window.scrollTo(0, 0); render()
 }
 function toggleSide() { $('app').classList.toggle('collapsed'); prefs.side = $('app').classList.contains('collapsed') ? 'collapsed' : ''; savePrefs() }
@@ -788,6 +800,91 @@ function pickMessage() {
   const slot = Math.floor(now() / (20 * 60e3)) // le message reste stable 20 minutes
   return pool[slot % pool.length].txt
 }
+/* ── Ciel animé derrière l'accueil : météo + moment de la journée ──
+   Aperçu possible avec ?ciel=soleil | nuages | pluie | orage | neige | brouillard | golden | nuit | jour   */
+const Sky = {
+  mode: null, parts: [], flash: 0, raf: 0, last: 0, w: 0, h: 0, t: 0,
+  pick() {
+    const forced = new URLSearchParams(location.search).get('ciel')
+    if (forced) return forced
+    const t = now(), h = new Date().getHours()
+    const c = prefs.geo && prefs.ctx && t - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
+    const night = c && c.isDay !== null && c.isDay !== undefined ? c.isDay === 0 : (h < 7 || h >= 20)
+    const kind = c && c.code !== null ? WEATHER(c.code)[1] : null
+    if (kind === 'storm') return night ? 'nuit-orage' : 'orage'
+    if (kind === 'rain') return night ? 'nuit-pluie' : 'pluie'
+    if (kind === 'snow') return night ? 'nuit-neige' : 'neige'
+    if (kind === 'fog') return 'brouillard'
+    if (night) return 'nuit'
+    if (c && c.sunset && t < c.sunset + 10 * 60e3 && c.sunset - t < 60 * 60e3) return 'golden'
+    if (kind === 'cloud') return 'nuages'
+    if (kind === 'sun') return 'soleil'
+    return 'jour'
+  },
+  dark(m) { return m.startsWith('nuit') || m === 'orage' },
+  set(mode) {
+    $('v-home').classList.toggle('dark', this.dark(mode))
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.dark(mode) ? '#10183a' : '#ffffff')
+    if (mode === this.mode && this.raf) return
+    this.mode = mode; this.resize(); this.seed(); this.start()
+  },
+  resize() {
+    const c = $('sky'), r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1)
+    this.w = r.width || innerWidth; this.h = r.height || innerHeight
+    c.width = Math.round(this.w * d); c.height = Math.round(this.h * d); this.x = c.getContext('2d'); this.x.setTransform(d, 0, 0, d, 0, 0)
+  },
+  seed() {
+    const W = this.w, H = this.h, m = this.mode, rnd = (a, b) => a + Math.random() * (b - a), P = []
+    const area = Math.min(1.8, Math.max(.6, W * H / (400 * 800)))
+    if (m.includes('pluie') || m.includes('orage')) for (let i = 0; i < (m.includes('orage') ? 220 : 140) * area; i++) P.push({ k: 'drop', x: rnd(0, W), y: rnd(-H, H), l: rnd(12, 24), v: rnd(9, 15) })
+    if (m.includes('neige')) for (let i = 0; i < 110 * area; i++) P.push({ k: 'flake', x: rnd(0, W), y: rnd(-H, H), r: rnd(1.2, 3.6), v: rnd(.5, 1.4), ph: rnd(0, 6.28) })
+    if (m.startsWith('nuit')) for (let i = 0; i < 110 * area; i++) P.push({ k: 'star', x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.4, 1.6), ph: rnd(0, 6.28), sp: rnd(.6, 2) })
+    if (m === 'nuages' || m === 'soleil' || m.includes('pluie') || m.includes('orage')) for (let i = 0; i < (m === 'soleil' ? 3 : 6); i++) P.push({ k: 'cloud', x: rnd(-200, W), y: rnd(H * .02, H * (m === 'soleil' ? .3 : .45)), s: rnd(.6, 1.3), v: rnd(.08, .25) })
+    if (m === 'brouillard') for (let i = 0; i < 7; i++) P.push({ k: 'haze', x: rnd(-W, W), y: rnd(H * .1, H), s: rnd(.8, 1.8), v: rnd(.1, .3) })
+    if (m === 'jour') for (let i = 0; i < 3; i++) P.push({ k: 'orb', x: rnd(0, W), y: rnd(0, H), r: rnd(W * .35, W * .6), ph: rnd(0, 6.28), c: ['rgba(255,225,199,.8)', 'rgba(217,232,255,.8)', 'rgba(227,248,236,.8)'][i] })
+    this.parts = P
+  },
+  start() {
+    cancelAnimationFrame(this.raf)
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const loop = ts => {
+      if (view !== 'home' || document.hidden) { this.raf = 0; return }
+      const dt = Math.min(3, (ts - (this.last || ts)) / 16.7); this.last = ts; this.t += dt
+      this.draw(dt); this.raf = still ? 0 : requestAnimationFrame(loop)
+    }
+    this.last = 0; this.raf = requestAnimationFrame(loop)
+  },
+  bg(stops) { const g = this.x.createLinearGradient(0, 0, 0, this.h); stops.forEach(([o, c]) => g.addColorStop(o, c)); this.x.fillStyle = g; this.x.fillRect(0, 0, this.w, this.h) },
+  glow(x, y, r, c, a = 1) { const g = this.x.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,0)'); this.x.globalAlpha = a; this.x.fillStyle = g; this.x.fillRect(x - r, y - r, r * 2, r * 2); this.x.globalAlpha = 1 },
+  cloud(x, y, s, col) { const X = this.x; X.fillStyle = col; X.beginPath(); [[0, 0, 38], [34, -14, 30], [64, 2, 34], [30, 12, 30], [-30, 8, 26]].forEach(([dx, dy, r]) => { X.moveTo(x + dx * s + r * s, y + dy * s); X.arc(x + dx * s, y + dy * s, r * s, 0, 6.29) }); X.fill() },
+  draw(dt) {
+    const X = this.x, W = this.w, H = this.h, m = this.mode, t = this.t
+    const BG = {
+      soleil: [[0, '#ffe9b8'], [.45, '#fff6df'], [1, '#ffffff']], nuages: [[0, '#dfe7f1'], [.6, '#f4f7fb'], [1, '#ffffff']],
+      pluie: [[0, '#b9c8da'], [.6, '#e3eaf2'], [1, '#f6f8fb']], orage: [[0, '#4a5570'], [.6, '#7b869c'], [1, '#a9b2c3']],
+      neige: [[0, '#c9d8ea'], [.6, '#e9f0f8'], [1, '#f8fbff']], brouillard: [[0, '#dcdde2'], [1, '#f6f6f8']],
+      golden: [[0, '#ffb27a'], [.45, '#ffd8b5'], [1, '#fff4ea']], jour: [[0, '#ffffff'], [1, '#ffffff']],
+      nuit: [[0, '#0b1230'], [.6, '#1c2752'], [1, '#2c3a6b']],
+    }
+    this.bg(BG[m.startsWith('nuit') ? 'nuit' : m] || BG.jour)
+    if (m === 'soleil') { const p = 1 + Math.sin(t * .02) * .04; this.glow(W * .82, H * .1, W * .7 * p, 'rgba(255,214,120,.75)'); this.glow(W * .82, H * .1, W * .18, 'rgba(255,240,200,.95)') }
+    if (m === 'golden') { this.glow(W * .5, H * 1.02, W * 1.1, 'rgba(255,140,70,.55)'); this.glow(W * .5, H * .98, W * .3, 'rgba(255,200,120,.9)') }
+    if (m.startsWith('nuit')) { this.glow(W * .8, H * .12, W * .25, 'rgba(200,215,255,.25)'); X.fillStyle = '#f4f1e6'; X.beginPath(); X.arc(W * .8, H * .12, Math.min(W, H) * .045, 0, 6.29); X.fill() }
+    this.parts.forEach(p => {
+      if (p.k === 'orb') this.glow(p.x + Math.sin(t * .004 + p.ph) * 60, p.y + Math.cos(t * .003 + p.ph) * 50, p.r, p.c, .7)
+      else if (p.k === 'star') { X.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * .02 * p.sp + p.ph)); X.fillStyle = '#fff'; X.beginPath(); X.arc(p.x, p.y, p.r, 0, 6.29); X.fill(); X.globalAlpha = 1 }
+      else if (p.k === 'cloud') { p.x += p.v * dt; if (p.x > W + 160) p.x = -200; this.cloud(p.x, p.y, p.s, m === 'orage' || m.startsWith('nuit') ? 'rgba(60,70,95,.55)' : m.includes('pluie') ? 'rgba(170,185,205,.65)' : 'rgba(255,255,255,.92)') }
+      else if (p.k === 'haze') { p.x += p.v * dt; if (p.x > W * 1.5) p.x = -W; X.save(); X.translate(p.x, p.y); X.scale(p.s * 3, p.s * .5); this.glow(0, 0, 120, 'rgba(255,255,255,.85)'); X.restore() }
+      else if (p.k === 'drop') { p.y += p.v * dt; p.x -= p.v * .18 * dt; if (p.y > H) { p.y = -20; p.x = Math.random() * (W + 60) } X.strokeStyle = this.dark(m) ? 'rgba(200,215,240,.45)' : 'rgba(80,110,150,.35)'; X.lineWidth = 1.2; X.beginPath(); X.moveTo(p.x, p.y); X.lineTo(p.x + p.l * .18, p.y - p.l); X.stroke() }
+      else if (p.k === 'flake') { p.y += p.v * dt; p.ph += .02 * dt; if (p.y > H) { p.y = -6; p.x = Math.random() * W } X.fillStyle = 'rgba(255,255,255,.95)'; X.beginPath(); X.arc(p.x + Math.sin(p.ph) * 12, p.y, p.r, 0, 6.29); X.fill() }
+    })
+    if (m.includes('orage')) { if (Math.random() < .004 * dt) this.flash = 1; if (this.flash > 0) { X.fillStyle = `rgba(255,255,255,${this.flash * .55})`; X.fillRect(0, 0, W, H); this.flash -= .06 * dt } }
+    // fondu vers le blanc en bas : la barre d'onglets se raccorde en douceur
+    if (!this.dark(m)) { const g = X.createLinearGradient(0, H * .7, 0, H); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.9)'); X.fillStyle = g; X.fillRect(0, H * .7, W, H * .3) }
+  },
+}
+window.addEventListener('resize', () => { if (view === 'home' && Sky.mode) { Sky.resize(); Sky.seed() } })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && Sky.mode) Sky.start() })
 function renderHome() {
   refreshCtx()
   const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
@@ -796,6 +893,7 @@ function renderHome() {
   if (c && prefs.home && distKm(prefs.home, c) < 0.3) parts.push('🏠')
   $('ctx').innerHTML = `<span class="ctx">${esc(parts.join(' · '))}</span>`
   $('hello').textContent = pickMessage()
+  Sky.set(Sky.pick())
   const f = focusVideo()
   $('resume').innerHTML = f ? `<button class="resume" onclick="openVideo('${f.id}')">Reprendre <b>${esc(f.title || 'ta vidéo')}</b> →</button>` : ''
   $('geo-ask').innerHTML = !prefs.geo && !prefs.geoDismissed && 'geolocation' in navigator ? `<button class="geo-ask" onclick="enableGeo()">📍 Messages selon la météo et l'endroit où je suis</button>` : ''
