@@ -1250,7 +1250,8 @@ const ST_MODES = {
 const ST_FONT = { C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], T: ['111', '010', '010', '010', '010'], L: ['100', '100', '100', '100', '111'] }
 const ST_BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
-  const M = ST_MODES[mode], night = mode === 'nuit', SY = lh - Math.round((isDesk() ? 30 : 142) / 3), ROAD = SY + 7
+  // la rue est posée tout en bas de l'écran : les immeubles gardent leur taille mais montent moins haut dans le ciel
+  const M = ST_MODES[mode], night = mode === 'nuit', SY = lh + (isDesk() ? -10 : 14), ROAD = SY + 7
   const ox = Math.round((lw - 135) / 2), X = v => ox + v, Y = v => SY - 198 + v
   const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
   buf.fill(0)
@@ -1259,7 +1260,7 @@ function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
   const rect = (x, y, w, h, c, a) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c, a) }
   const glow = (cx, cy, r, c, st = .5) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const d = Math.hypot(x - cx, y - cy) / r; if (d >= 1) continue; const k = (1 - d) ** 1.6 * st, th = (ST_BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] + .5) / 16; if (k > th * .9) put(x, y, c, Math.min(.55, k + .12)) } }
   // ville au loin, sur toute la largeur
-  for (let i = 0, x = -2; x < lw; i++) { const w = 6 + (scHash(i, 9) * 8 | 0), h = 22 + (scHash(i, 8) * 40 | 0); rect(x, SY - h, w - 1, h, M.far); if (scHash(i, 5) > .7) { rect(x + (w >> 1) - 1, SY - h - 6, 1, 6, M.far); if (night && Math.sin(t * .1 + i) > 0) put(x + (w >> 1) - 1, SY - h - 6, [255, 60, 60]) } for (let yy = SY - h + 3; yy < SY - 4; yy += 3) for (let xx = x + 1; xx < x + w - 2; xx += 2) if (scHash(xx * 13 + yy, 3) > (night ? .72 : .9)) put(xx, yy, M.farLit, night ? 1 : .5); x += w }
+  for (let i = 0, x = -2; x < lw; i++) { const w = 6 + (scHash(i, 9) * 8 | 0), h = 40 + (scHash(i, 8) * 70 | 0); rect(x, SY - h, w - 1, h, M.far); if (scHash(i, 5) > .7) { rect(x + (w >> 1) - 1, SY - h - 6, 1, 6, M.far); if (night && Math.sin(t * .1 + i) > 0) put(x + (w >> 1) - 1, SY - h - 6, [255, 60, 60]) } for (let yy = SY - h + 3; yy < SY - 4; yy += 3) for (let xx = x + 1; xx < x + w - 2; xx += 2) if (scHash(xx * 13 + yy, 3) > (night ? .72 : .9)) put(xx, yy, M.farLit, night ? 1 : .5); x += w }
   // immeubles du plan moyen (et d'autres sur les côtés quand l'écran est large)
   const building = (x0, w, top, seed) => {
     rect(x0, top, w, SY - top, M.mid); rect(x0 + w - 2, top, 2, SY - top, M.mid2); rect(x0 - 1, top - 2, w + 2, 2, M.trim); rect(x0, top, w, 1, M.mid2)
@@ -1271,22 +1272,22 @@ function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
       if (scHash(id, 11) > .82) { rect(x + 4, y + 4, 3, 2, mixc(M.mid2, [120, 120, 140], .4)); put(x + 5, y + 6, [20, 20, 30]) }
     }
   }
-  for (let i = 1, x = X(-4) - 38; x > -40; i++, x -= 38) building(x, 36, Y(100 + (scHash(i, 3) * 20 | 0)), 10 + i)
-  for (let i = 1, x = X(96) + 46; x < lw; i++, x += 40) building(x, 38, Y(96 + (scHash(i, 4) * 20 | 0)), 20 + i)
-  building(X(-4), 34, Y(106), 1); building(X(96), 44, Y(98), 2)
+  for (let i = 1, x = X(-4) - 38; x > -40; i++, x -= 38) building(x, 36, Y(64 + (scHash(i, 3) * 30 | 0)), 10 + i)
+  for (let i = 1, x = X(96) + 46; x < lw; i++, x += 40) building(x, 38, Y(60 + (scHash(i, 4) * 30 | 0)), 20 + i)
+  building(X(-4), 34, Y(70), 1); building(X(96), 44, Y(58), 2)
   // fils électriques et linge
   const wire = (x1, y1, x2, y2, sag) => { for (let x = x1; x <= x2; x++) { const k = (x - x1) / (x2 - x1); put(x, y1 + (y2 - y1) * k + Math.sin(k * Math.PI) * sag, [16, 14, 28], mode === 'jour' ? .7 : 1) } }
-  wire(X(28), Y(108), X(98), Y(100), 7); wire(X(28), Y(116), X(98), Y(110), 5)
+  wire(X(28), Y(74), X(98), Y(64), 9); wire(X(28), Y(86), X(98), Y(80), 6)
   const linge = [[255, 110, 150], [110, 200, 255], [255, 220, 120], [250, 250, 250]]
-  for (let i = 0; i < 5; i++) { const x = 38 + i * 11, k = (x - 28) / 70, y = 108 + (100 - 108) * k + Math.sin(k * Math.PI) * 7 + 1, sw = Math.round(Math.sin(t * .08 + i) * .6); rect(X(x) + sw, Y(y), 5, 6 - (i % 2) * 2, linge[i % 4], night ? .55 : .9) }
+  for (let i = 0; i < 5; i++) { const x = 38 + i * 11, k = (x - 28) / 70, y = 74 + (64 - 74) * k + Math.sin(k * Math.PI) * 9 + 1, sw = Math.round(Math.sin(t * .08 + i) * .6); rect(X(x) + sw, Y(y), 5, 6 - (i % 2) * 2, linge[i % 4], night ? .55 : .9) }
   // ton immeuble au premier plan
-  const fx = X(22), fw = 74, ftop = Y(124)
+  const fx = X(22), fw = 74, ftop = Y(96)
   rect(fx, ftop, fw, SY - ftop, M.fg); rect(fx + fw - 4, ftop, 4, SY - ftop, M.fg2)
   for (let y = ftop + 2; y < SY; y += 2) for (let x = fx; x < fx + fw - 4; x++) if (ST_BAYER[y % 4][((x % 4) + 4) % 4] === 0) put(x, y, M.fg2, .6)
   rect(fx - 3, ftop - 3, fw + 6, 3, M.trim); rect(fx - 1, ftop - 6, fw + 2, 3, M.fg2)
   rect(fx + 8, ftop - 14, 5, 8, M.fg2); rect(fx + 7, ftop - 15, 7, 1, M.trim); rect(fx + 56, ftop - 12, 4, 6, M.fg2)
-  for (let f = 0; f < 2; f++) for (let i = 0; i < 4; i++) {
-    const x = fx + 6 + i * 17, y = ftop + 6 + f * 17, home = f === 1 && i === 2, id = f * 9 + i + 50
+  for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) {
+    const x = fx + 6 + i * 17, y = ftop + 8 + f * 22, home = f === 1 && i === 2, id = f * 9 + i + 50
     const on = home || scHash(id, 6) < M.lit, warm = scHash(id, 7)
     rect(x - 2, y - 2, 11, 16, M.trim); const g = home ? (mode === 'jour' ? M.glass : [255, 150, 190]) : on ? (warm > .7 ? [140, 175, 255] : [255, 190, 104]) : M.glass
     rect(x, y, 7, 12, g); rect(x + 3, y, 1, 12, M.trim, .8); rect(x, y + 5, 7, 1, M.trim, .8)
@@ -1307,8 +1308,8 @@ function drawStreet(buf, lw, lh, skyCol, mode, rain, t) {
   // enseignes néon qui grésillent
   const neonOn = M.neon && !(night && scHash(Math.floor(t / 6), 3) > .93)
   const word = (txt, x, y, c, vertical) => { [...txt].forEach((ch, n) => { const g = ST_FONT[ch]; if (!g) return; const ox2 = vertical ? x : x + n * 4, oy = vertical ? y + n * 6 : y; g.forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') put(ox2 + i, oy + j, neonOn ? mixc(c, [255, 255, 255], .35) : mixc(c, [60, 50, 70], .6)) })) }); if (neonOn) glow(x + (vertical ? 1 : txt.length * 2), y + (vertical ? txt.length * 3 : 2), vertical ? 18 : 14, c, .5 * M.neon) }
-  word('CAFE', fx + 12, cy - 12, [70, 230, 255]); put(fx + 25, cy - 14, neonOn ? [200, 250, 255] : [60, 70, 80])
-  rect(fx + fw + 2, Y(130), 7, 34, [30, 22, 40]); word('HOTEL', fx + fw + 4, Y(132), [255, 70, 170], true)
+  word('CAFE', fx + 12, cy - 11, [70, 230, 255]); put(fx + 25, cy - 13, neonOn ? [200, 250, 255] : [60, 70, 80])
+  rect(fx + fw + 2, Y(120), 7, 34, [30, 22, 40]); word('HOTEL', fx + fw + 4, Y(122), [255, 70, 170], true)
   // trottoir, lampadaires, chaussée
   rect(0, SY, lw, ROAD - SY, M.side); rect(0, SY, lw, 1, mixc(M.side, [255, 255, 255], .15)); rect(0, ROAD, lw, lh - ROAD, M.street)
   ;[X(8), X(112)].forEach(x => { rect(x, SY - 46, 2, 46, [22, 20, 34]); rect(x - 1, SY - 48, 6, 2, [22, 20, 34]); rect(x + 3, SY - 46, 2, 1, mode === 'jour' ? [200, 200, 200] : [255, 230, 160])
