@@ -427,8 +427,7 @@
     /* Progrès */
     .prog-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .prog-grid > * { margin: 0 !important; }
-    .p-heat { grid-column: span 8; } .p-stats { grid-column: span 4; } .p-chart { grid-column: span 6; } .p-dist { grid-column: span 6; } .p-pub { grid-column: span 6; } .p-goal { grid-column: span 6; }
-    .p-stats .stats { grid-template-columns: 1fr 1fr; }
+    .p-stats { grid-column: span 12; } .p-stats.card-w { background: none; border: 0; padding: 0; } .p-heat { grid-column: span 12; } .p-pub { grid-column: span 7; } .p-goal { grid-column: span 5; }
 
     /* Feuilles = fenêtres centrées */
     .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(640px, 92vw); max-height: 88vh; border-radius: 24px; padding: 22px 28px 28px; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; box-shadow: 0 30px 80px rgba(20,20,22,.25); }
@@ -694,12 +693,11 @@ function ringSvg(p, color) {
   const r = 12, c = 2 * Math.PI * r
   return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="${r}" fill="none" stroke="#e4e4ea" stroke-width="4"/><circle cx="15" cy="15" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, p))}"/></svg>`
 }
-function statsHtml(full) {
-  const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1
+function statsHtml() {
+  const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length
   return `<div class="stat${st ? ' hot' : ''}"><b>${st}${st ? ' 🔥' : ''}</b><span>jour${st > 1 ? 's' : ''} d'affilée</span></div>
     <div class="stat"><div class="ring">${ringSvg(pw / g, pw >= g ? 'var(--s5)' : 'var(--rec)')}<b>${pw}/${g}</b></div><span>publiée${pw > 1 ? 's' : ''} cette semaine</span></div>
-    <div class="stat"><b>${minutesSince(startOfWeek())}</b><span>min de travail cette semaine</span></div>
-    ${full ? `<div class="stat desk-only"><b>${videos().filter(v => v.stage < LIVE).length}</b><span>vidéos en cours</span></div>` : ''}`
+    <div class="stat"><b>${live}</b><span>en ligne au total</span></div>`
 }
 function renderHome() {
   const h = new Date().getHours()
@@ -883,26 +881,15 @@ function heatCells(weeks) {
   }
   return cells
 }
-function minutesChart() {
-  const W = 480, H = 170, pad = 24, n = 8, wk = startOfWeek()
-  const data = Array.from({ length: n }, (_, i) => { const s = wk - (n - 1 - i) * 7 * 864e5; return { s, m: S.log.filter(l => l.type === 'session' && l.at >= s && l.at < s + 7 * 864e5).reduce((a, l) => a + (l.min || 0), 0) } })
-  const max = Math.max(30, ...data.map(d => d.m)), bw = (W - pad * 2) / n
-  const bars = data.map((d, i) => { const h = (H - 50) * d.m / max, x = pad + i * bw + 6, y = H - 26 - h; return `<rect x="${x}" y="${y}" width="${bw - 12}" height="${Math.max(2, h)}" rx="5" fill="${i === n - 1 ? '#ff3b30' : '#ffb3ad'}"/>${d.m ? `<text class="v" x="${x + (bw - 12) / 2}" y="${y - 6}" text-anchor="middle">${d.m}</text>` : ''}<text x="${x + (bw - 12) / 2}" y="${H - 8}" text-anchor="middle">${new Date(d.s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</text>` }).join('')
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutes de travail par semaine"><line x1="${pad}" x2="${W - pad}" y1="${H - 26}" y2="${H - 26}" stroke="#ececf0"/>${bars}</svg>`
-}
 function renderProgress() {
   const live = videos().filter(v => v.stage === LIVE).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
-  const mins = minutesSince(0), weeks = isDesk() ? 26 : 17, active = [...activeDays().keys()].filter(k => k >= dayKey(startOfWeek() - (weeks - 1) * 7 * 864e5)).length
-  const counts = STAGES.map((_, i) => videos().filter(v => v.stage === i).length), tot = counts.reduce((a, b) => a + b, 0) || 1
+  const weeks = isDesk() ? 26 : 17, active = [...activeDays().keys()].filter(k => k >= dayKey(startOfWeek() - (weeks - 1) * 7 * 864e5)).length
   const box = (cls, inner) => `<div class="${cls}${isDesk() ? ' card-w' : ''}">${inner}</div>`
   $('prog-body').innerHTML =
-    box('p-heat', `<div class="label"><span>${weeks} dernières semaines</span></div><div class="heat-wrap"><div class="heat">${heatCells(weeks)}</div></div><div class="heat-legend"><span>${plural(active, 'jour actif', 'jours actifs')}</span><span>moins ▢ ▣ plus</span></div>`)
-    + box('p-stats', `<div class="label"><span>En chiffres</span></div><div class="stats" style="margin:0">${statsHtml(false)}<div class="stat"><b>${live.length}</b><span>en ligne au total</span></div><div class="stat"><b>${mins >= 120 ? Math.round(mins / 60) + ' h' : mins}</b><span>${mins >= 120 ? 'de travail au total' : 'min au total'}</span></div><div class="stat"><b>${refs().length}</b><span>dans le carnet</span></div></div>`)
-    + box('p-chart chart', `<div class="label"><span>Minutes de travail par semaine</span></div>${minutesChart()}`)
-    + box('p-dist', `<div class="label"><span>Où en sont tes vidéos</span></div><div class="dist">${counts.map((c, i) => c ? `<i style="width:${c / tot * 100}%;background:${STAGES[i].color}" title="${STAGES[i].name} : ${c}"></i>` : '').join('')}</div><div class="dist-legend">${STAGES.map((s, i) => `<span><i style="background:${s.color}"></i>${s.name} ${counts[i]}</span>`).join('')}</div>`)
+    box('p-stats', `<div class="stats" style="margin:0">${statsHtml()}</div>`)
+    + box('p-heat', `<div class="label"><span>${weeks} dernières semaines</span></div><div class="heat-wrap"><div class="heat">${heatCells(weeks)}</div></div><div class="heat-legend"><span>${plural(active, 'jour actif', 'jours actifs')}</span><span>moins ▢ ▣ plus</span></div>`)
     + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
     + box('p-goal', `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
-      <div class="label"><span>Enregistrement</span></div><p class="hint">${sync.status()}</p>
       <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`)
 }
 function setGoal(d) { S.settings.weeklyGoal = Math.max(1, Math.min(14, (S.settings.weeklyGoal || 1) + d)); touchSettings(); persist(); render(); buzz(6) }
