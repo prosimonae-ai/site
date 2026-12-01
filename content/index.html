@@ -752,6 +752,31 @@
     main .vcard.late .due { background: rgba(255,59,48,.85); color: #fff; }
     main .vcard .thumbs img { background: rgba(255,255,255,.1); }
     main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
+    /* Progrès, calendrier, réglages et recherche : même verre sombre que les cartes Vidéos */
+    main .p-stats .stat { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    main .p-stats .stat b { color: #fff; }
+    main .p-stats .stat span { color: color-mix(in srgb, var(--c) 55%, #fff); }
+    main .p-cal { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: var(--r-l); padding: 14px 12px 12px; }
+    main .cal-head h2 { text-shadow: none; }
+    main .cday { background: rgba(255,255,255,.07); color: #fff; }
+    main .cday.l1 { background: rgba(255,59,48,.28); } main .cday.l2 { background: rgba(255,59,48,.5); } main .cday.l3 { background: rgba(255,59,48,.78); }
+    main .cday.today .dn { background: #fff; color: #141416; }
+    main .cday.sel { border-color: #fff; }
+    main .cday.out { opacity: .3; }
+    main .panel { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
+    main .goal-row .txt small, main .panel .hint, main .view > .hint { color: rgba(255,255,255,.6); }
+    main .stepper { background: rgba(255,255,255,.12); }
+    main .stepper button { color: #fff; }
+    main .btn { background: rgba(255,255,255,.12); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    main .btn.dark { background: #fff; color: #141416; }
+    .pal-bg { background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    .pal { background: rgba(14,15,28,.86); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); color-scheme: dark; }
+    .pal .in { border-bottom-color: rgba(255,255,255,.1); }
+    .pal .in input { color: #fff; } .pal .in input::placeholder { color: rgba(255,255,255,.4); }
+    .pal li.on { background: rgba(255,255,255,.1); }
+    .pal li .ic { background: rgba(255,255,255,.1); }
+    .pal li .tx span, .pal .sec { color: rgba(255,255,255,.55); }
+    .pal .btn { background: rgba(255,255,255,.12); color: #fff; }
     /* Accueil figé : rien ne glisse, seuls les boutons réagissent */
     #v-home.active { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
     #v-home .hero-simple { flex: 1; min-height: 0; }
