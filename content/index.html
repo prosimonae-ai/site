@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Content">
 <title>Content</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23ff3b30'/></svg>">
@@ -143,11 +143,12 @@
   .deadline .d.late { color: var(--rec); font-weight: 700; }
   .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-only { display: none !important; }
-  #sky { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  /* Hauteur « grande » du navigateur : le ciel passe sous les barres de Safari et ne se redimensionne pas quand elles se replient */
+  #sky { position: fixed; top: 0; right: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
-  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .32s cubic-bezier(.2,.8,.2,1); }
+  #sky-veil { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .32s cubic-bezier(.2,.8,.2,1); }
   body[data-view="home"] #sky-veil { opacity: 0; }
   body[data-view="studio"] #sky-veil { background: rgba(255,255,255,.97); }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
@@ -929,7 +930,8 @@ function go(v) {
   view = v; document.body.dataset.view = v
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
   document.querySelectorAll('#side-nav button, #tabbar button[data-v], .side .foot button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
-  if (v !== 'home') { $('v-home').classList.remove('dark'); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff') }
+  if (v !== 'home') $('v-home').classList.remove('dark')
+  Sky.chrome()
   window.scrollTo(0, 0); render(); cascade($('v-' + v))
 }
 function cascade(sec) {
@@ -1100,12 +1102,20 @@ const Sky = {
     if (kind === 'sun') return 'soleil'
     return 'jour'
   },
+  // Barres de Safari (haut et bas) aux couleurs du ciel, voile compris hors de l'accueil : plus de bandes blanches
+  chrome() {
+    if (!this.pal) return
+    const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map((v, i) => Math.round(v * (1 - k) + [8, 10, 24][i] * k)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
+    const k = view === 'home' || view === 'studio' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
+    document.documentElement.style.background = bot; document.body.style.background = bot
+  },
   base(m) { return m.startsWith('nuit') ? 'nuit' : SKY_PAL[m] ? m : 'jour' },
   fx(m) { return m.includes('pluie') ? 'pluie' : m.includes('neige') ? 'neige' : m.includes('orage') ? 'orage' : null },
   dark(m) { return m.startsWith('nuit') || m === 'orage' },
   set(mode) {
     $('v-home').classList.toggle('dark', this.dark(mode)); document.body.classList.toggle('sky-dark', this.dark(mode))
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.dark(mode) ? '#10183a' : '#ffffff')
+    this.pal = SKY_PAL[this.base(mode)].sky; this.chrome()
     if (mode === this.mode && this.raf) return
     this.mode = mode; this.resize(); this.seed(); this.start()
   },
@@ -1242,7 +1252,8 @@ const Sky = {
     if (!this.dark(m)) { const f = X.createLinearGradient(0, H * .72, 0, H); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(255,255,255,.92)'); X.fillStyle = f; X.fillRect(0, H * .72, W, H * .28) }
   },
 }
-window.addEventListener('resize', () => { if (Sky.mode) { Sky.resize(); Sky.seed() } })
+let skyW = innerWidth
+window.addEventListener('resize', () => { if (Sky.mode && innerWidth !== skyW) { skyW = innerWidth; Sky.resize(); Sky.seed() } })
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Sky.mode) Sky.start() })
 function renderHome() {
   refreshCtx()
