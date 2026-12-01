@@ -332,21 +332,24 @@
   .script-card .sc-x { font-family: var(--serif); font-size: 16px; line-height: 1.45; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .script-card .sc-m { font-family: var(--mono); font-size: 12px; color: var(--muted); }
   .script-card .sc-e { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 500; }
-  /* Écran d'écriture plein écran (mobile) : la barre d'outils reste collée au-dessus du clavier */
-  .writer { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 55; background: rgba(20,20,22,.35); display: flex; flex-direction: column; }
-  .writer .w-card { flex: 1; min-height: 0; margin-top: calc(env(safe-area-inset-top, 0px) + 72px); background: #fff; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -10px 30px rgba(20,20,22,.15); }
-  .writer .w-card.dragging { transition: none; }
-  .writer .w-top { padding: 4px 18px 8px; touch-action: none; cursor: grab; }
-  .writer .w-top .grip { margin: 4px auto 2px; }
-  .writer .w-head { display: flex; align-items: baseline; gap: 10px; }
-  .writer .w-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .writer textarea { flex: 1; min-height: 0; width: 100%; border: 0; outline: 0; resize: none; padding: 6px 20px 18px; font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26262b; background: none; }
-  .writer textarea::placeholder { color: var(--faint); }
-  .writer .w-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fafafb; }
-  .writer .w-done { flex: 0 0 auto; padding: 10px 14px; }
-  .writer .w-tools { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .writer .w-tools::-webkit-scrollbar { display: none; }
-  .writer .w-tools .btn, .writer .w-tools .chip { flex: 0 0 auto; }
+  /* Éditeur de script : le panneau de la vidéo s'agrandit et se transforme (mobile) */
+  .sheet.anim { transition: transform .26s cubic-bezier(.2,.8,.2,1), height .32s cubic-bezier(.2,.8,.2,1), bottom .2s ease; }
+  .sheet.writing { display: flex; flex-direction: column; padding: 0; overflow: hidden; max-height: none; }
+  .sheet.writing > .grip { display: none; }
+  .sheet.writing #sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: fadeIn .25s ease both; }
+  .sheet.back #sheet-body { animation: fadeIn .25s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .w-top { padding: 4px 18px 8px; touch-action: none; }
+  .w-top .grip { margin: 4px auto 2px; }
+  .w-head { display: flex; align-items: baseline; gap: 10px; }
+  .w-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #w-text { flex: 1; min-height: 0; width: 100%; border: 0; outline: 0; resize: none; padding: 6px 20px 18px; font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26262b; background: none; }
+  #w-text::placeholder { color: var(--faint); }
+  .w-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fafafb; }
+  .w-back { flex: 0 0 auto; padding: 10px 14px; }
+  .w-tools { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .w-tools::-webkit-scrollbar { display: none; }
+  .w-tools .btn, .w-tools .chip { flex: 0 0 auto; }
   .mic.on { background: var(--rec) !important; color: #fff !important; border-color: var(--rec) !important; }
   .mic.on .pix { animation: hop .6s steps(3) infinite; }
   .chip .pix { width: 24px; height: 24px; margin: -4px 0; }
@@ -641,15 +644,6 @@
   <div class="guide"></div>
   <button class="close" onclick="closePrompter()" aria-label="Fermer">✕</button>
   <div class="pctl"><button onclick="pSpeed(-1)" aria-label="Moins vite">−</button><span id="p-speed">×3</span><button onclick="pSpeed(1)" aria-label="Plus vite">+</button><button class="main" id="p-play" onclick="pToggle()">Lecture</button></div>
-</div>
-
-<!-- ═══ ÉCRITURE DU SCRIPT (mobile) ═══ -->
-<div class="writer" id="writer" hidden>
-  <div class="w-card" id="w-card">
-    <div class="w-top" id="w-top"><div class="grip" aria-hidden="true"></div><div class="w-head"><span class="w-title" id="w-title"></span><span class="tc" id="w-count"></span></div></div>
-    <textarea id="w-text" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." autocapitalize="sentences"></textarea>
-    <div class="w-bar"><button class="btn dark w-done" onclick="closeWriter()">✓ Terminé</button><div class="w-tools" id="w-bar"></div></div>
-  </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1334,7 +1328,7 @@ function openVideo(id, focusTitle = false) {
 }
 function refreshOpen() {
   const busy = typing(document.activeElement)
-  if ((sheetKind === 'video' || sheetKind === 'ref') && !($('sheet').contains(document.activeElement) && busy)) renderSheet()
+  if ((sheetKind === 'video' || sheetKind === 'ref') && !writerId && !($('sheet').contains(document.activeElement) && busy)) renderSheet()
   if (view === 'studio') renderStudioSide()
   if (panelRefId && !($('rpanel').contains(document.activeElement) && busy)) renderPanel()
 }
@@ -1399,42 +1393,56 @@ function videoSheetHtml(v) {
     ${detailsBlock(v)}
     <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
-/* ═════════ Écriture du script : plein écran sur mobile, dictée partout ═════════ */
-let writerId = null
+/* ═════════ Écriture du script (mobile) : le panneau de la vidéo s'agrandit et devient l'éditeur ═════════ */
+let writerId = null, writerScroll = 0
+const sheetEl = () => $('sheet')
 function openWriter(id) {
   const v = vid(id); if (!v) return
-  writerId = id
-  $('w-title').textContent = v.title || 'Script'
-  $('w-text').value = v.notes
-  $('w-count').textContent = countLine(v.notes)
+  const sh = sheetEl(); writerId = id; writerScroll = sh.scrollTop
+  const from = sh.offsetHeight
+  $('sheet-body').innerHTML = `<div class="w-top" id="w-top"><div class="grip" aria-hidden="true"></div><div class="w-head"><span class="w-title">${esc(v.title || 'Script')}</span><span class="tc" id="w-count">${countLine(v.notes)}</span></div></div>
+    <textarea id="w-text" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." autocapitalize="sentences" oninput="writerInput()">${esc(v.notes)}</textarea>
+    <div class="w-bar"><button class="btn dark w-back" onclick="closeWriter()">‹ Retour</button><div class="w-tools" id="w-bar"></div></div>`
   renderWriterBar()
-  $('writer').hidden = false; fitWriter()
+  sh.classList.remove('back'); sh.classList.add('writing'); sh.style.height = from + 'px'; void sh.offsetHeight
+  sh.classList.add('anim'); fitWriter()
   const ta = $('w-text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
 }
 function renderWriterBar() {
-  const v = vid(writerId); if (!v) return
-  $('w-bar').innerHTML = `<button class="btn mic${dict ? ' on' : ''}" id="w-mic" onclick="toggleDictation($('w-text'), '${v.id}', this)">${pixIcon('mic')}${dict ? 'J\'écoute… toucher pour arrêter' : 'Dicter'}</button>`
-    + (!$('w-text').value.trim() ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="writerTemplate('${k}')">Structure ${k}</button>`).join('') : '')
+  const v = vid(writerId), bar = $('w-bar'); if (!v || !bar) return
+  const empty = !$('w-text').value.trim()
+  bar.innerHTML = `<button class="btn mic${dict ? ' on' : ''}" onclick="toggleDictation($('w-text'), '${v.id}', this)">${pixIcon('mic')}${dict ? 'J\'écoute… toucher pour arrêter' : 'Dicter'}</button>`
+    + (empty ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="writerTemplate('${k}')">Structure ${k}</button>`).join('') : '')
     + `<button class="btn" onclick="writerNewPart()">＋ Nouvelle partie</button>`
-    + ($('w-text').value.trim() ? `<button class="btn" onclick="closeWriter();openPrompter('${v.id}')">Prompteur</button>` : '')
+    + (!empty ? `<button class="btn" onclick="closeWriter();openPrompter('${v.id}')">Prompteur</button>` : '')
 }
-function writerSave() { const ta = $('w-text'); editV(writerId, 'notes', ta.value); $('w-count').textContent = countLine(ta.value) }
+function writerSave() { const ta = $('w-text'); if (!ta || !writerId) return; editV(writerId, 'notes', ta.value); const c = $('w-count'); if (c) c.textContent = countLine(ta.value) }
+function writerInput() { writerSave(); if ($('w-text').value.length < 3) renderWriterBar() }
 function writerTemplate(k) { const ta = $('w-text'); ta.value = TEMPLATES[k]; writerSave(); renderWriterBar(); const p = ta.value.indexOf('\n') + 1; ta.focus(); ta.setSelectionRange(p, p) }
 function writerNewPart() { const ta = $('w-text'), p = ta.selectionEnd ?? ta.value.length, before = ta.value.slice(0, p).replace(/\s*$/, ''), ins = (before ? '\n\n' : '') + 'PARTIE\n'; ta.value = before + ins + ta.value.slice(p); const c = before.length + ins.length; ta.focus(); ta.setSelectionRange(c, c); writerSave() }
-function closeWriter() { if (dict) dict.stop(); if (writerId) { writerSave(); persist() } writerId = null; $('writer').hidden = true; $('writer').style.height = ''; $('writer').style.top = ''; if (sheetKind === 'video') renderSheet() }
-$('w-text').addEventListener('input', () => { writerSave(); if ($('w-text').value.length < 3) renderWriterBar() })
-// Le clavier de l'iPhone réduit la zone visible : on cale l'écran d'écriture dessus pour que la barre reste au-dessus du clavier
-function fitWriter() { const vv = window.visualViewport, w = $('writer'); if (!vv || w.hidden) return; w.style.height = vv.height + 'px'; w.style.top = vv.offsetTop + 'px'; $('w-card').style.marginTop = vv.height < innerHeight * .75 ? '40px' : '' }
-;(() => {
-  const card = $('w-card'), top = $('w-top'); let y0 = null, dy = 0
-  top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0 }, { passive: true })
-  top.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault(); card.classList.add('dragging'); card.style.transform = `translateY(${dy}px)` }, { passive: false })
-  const end = () => { if (y0 === null) return; card.classList.remove('dragging'); card.style.transform = ''; if (dy > 80) closeWriter(); y0 = null; dy = 0 }
-  top.addEventListener('touchend', end); top.addEventListener('touchcancel', end)
-  $('writer').addEventListener('click', e => { if (e.target.id === 'writer') closeWriter() })
-})()
+// Le clavier de l'iPhone réduit la zone visible : le panneau se cale juste au-dessus
+function fitWriter() {
+  const sh = sheetEl(); if (!writerId || !sh.classList.contains('writing')) return
+  const vv = window.visualViewport, vh = vv ? vv.height : innerHeight, kb = vv ? Math.max(0, innerHeight - (vv.offsetTop + vv.height)) : 0
+  sh.style.bottom = kb + 'px'; sh.style.height = Math.max(240, vh - (kb > 0 ? 40 : 110)) + 'px'
+}
 window.visualViewport?.addEventListener('resize', fitWriter); window.visualViewport?.addEventListener('scroll', fitWriter)
-
+// Retour : on enregistre, le panneau reprend sa taille et la fiche réapparaît à l'endroit où on l'avait laissée
+function closeWriter(silent) {
+  if (dict) dict.stop()
+  if (!writerId) return
+  writerSave(); persist()
+  const sh = sheetEl(), from = sh.offsetHeight
+  document.activeElement?.blur?.()
+  writerId = null
+  sh.classList.remove('writing'); sh.style.bottom = ''
+  if (silent) { sh.classList.remove('anim'); sh.style.height = ''; return }
+  renderSheet()
+  sh.style.height = 'auto'; const to = Math.min(sh.scrollHeight, innerHeight * .92)
+  sh.style.height = from + 'px'; void sh.offsetHeight
+  sh.classList.add('anim', 'back'); sh.style.height = to + 'px'; sh.scrollTop = writerScroll
+  setTimeout(() => { if (!writerId) { sh.classList.remove('anim', 'back'); sh.style.height = ''; sh.scrollTop = writerScroll } }, 340)
+}
 /* Dictée : la reconnaissance vocale du navigateur écrit à l'endroit du curseur */
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition
 let dict = null
@@ -1493,6 +1501,7 @@ function openSheet(kind, id) {
   if (kind === 'add') setTimeout(() => $('a-main')?.focus(), 260)
 }
 function closeSheet(keepLock) {
+  if (writerId) closeWriter(true)
   if (sheetKind === 'video') dropEmptyVideo(openId)
   sheetKind = null; openId = null
   $('sheet').classList.remove('show'); $('sheet-bg').classList.remove('show')
@@ -1566,9 +1575,9 @@ function saveAdd() {
 // Glisser la feuille vers le bas pour la fermer (mobile)
 ;(() => {
   const sh = $('sheet'); let y0 = null, dy = 0, pull = false
-  sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; pull = sh.scrollTop <= 0 && !e.target.closest('textarea, select') }, { passive: true })
+  sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; pull = (writerId ? !!e.target.closest('#w-top') : sh.scrollTop <= 0) && !e.target.closest('textarea, select') }, { passive: true })
   sh.addEventListener('touchmove', e => { if (y0 === null || !pull) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { sh.classList.remove('dragging'); sh.style.transform = ''; return } e.preventDefault(); sh.classList.add('dragging'); sh.style.transform = `translateY(${dy}px)` }, { passive: false })
-  const end = () => { if (y0 === null) return; sh.classList.remove('dragging'); sh.style.transform = ''; if (pull && dy > 90) closeSheet(); y0 = null; dy = 0 }
+  const end = () => { if (y0 === null) return; sh.classList.remove('dragging'); sh.style.transform = ''; if (pull && dy > 90) { writerId ? closeWriter() : closeSheet() } y0 = null; dy = 0 }
   sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end)
 })()
 
@@ -1610,7 +1619,7 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase()
   if (mod && k === 'k') { e.preventDefault(); $('pal-bg').hidden ? openPalette() : closePalette(); return }
   if (e.key === 'Escape') {
-    if (!$('writer').hidden) return closeWriter()
+    if (writerId) return closeWriter()
     if (!$('pal-bg').hidden) return closePalette()
     if (!$('prompter').hidden) return closePrompter()
     if (!$('rec').hidden) return closeRec()
