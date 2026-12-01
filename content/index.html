@@ -80,6 +80,20 @@
   .stat b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: var(--muted); font-weight: 500; }
   .stat.hot b { color: var(--rec); }
+  /* Progrès : trois bulles franches, un gros chiffre chacune */
+  .p-stats .stats { gap: 10px; }
+  .p-stats .stat { --c: #75757f; --t: #f1f1f4; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; min-height: 132px; padding: 14px 6px 12px; border-radius: 22px; background: var(--t); color: var(--c); border: 0; }
+  .p-stats .st-fire.on { --c: #f2600c; --t: #ffeedd; }
+  .p-stats .st-week { --c: var(--rec); --t: #ffeceb; }
+  .p-stats .st-week.on { --c: #13a065; --t: #dcf6ea; }
+  .p-stats .st-live { --c: #2f6fe0; --t: #e3edff; }
+  .p-stats .st-ic { width: 26px; height: 26px; }
+  .p-stats .stat b { font-size: 40px; color: #141416; line-height: 1; }
+  .p-stats .stat span { font-size: 13px; font-weight: 700; color: var(--c); line-height: 1.2; }
+  .p-stats .st-ring { position: relative; width: 68px; height: 68px; margin-bottom: 2px; }
+  .p-stats .st-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .p-stats .st-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .p-stats .st-ring small { font-size: 14px; color: var(--c); font-weight: 700; }
   .ring { display: flex; align-items: center; gap: 8px; }
   .ring svg { width: 30px; height: 30px; flex-shrink: 0; transform: rotate(-90deg); }
   .focus { position: relative; margin-top: 18px; background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; overflow: hidden; }
@@ -493,6 +507,8 @@
     .w-heat { grid-column: span 5; }
     .w-recent { grid-column: span 12; }
     .stats { grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+    .p-stats .stats { grid-template-columns: repeat(3, 1fr); }
+    .p-stats .stat { min-height: 150px; }
     .stat { background: #fff; border: 1px solid var(--line); padding: 16px 18px 14px; border-radius: 18px; }
     .stat b { font-size: 34px; }
     .focus { margin: 0; padding: 30px 30px 26px; height: 100%; display: flex; flex-direction: column; }
@@ -852,10 +868,12 @@ function ringSvg(p, color) {
   return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="${r}" fill="none" stroke="#e4e4ea" stroke-width="4"/><circle cx="15" cy="15" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, p))}"/></svg>`
 }
 function statsHtml() {
-  const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length
-  return `<div class="stat${st ? ' hot' : ''}"><b>${st}${st ? ' 🔥' : ''}</b><span>d'affilée</span></div>
-    <div class="stat"><div class="ring">${ringSvg(pw / g, pw >= g ? 'var(--s5)' : 'var(--rec)')}<b>${pw}/${g}</b></div><span>cette semaine</span></div>
-    <div class="stat"><b>${live}</b><span>en ligne</span></div>`
+  const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length, done = pw >= g
+  const ic = d => `<svg class="st-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+  const r = 26, c = 2 * Math.PI * r
+  return `<div class="stat st-fire${st ? ' on' : ''}">${ic('<path d="M12 22c4 0 7-2.7 7-7 0-3.5-2.2-5.6-3.6-7.2-.4 2-1.6 3.2-2.9 3.6C13 8.2 12 5 9.5 2.5 9.6 6 5 8.5 5 14.5 5 19 8 22 12 22z"/>')}<b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
+    <div class="stat st-week${done ? ' on' : ''}"><div class="st-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pw / g))}"/></svg><b>${pw}<small>/${g}</small></b></div><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
+    <div class="stat st-live">${ic('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>')}<b>${live}</b><span>${live > 1 ? 'vidéos' : 'vidéo'} en ligne</span></div>`
 }
 /* ── Messages personnalisés : moment, jour, météo, lieu (chez toi ou dehors), activité ──
    La position reste sur cet appareil (jamais synchronisée). Seules la météo (Open-Meteo)
