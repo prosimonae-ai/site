@@ -525,7 +525,13 @@
     .grip { display: none; }
     .pal-bg { padding-top: 14vh; }
   }
-  @media (max-width: 899px) { .prog-grid > * { margin-bottom: 4px; } }
+  @media (max-width: 899px) {
+    .prog-grid > * { margin-bottom: 4px; }
+    /* Titres des onglets : plus bas, plus gros, centrés */
+    .vhead { text-align: center; margin: 26px 0 22px; }
+    .vhead h1 { font-size: 46px; letter-spacing: -.035em; }
+    .vhead .lede { margin: 10px auto 0; max-width: 32ch; }
+  }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
