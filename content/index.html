@@ -40,7 +40,11 @@
   /* ── Structure générale (mobile d'abord) ── */
   .side, .rpanel { display: none; }
   .view { display: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(var(--tab-h) + 28px); max-width: 720px; margin: 0 auto; }
-  .view.active { display: block; }
+  .view.active { display: block; animation: viewIn .3s cubic-bezier(.2,.8,.2,1) both; }
+  /* Changement de page : le contenu remonte doucement pendant que le voile se pose sur le ciel */
+  @keyframes viewIn { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  #v-home.active { animation-name: homeIn; }
+  @keyframes homeIn { from { opacity: 0; transform: scale(1.03); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
   .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 6px; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .12em; }
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); }
@@ -131,7 +135,7 @@
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
-  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .35s ease; }
+  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .32s cubic-bezier(.2,.8,.2,1); }
   body[data-view="home"] #sky-veil { opacity: 0; }
   body[data-view="studio"] #sky-veil { background: rgba(255,255,255,.97); }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
