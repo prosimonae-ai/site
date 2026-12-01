@@ -566,10 +566,8 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="hero-simple">
     <div id="ctx"></div>
-    <h1 id="hello">Une idée ?</h1>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
     <div id="resume"></div>
-    <div id="geo-ask"></div>
   </div>
 </section>
 
@@ -1090,11 +1088,9 @@ function renderHome() {
   const parts = [date]; if (c && c.code !== null && c.temp !== null) parts.push(`${WEATHER(c.code)[0]} ${c.temp}°`); if (c && c.city) parts.push(c.city)
   if (c && prefs.home && distKm(prefs.home, c) < 0.3) parts.push('🏠')
   $('ctx').innerHTML = `<span class="ctx">${esc(parts.join(' · '))}</span>`
-  $('hello').textContent = pickMessage()
   Sky.set(Sky.pick())
   const f = focusVideo()
   $('resume').innerHTML = f ? `<button class="resume" onclick="openVideo('${f.id}')">Reprendre <b>${esc(f.title || 'ta vidéo')}</b> →</button>` : ''
-  $('geo-ask').innerHTML = !prefs.geo && !prefs.geoDismissed && 'geolocation' in navigator ? `<button class="geo-ask" onclick="enableGeo()">📍 Messages selon la météo et l'endroit où je suis</button>` : ''
 }
 function quickDone(id) {
   const v = vid(id); if (!v) return; const s = stepsOf(v).find(x => !x.done); if (!s) return
