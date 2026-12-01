@@ -254,18 +254,18 @@
   .grip::after { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
   .add-kind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 16px; }
   .add-kind button { border-radius: 16px; background: var(--soft); padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; border: 2px solid transparent; }
-  .add-kind button .pix { width: 36px; height: 36px; }
+  .add-kind button .pix { width: 48px; height: 48px; }
   .add-kind button.on { border-color: var(--ink); background: #fff; }
   .add-kind button.on .pix { animation: hop .5s steps(4) 1; }
   @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
   .pix { display: inline-block; image-rendering: pixelated; flex-shrink: 0; }
-  .btn .pix { width: 20px; height: 20px; }
+  .btn .pix { width: 32px; height: 32px; margin: -6px 0; }
   /* Animation d'enregistrement : l'icône surgit, des pixels jaillissent, puis elle s'envole */
   .pop { position: fixed; inset: 0; z-index: 120; pointer-events: none; display: flex; align-items: center; justify-content: center; }
   .pop .ico { position: relative; width: 96px; height: 96px; animation: popIn .32s steps(4) both, popUp .5s .78s steps(6) forwards; }
   .pop .ico .pix { width: 96px; height: 96px; }
-  .pop .ico::before { content: ''; position: absolute; inset: -26px; background: radial-gradient(circle, rgba(255,214,90,.55) 0 30%, transparent 62%); animation: glow .9s steps(3) both; z-index: -1; }
-  .pop .sp { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; background: var(--c); animation: burst .7s .16s steps(6) both; }
+  .pop .ico::before { content: ''; position: absolute; inset: -30px; background: radial-gradient(circle, rgba(255,240,168,.75) 0 28%, rgba(255,224,102,.25) 45%, transparent 65%); animation: glow .9s steps(3) both; z-index: -1; }
+  .pop .sp { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; background: var(--c); animation: burst .7s .16s steps(6) both; }
   @keyframes popIn { 0% { transform: scale(0); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
   @keyframes popUp { to { transform: translateY(-120px) scale(.6); opacity: 0; } }
   @keyframes glow { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
@@ -1349,24 +1349,31 @@ function renderSheet() {
   }
 }
 /* Icônes en pixel art (grilles 12 × 12), même esprit que le ciel de l'accueil */
-const PIX_COL = { y: '#ffc21a', Y: '#ffe27a', w: '#ffffff', k: '#2b2f3a', g: '#8d96a6', b: '#8fc1f2', s: '#ffd43b', v: '#16b876', V: '#0e8f5b', p: '#fff1b8', l: '#d4a92a', c: '#b8bec9', B: '#2f86ff', r: '#ff3b30' }
+const PIX_COL = {
+  H: '#fffbe0', Y: '#ffe066', S: '#f2b43a', a: '#fff0a8',              // soleil / ampoule
+  W: '#ffffff', L: '#e9eff7', G: '#bccbe0', D: '#8d9bb3',              // nuages
+  B: '#8fb6e3', b: '#b8d1ef', N: '#5f8fcf',                            // ciel
+  g: '#7fd1a4', v: '#4fb985', P: '#fff6d6', F: '#f0dca0', l: '#f2d98c', T: '#f6d9a8',
+  r: '#ff3b30', R: '#c92a22',
+}
+/* Même grammaire que le ciel : pas de contour, reflet en haut à gauche, ombre en bas à droite, 3 px par pixel */
 const PIX_ICONS = {
-  idee: ['....kkkk....', '...kyyyyk...', '..kyYwyyyk..', '..kYwyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kggk....', '....kcck....', '....kggk....', '.....kk.....'],
-  inspi: ['kkkkkkkkkkkk', 'kbbbbbbbbbbk', 'kbbbbbbbssbk', 'kbbbbbbbssbk', 'kbbbbbbbbbbk', 'kbbbvbbbbbbk', 'kbbvvvbbbvbk', 'kbvvvvvbvvvk', 'kvvvvvvvvvvk', 'kVVVVVVVVVVk', 'kkkkkkkkkkkk', '............'],
-  note: ['.kkkkkkkkk..', '.kpppppppk..', '.kpllllllk..', '.kpppppppkk.', '.kplllllkrk.', '.kpppppkrk..', '.kpllllkrk..', '.kppppkrkk..', '.kplllkkk...', '.kppppppk...', '.kkkkkkkk...', '............'],
-  photo: ['............', '...kkk......', '.kkkkkkkkkk.', '.kccccccrck.', '.kcckkkkcck.', '.kckBBBBkck.', '.kckBwBBkck.', '.kckBBBBkck.', '.kcckkkkcck.', '.kcccccccck.', '.kkkkkkkkkk.', '............'],
+  idee: ['.......aa.......', '..a..........a..', '.....YYYYYY.....', '....YHHYYYYY....', '...YHHYYYYYYS...', '.a.YHYYYYYYYS.a.', '...YYYYYYYYYS...', '...YYYYYYYYSS...', '....YYYYYYSS....', '.....YYYYSS.....', '......YYSS......', '.....WLLLLG.....', '.....GGGGGD.....', '.....WLLLLG.....', '......GGDD......', '................'],
+  inspi: ['................', '.WWWWWWWWWWWWWW.', '.WBBBBBBBBBYYBL.', '.WBBBBBBBBBYYBL.', '.WbbbWWWbbbbbbL.', '.WbbWWWWWbbbbbL.', '.WbbbbbbbbbbbbL.', '.WbbbbbbbbgggbL.', '.WbbbbgggggggbL.', '.WgggggggvvgggL.', '.WggggggggggggL.', '.LLLLLLLLLLLLLL.', '.LLLLLLLLLLLLLL.', '.GGGGGGGGGGGGGG.', '................', '................'],
+  note: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP.r.', '..PPPPPPPPPPPrR.', '..PllllllPPPrR..', '..PPPPPPPPPrR...', '..PllllllPTT....', '..PPPPPPPD......', '..GGGGGGGGGGG...', '................', '................', '................'],
+  photo: ['................', '................', '....LLL.........', '..WWWWWWWWWWWW..', '..WLLLLLLLLLrL..', '..WLLLBBBBLLLG..', '..WLLBbbBBBLLG..', '..WLLBbBBBNLLG..', '..WLLBBBBNNLLG..', '..WLLLBNNNLLLG..', '..LGGGGGGGGGGG..', '................', '................', '................', '................', '................'],
 }
 function pixIcon(name) {
   const rows = PIX_ICONS[name]; let r = ''
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PIX_COL[ch]}"/>` }))
-  return `<svg class="pix" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`
+  return `<svg class="pix" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`
 }
 function celebrate(name) {
   buzz([10, 30, 10])
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const el = document.createElement('div'); el.className = 'pop'
-  const cols = ['#ffc21a', '#ff3b30', '#2f86ff', '#16b876', '#ffffff', '#8b6cff']
-  const sparks = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2, d = 70 + (i % 3) * 18; return `<i class="sp" style="--c:${cols[i % cols.length]};--dx:${Math.round(Math.cos(a) * d / 4) * 4}px;--dy:${Math.round(Math.sin(a) * d / 4) * 4}px"></i>` }).join('')
+  const cols = ['#ffe066', '#fff0a8', '#ff3b30', '#8fb6e3', '#7fd1a4', '#bccbe0']
+  const sparks = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2, d = 70 + (i % 3) * 18; return `<i class="sp" style="--c:${cols[i % cols.length]};--dx:${Math.round(Math.cos(a) * d / 6) * 6}px;--dy:${Math.round(Math.sin(a) * d / 6) * 6}px"></i>` }).join('')
   el.innerHTML = `<div class="ico">${pixIcon(name)}${sparks}</div>`
   document.body.appendChild(el); setTimeout(() => el.remove(), 1400)
 }
