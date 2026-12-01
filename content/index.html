@@ -116,10 +116,7 @@
   .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-only { display: none !important; }
   .hero-simple { min-height: calc(100vh - var(--tab-h) - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding: 20px 0; }
-  .hero-simple h1 { font-size: 34px; max-width: 16ch; }
-  .ctx { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 20px; background: var(--soft); font-size: 13px; font-weight: 600; color: var(--muted); }
-  .geo-ask { font-size: 13px; color: var(--muted); padding: 8px 12px; border-radius: 12px; }
-  .geo-ask:hover { background: var(--soft); }
+  .hero-simple h1 { font-size: 44px; }
   .big-idea { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 360px; padding: 26px 24px; border-radius: 28px; background: var(--rec); color: #fff; font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.02em; box-shadow: 0 18px 40px rgba(255,59,48,.32); transition: transform .12s; }
   .big-idea span { font-size: 34px; line-height: 1; font-weight: 600; }
   .big-idea:active { transform: scale(.96); }
@@ -353,7 +350,7 @@
 
     /* Tableau de bord */
     .hero-simple { min-height: calc(100vh - 120px); }
-    .hero-simple h1 { font-size: 52px; max-width: 18ch; }
+    .hero-simple h1 { font-size: 64px; }
     .big-idea { max-width: 420px; font-size: 30px; padding: 30px; }
     .home-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .home-grid > * { margin: 0 !important; order: 0 !important; }
@@ -472,11 +469,10 @@
 <section class="view active" id="v-home">
   <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
   <div class="hero-simple">
-    <div id="ctx"></div>
+    <p class="tc" id="tc"></p>
     <h1 id="hello">Une idée ?</h1>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
     <div id="resume"></div>
-    <div id="geo-ask"></div>
   </div>
 </section>
 
@@ -705,102 +701,12 @@ function statsHtml(full) {
     <div class="stat"><b>${minutesSince(startOfWeek())}</b><span>min de travail cette semaine</span></div>
     ${full ? `<div class="stat desk-only"><b>${videos().filter(v => v.stage < LIVE).length}</b><span>vidéos en cours</span></div>` : ''}`
 }
-/* ── Messages personnalisés : moment, jour, météo, lieu (chez toi ou dehors), activité ──
-   La position reste sur cet appareil (jamais synchronisée). Seules la météo (Open-Meteo)
-   et le nom de la ville (BigDataCloud) sont demandés à partir des coordonnées.           */
-const WEATHER = c => c === 0 ? ['☀️', 'sun'] : c <= 2 ? ['🌤️', 'sun'] : c === 3 ? ['☁️', 'cloud'] : c <= 48 ? ['🌫️', 'fog'] : c <= 67 || (c >= 80 && c <= 82) ? ['🌧️', 'rain'] : c <= 77 || c === 85 || c === 86 ? ['❄️', 'snow'] : ['⛈️', 'storm']
-const distKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) }
-let ctxBusy = false
-async function getJson(url) { const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(url, { signal: c.signal }); return await r.json() } finally { clearTimeout(t) } }
-function locate() { return new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej, { maximumAge: 10 * 60e3, timeout: 10000, enableHighAccuracy: false }) : rej(new Error('geo'))) }
-async function refreshCtx(force) {
-  if (!prefs.geo || ctxBusy) return
-  const c = prefs.ctx || {}; if (!force && c.at && now() - c.at < 20 * 60e3) return
-  ctxBusy = true
-  try {
-    const pos = await locate()
-    const [w, g] = await Promise.all([
-      getJson(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`).catch(() => null),
-      (c.city && c.lat && distKm(c, pos) < 3) ? Promise.resolve({ city: c.city }) : getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lon}&localityLanguage=fr`).catch(() => null),
-    ])
-    prefs.ctx = { ...pos, at: now(), city: (g && (g.city || g.locality)) || c.city || '', temp: w?.current ? Math.round(w.current.temperature_2m) : null, code: w?.current?.weather_code ?? null, isDay: w?.current?.is_day ?? null, sunset: w?.daily?.sunset?.[0] ? new Date(w.daily.sunset[0]).getTime() : null, sunrise: w?.daily?.sunrise?.[0] ? new Date(w.daily.sunrise[0]).getTime() : null }
-    savePrefs(); if (view === 'home') renderHome()
-  } catch (e) { if (e && e.code === 1) { prefs.geo = false; savePrefs(); toast('Localisation refusée. Tu peux la réactiver dans les réglages du navigateur.'); if (view === 'home') renderHome() } }
-  finally { ctxBusy = false }
-}
-async function enableGeo() { prefs.geo = true; savePrefs(); toast('Je regarde où tu es…'); await refreshCtx(true); if (prefs.ctx && !prefs.home) setTimeout(() => toast('Astuce : dans Progrès, enregistre ce lieu comme « chez moi »'), 2400) }
-function disableGeo() { prefs.geo = false; delete prefs.ctx; savePrefs(); render() }
-async function setHome() { try { const pos = (prefs.ctx && now() - prefs.ctx.at < 5 * 60e3) ? prefs.ctx : await locate(); prefs.home = { lat: pos.lat, lon: pos.lon }; savePrefs(); toast('C\'est noté, ici c\'est chez toi 🏠'); render() } catch { toast('Impossible de te localiser') } }
-function clearHome() { delete prefs.home; savePrefs(); render() }
-
-function messages() {
-  const d = new Date(), h = d.getHours(), wd = d.getDay(), m = d.getMonth(), date = d.getDate(), t = now()
-  const c = prefs.geo && prefs.ctx && t - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
-  const city = c?.city || '', inCity = city ? ` à ${city}` : ''
-  const out = [], add = (p, txt) => out.push({ p, txt })
-  // Moment de la journée et jour de la semaine
-  if (h < 5) add(1, 'Encore debout ? Les meilleures idées arrivent la nuit.')
-  else if (h < 9) add(1, 'Bonjour ! Une idée avant de commencer la journée ?')
-  else if (h < 12) add(1, 'Une idée ce matin ?')
-  else if (h < 14) add(1, 'Pause déj : le bon moment pour noter une idée.')
-  else if (h < 18) add(1, 'Une idée cet après-midi ?')
-  else if (h < 22) add(1, 'Fin de journée. Qu\'est-ce qui t\'a marqué aujourd\'hui ?')
-  else add(1, 'Avant de dormir, vide ta tête : une idée ?')
-  if (wd === 1 && h < 14) add(2, 'Nouvelle semaine, nouvelle vidéo ?')
-  if (wd === 5 && h >= 12) add(2, 'Vendredi ! Une vidéo avant le week-end ?')
-  if (wd === 0 || wd === 6) add(2, h < 12 ? 'C\'est le week-end. Le temps parfait pour tourner.' : 'Week-end : une idée à tourner tranquillement ?')
-  if (wd === 0 && h >= 18) add(2, 'Dimanche soir : prépare la vidéo de la semaine.')
-  // Saison et dates
-  if (m === 0 && date <= 10) add(2, 'Nouvelle année, nouvelles vidéos. On commence par une idée ?')
-  if (m === 11 && date >= 15) add(2, 'Fin d\'année : ton bilan ou tes coulisses de l\'année en vidéo ?')
-  if (m === 6 || m === 7) add(1, 'C\'est l\'été : des idées à tourner dehors ?')
-  // Activité
-  const vs = videos(), lastIdea = vs.reduce((a, v) => Math.max(a, v.createdAt || 0), 0), st = streak()
-  const today = vs.filter(v => v.publishedAt && dayKey(v.publishedAt) === dayKey(t))
-  if (today.length) add(4, 'Vidéo publiée aujourd\'hui 🎉 Profite, puis note la suivante.')
-  if (st >= 2 && !doneToday()) add(3, `${st} jours d'affilée 🔥 Une idée pour continuer la série ?`)
-  if (st >= 3 && doneToday()) add(2, `${st} jours d'affilée 🔥 Tu es lancé.`)
-  if (lastIdea && t - lastIdea > 7 * 864e5) add(3, `${Math.floor((t - lastIdea) / 864e5)} jours sans nouvelle idée. Une seule phrase suffit.`)
-  const waiting = vs.filter(v => v.stage === 0).length
-  if (waiting >= 5) add(2, `Tu as ${waiting} idées en attente. Et si tu en avançais une ?`)
-  const soon = vs.filter(v => v.stage < LIVE && v.due).sort((a, b) => dueTime(a) - dueTime(b))[0]
-  if (soon) { const days = Math.round((dueTime(soon) - t) / 864e5); if (days === 0) add(4, `« ${soon.title || 'Ta vidéo'} » est prévue pour aujourd'hui.`); else if (days === 1) add(4, `« ${soon.title || 'Ta vidéo'} » est prévue pour demain.`) }
-  // Météo et lumière
-  if (c && c.code !== null) {
-    const [, kind] = WEATHER(c.code)
-    if (c.sunset && t < c.sunset && c.sunset - t < 75 * 60e3) add(5, `Golden hour dans ${Math.max(1, Math.round((c.sunset - t) / 60e3))} min${inCity}. Sors filmer quelques plans !`)
-    else if (kind === 'sun' && c.isDay) add(3, `Grand soleil${inCity} : belle lumière pour filmer dehors.`)
-    if (kind === 'rain' || kind === 'storm') add(3, `Il pleut${inCity}. Journée parfaite pour écrire un script au chaud.`)
-    if (kind === 'snow') add(4, `Il neige${inCity} ❄️ Des plans à faire dehors ?`)
-    if (kind === 'fog') add(3, `Brouillard${inCity} : une ambiance unique pour des plans de coupe.`)
-    if (c.temp !== null && c.temp <= 3) add(2, `Il fait ${c.temp}° dehors. Reste au chaud et écris.`)
-    if (c.temp !== null && c.temp >= 30) add(2, `${c.temp}° dehors : idée de tournage à l'ombre ou à la fraîche ?`)
-  }
-  // Lieu : chez toi ou dehors
-  if (c && prefs.home) {
-    const km = distKm(prefs.home, c)
-    if (km < 0.3) add(3, h >= 9 && h < 21 ? 'Tu es chez toi : un coin calme pour filmer face caméra ?' : 'Tu es chez toi. Note l\'idée, tu la tourneras demain.')
-    else if (km < 30) add(3, `Tu es dehors${inCity} : filme 10 secondes de ce qui t'entoure.`)
-    else add(4, `Nouveau décor${inCity} ! Parfait pour un vlog ou des plans de coupe.`)
-  } else if (c && city) add(2, `Une idée${inCity} ?`)
-  return out
-}
-function pickMessage() {
-  const ms = messages(), top = Math.max(...ms.map(x => x.p)), pool = ms.filter(x => x.p >= top - 1)
-  const slot = Math.floor(now() / (20 * 60e3)) // le message reste stable 20 minutes
-  return pool[slot % pool.length].txt
-}
 function renderHome() {
-  refreshCtx()
-  const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
-  const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  const parts = [date]; if (c && c.code !== null && c.temp !== null) parts.push(`${WEATHER(c.code)[0]} ${c.temp}°`); if (c && c.city) parts.push(c.city)
-  if (c && prefs.home && distKm(prefs.home, c) < 0.3) parts.push('🏠')
-  $('ctx').innerHTML = `<span class="ctx">${esc(parts.join(' · '))}</span>`
-  $('hello').textContent = pickMessage()
+  const h = new Date().getHours()
+  $('tc').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  $('hello').textContent = h < 12 ? 'Une idée ce matin ?' : h < 18 ? 'Une idée ?' : 'Une idée ce soir ?'
   const f = focusVideo()
   $('resume').innerHTML = f ? `<button class="resume" onclick="openVideo('${f.id}')">Reprendre <b>${esc(f.title || 'ta vidéo')}</b> →</button>` : ''
-  $('geo-ask').innerHTML = !prefs.geo && !prefs.geoDismissed && 'geolocation' in navigator ? `<button class="geo-ask" onclick="enableGeo()">📍 Messages selon la météo et l'endroit où je suis</button>` : ''
 }
 function quickDone(id) {
   const v = vid(id); if (!v) return; const s = stepsOf(v).find(x => !x.done); if (!s) return
@@ -996,10 +902,6 @@ function renderProgress() {
     + box('p-dist', `<div class="label"><span>Où en sont tes vidéos</span></div><div class="dist">${counts.map((c, i) => c ? `<i style="width:${c / tot * 100}%;background:${STAGES[i].color}" title="${STAGES[i].name} : ${c}"></i>` : '').join('')}</div><div class="dist-legend">${STAGES.map((s, i) => `<span><i style="background:${s.color}"></i>${s.name} ${counts[i]}</span>`).join('')}</div>`)
     + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
     + box('p-goal', `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
-      <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
-        ? `<p class="hint" style="margin-bottom:10px">Les messages d'accueil tiennent compte de la météo et de l'endroit où tu es${prefs.ctx && prefs.ctx.city ? ` (actuellement ${esc(prefs.ctx.city)})` : ''}. Ta position reste sur cet appareil.</p>
-           <div class="row-btns">${prefs.home ? `<button class="btn" onclick="setHome()">🏠 Mettre à jour « chez moi »</button><button class="btn" onclick="clearHome()">Oublier « chez moi »</button>` : `<button class="btn dark" onclick="setHome()">🏠 Je suis chez moi</button>`}<button class="btn" onclick="disableGeo()">Désactiver</button></div>`
-        : `<p class="hint" style="margin-bottom:10px">Active la localisation pour des messages selon la météo, la lumière du soir et si tu es chez toi ou dehors.</p><button class="btn dark" onclick="enableGeo()">📍 Activer</button>`}</div>
       <div class="label"><span>Enregistrement</span></div><p class="hint">${sync.status()}</p>
       <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`)
 }
