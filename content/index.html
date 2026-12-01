@@ -1131,7 +1131,24 @@ const $ = id => document.getElementById(id)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 const plural = (n, s, p = s + 's') => `${n} ${n > 1 ? p : s}`
-const buzz = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms) } catch {} }
+/* Vibrations : Android avec navigator.vibrate ; iPhone (iOS 18 et plus) grâce à l'interrupteur natif de Safari,
+   qui donne un petit retour haptique à chaque bascule. Ne marche que pendant un toucher (c'est le cas partout ici). */
+let hapEl = null
+function hapTick() {
+  if (!('ontouchstart' in window)) return
+  try {
+    if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true'); hapEl.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; hapEl.appendChild(i); document.body.appendChild(hapEl) }
+    hapEl.click()
+  } catch {}
+}
+const buzz = (ms = 12) => {
+  if (typeof prefs !== 'undefined' && prefs.haptics === false) return
+  try { if (navigator.vibrate && navigator.vibrate(ms)) return } catch {}
+  const n = Array.isArray(ms) ? Math.ceil(ms.length / 2) : 1
+  hapTick(); for (let k = 1; k < n; k++) setTimeout(hapTick, k * 110)
+}
+// un petit « tic » à chaque bouton touché, partout dans l'app
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .cday, label.btn, [onclick]') && !e.target.closest('label[aria-hidden]')) buzz(8) }, true)
 const isDesk = () => matchMedia('(min-width: 900px)').matches
 const typing = el => !!el && !!(el.matches?.('input, textarea, select') || el.isContentEditable)
 const domain = u => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
@@ -2006,12 +2023,14 @@ function renderProgress() {
     + box('p-cal', calendarHtml())
     + box('p-day', dayDetailHtml())
 }
+function setHaptics(on) { prefs.haptics = on; savePrefs(); renderSettings(); if (on) buzz([10, 40, 10]) }
 function renderSettings() {
   $('set-body').innerHTML = `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
       <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
         ? `<p class="hint" style="margin-bottom:10px">Les messages d'accueil tiennent compte de la météo et de l'endroit où tu es${prefs.ctx && prefs.ctx.city ? ` (actuellement ${esc(prefs.ctx.city)})` : ''}. Ta position reste sur cet appareil.</p>
            <div class="row-btns">${prefs.home ? `<button class="btn" onclick="setHome()">🏠 Mettre à jour « chez moi »</button><button class="btn" onclick="clearHome()">Oublier « chez moi »</button>` : `<button class="btn dark" onclick="setHome()">🏠 Je suis chez moi</button>`}${prefs.gym ? `<button class="btn" onclick="clearPlace('gym')">Oublier la salle de sport</button>` : `<button class="btn" onclick="setPlace('gym')">🏋️ Je suis à la salle de sport</button>`}<button class="btn" onclick="disableGeo()">Désactiver</button></div>`
         : `<p class="hint" style="margin-bottom:10px">Active la localisation pour des messages selon la météo, la lumière du soir et si tu es chez toi ou dehors.</p><button class="btn dark" onclick="enableGeo()">📍 Activer</button>`}</div>
+      <div class="label"><span>Vibrations</span></div><div class="panel"><div class="goal-row"><div class="txt">Retour au toucher<small>Une petite vibration à chaque bouton (iPhone avec iOS 18 ou plus).</small></div><div class="seg"><button class="${prefs.haptics !== false ? 'on' : ''}" onclick="setHaptics(true)">Oui</button><button class="${prefs.haptics === false ? 'on' : ''}" onclick="setHaptics(false)">Non</button></div></div></div>
       <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`
     + (isDesk() ? `<div class="label"><span>Clavier</span></div><button class="btn" style="align-self:flex-start" onclick="openHelp()">Voir les raccourcis</button>` : '')
 }
