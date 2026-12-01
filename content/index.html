@@ -334,7 +334,7 @@
   .script-card .sc-e { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 500; }
   /* Écran d'écriture plein écran (mobile) : la barre d'outils reste collée au-dessus du clavier */
   .writer { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 55; background: rgba(20,20,22,.35); display: flex; flex-direction: column; }
-  .writer .w-card { flex: 1; min-height: 0; margin-top: calc(env(safe-area-inset-top, 0px) + 12px); background: #fff; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -10px 30px rgba(20,20,22,.15); }
+  .writer .w-card { flex: 1; min-height: 0; margin-top: calc(env(safe-area-inset-top, 0px) + 72px); background: #fff; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -10px 30px rgba(20,20,22,.15); }
   .writer .w-card.dragging { transition: none; }
   .writer .w-top { padding: 4px 18px 8px; touch-action: none; cursor: grab; }
   .writer .w-top .grip { margin: 4px auto 2px; }
@@ -1424,7 +1424,7 @@ function writerNewPart() { const ta = $('w-text'), p = ta.selectionEnd ?? ta.val
 function closeWriter() { if (dict) dict.stop(); if (writerId) { writerSave(); persist() } writerId = null; $('writer').hidden = true; $('writer').style.height = ''; $('writer').style.top = ''; if (sheetKind === 'video') renderSheet() }
 $('w-text').addEventListener('input', () => { writerSave(); if ($('w-text').value.length < 3) renderWriterBar() })
 // Le clavier de l'iPhone réduit la zone visible : on cale l'écran d'écriture dessus pour que la barre reste au-dessus du clavier
-function fitWriter() { const vv = window.visualViewport, w = $('writer'); if (!vv || w.hidden) return; w.style.height = vv.height + 'px'; w.style.top = vv.offsetTop + 'px' }
+function fitWriter() { const vv = window.visualViewport, w = $('writer'); if (!vv || w.hidden) return; w.style.height = vv.height + 'px'; w.style.top = vv.offsetTop + 'px'; $('w-card').style.marginTop = vv.height < innerHeight * .75 ? '40px' : '' }
 ;(() => {
   const card = $('w-card'), top = $('w-top'); let y0 = null, dy = 0
   top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0 }, { passive: true })
