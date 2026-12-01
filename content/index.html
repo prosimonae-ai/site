@@ -284,11 +284,8 @@
   <div>
     <div class="label"><span>Objectif</span></div>
     <div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span id="goal">1</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
-    <div class="label"><span>Synchronisation</span></div>
-    <div class="panel">
-      <div class="field" style="margin-bottom:8px"><label for="code-in">Code (le même sur tous tes appareils)</label><input id="code-in" autocapitalize="none" autocomplete="off"></div>
-      <p class="hint" id="sync-info"></p>
-    </div>
+    <div class="label"><span>Enregistrement</span></div>
+    <div class="panel"><p class="hint" id="sync-info"></p></div>
     <div class="label"><span>Sauvegarde</span></div>
     <div class="row-btns"><button class="chip-btn" onclick="exportJson()">Exporter</button><label class="chip-btn" style="cursor:pointer">Importer<input type="file" accept="application/json" id="import-in" hidden></label></div>
   </div>
@@ -366,8 +363,8 @@ let S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s &&
 if (!S.settings) S.settings = blank().settings
 if (!Array.isArray(S.log)) S.log = []
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {} } catch { return {} } })()
-let CODE = prefs.code || 'simon'
-const savePrefs = () => { try { localStorage.setItem(LOCAL, JSON.stringify({ ...prefs, code: CODE })) } catch {} }
+const CODE = 'simon' // une seule base pour toutes tes vidéos, sur tous tes appareils
+const savePrefs = () => { try { localStorage.setItem(LOCAL, JSON.stringify(prefs)) } catch {} }
 
 let saveT = null
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} clearTimeout(saveT); saveT = setTimeout(() => sync.push(), 900) }
@@ -515,11 +512,9 @@ function renderProgress() {
   $('stats2').innerHTML = `<div class="stat"><b>${live.length}</b><span>en ligne</span></div><div class="stat"><b>${videos().filter(v => v.stage < LIVE).length}</b><span>en cours</span></div><div class="stat"><b>${mins >= 120 ? Math.round(mins / 60) + ' h' : mins}</b><span>${mins >= 120 ? 'de travail' : 'min de travail'}</span></div>`
   $('published').innerHTML = live.length ? `<div class="panel" style="padding:4px 14px">${live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('')}</div>` : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`
   $('goal').textContent = S.settings.weeklyGoal || 1
-  if (document.activeElement !== $('code-in')) $('code-in').value = CODE
   $('sync-info').textContent = sync.status()
 }
 function setGoal(d) { S.settings.weeklyGoal = Math.max(1, Math.min(14, (S.settings.weeklyGoal || 1) + d)); touchSettings(); persist(); render(); buzz(6) }
-$('code-in').addEventListener('change', e => { CODE = (e.target.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'simon'; savePrefs(); sync.connect(); render(); toast('Code enregistré') })
 function exportJson() {
   const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `content-${dayKey(now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
@@ -687,8 +682,8 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const sync = {
   db: null, channel: null, online: false, lastError: null, busy: false,
   rowId() { return 'content-' + CODE },
-  status() { return this.online ? `Synchronisé sur le code « ${CODE} ». Mets le même code sur ton téléphone et ton ordinateur.` : this.lastError ? 'Hors ligne : tout est gardé sur cet appareil et sera envoyé au retour du réseau.' : 'Connexion…' },
-  ui() { const el = $('sync-state'); if (el) el.textContent = this.online ? '● synchro' : '○ local'; const i = $('sync-info'); if (i) i.textContent = this.status() },
+  status() { return this.online ? 'Tout est enregistré en ligne. Tu retrouves tes vidéos sur ton téléphone comme sur ton ordinateur.' : this.lastError ? 'Pas de réseau : tout est gardé sur cet appareil et sera enregistré en ligne dès le retour de la connexion.' : 'Connexion…' },
+  ui() { const el = $('sync-state'); if (el) el.textContent = this.online ? '● enregistré' : '○ hors ligne'; const i = $('sync-info'); if (i) i.textContent = this.status() },
   async connect() {
     try {
       if (!window.supabase) throw new Error('bibliothèque absente')
