@@ -425,13 +425,6 @@
   .info-row input[type=date] { background: #f6f6f9; border: 0; border-radius: 12px; padding: 11px 12px; font-size: 16px; outline: 0; width: 100%; }
   .ref-add { aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--soft2); color: var(--muted); font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
   .vs-del { display: block; margin: 18px auto 4px; color: var(--muted); font-size: 14px; font-weight: 600; padding: 10px; }
-  /* TEMPORAIRE : panneau de test du ciel */
-  .dbg-btn { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 6; width: 40px; height: 40px; border-radius: 12px; background: rgba(16,20,36,.32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 18px; }
-  .dbg { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; z-index: 6; max-width: 520px; background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 18px; padding: 12px; box-shadow: var(--shadow); max-height: 60vh; overflow-y: auto; }
-  .dbg .flabel { display: block; margin: 4px 2px 8px; }
-  .dbg .chips { margin-bottom: 10px; }
-  .dbg .chip { padding: 7px 11px; font-size: 13px; }
-  @media (min-width: 900px) { .dbg-btn { left: calc(var(--sbw) + 16px); } .dbg { left: calc(var(--sbw) + 16px); } }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
@@ -619,9 +612,6 @@
 <!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
 <section class="view active" id="v-home">
   <canvas id="sky" aria-hidden="true"></canvas>
-  <!-- TEMPORAIRE : panneau de test du ciel (à retirer) -->
-  <button class="dbg-btn" onclick="toggleDbg()" aria-label="Tester le ciel">🧪</button>
-  <div class="dbg" id="dbg" hidden></div>
   <div class="hero-simple">
     <div id="ctx"></div>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
@@ -985,7 +975,6 @@ const Sky = {
   pick() {
     const q = new URLSearchParams(location.search), hq = q.get('heure'), h = hq !== null && hq !== '' ? +hq : new Date().getHours()
     this.period = this.periodOf(h)
-    if (this.override) return this.override
     if (q.get('ciel')) return q.get('ciel')
     const t = now(), c = prefs.geo && prefs.ctx && t - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
     const night = hq === null && c && c.isDay !== null && c.isDay !== undefined ? c.isDay === 0 : (h < 7 || h >= 20)
@@ -1050,9 +1039,9 @@ const Sky = {
     const morning = p === 'aube' || p === 'matin'
     return [['birds', morning ? 6 : 4], ['flock', morning ? 3 : 2], ['plane', 2], ['hot', 1], ['balloon', 1], ['kite', p === 'aprem' ? 2 : 1]]
   },
-  spawn(forced) {
-    const pool = this.pool().filter(([, w]) => w > 0), tot = pool.reduce((a, [, w]) => a + w, 0); let r = Math.random() * tot, type = forced || pool[0][0]
-    if (!forced) for (const [k, w] of pool) { if ((r -= w) < 0) { type = k; break } }
+  spawn() {
+    const pool = this.pool().filter(([, w]) => w > 0), tot = pool.reduce((a, [, w]) => a + w, 0); let r = Math.random() * tot, type = pool[0][0]
+    for (const [k, w] of pool) { if ((r -= w) < 0) { type = k; break } }
     const lw = this.lw, lh = this.lh, dir = Math.random() < .5 ? 1 : -1, x0 = dir > 0 ? -12 : lw + 12
     const E = { type, dir, t: 0 }
     if (type === 'birds') E.list = Array.from({ length: 1 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: x0 - dir * i * rr(6, 14), y: rr(lh * .12, lh * .42) + rr(-3, 3), ph: rr(0, 6) })), E.v = rr(.18, .28)
@@ -1139,17 +1128,6 @@ const Sky = {
 }
 window.addEventListener('resize', () => { if (view === 'home' && Sky.mode) { Sky.resize(); Sky.seed() } })
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && Sky.mode) Sky.start() })
-/* TEMPORAIRE : panneau de test du ciel */
-const DBG_SKY = [['auto', 'Auto'], ['soleil', 'Soleil'], ['nuages', 'Nuages'], ['jour', 'Jour'], ['golden', 'Golden hour'], ['pluie', 'Pluie'], ['orage', 'Orage'], ['neige', 'Neige'], ['brouillard', 'Brouillard'], ['nuit', 'Nuit'], ['nuit-pluie', 'Nuit + pluie'], ['nuit-neige', 'Nuit + neige'], ['nuit-orage', 'Nuit + orage']]
-const DBG_EV = [['birds', 'Oiseaux'], ['flock', 'Vol en V'], ['plane', 'Avion'], ['hot', 'Montgolfière'], ['balloon', 'Ballon'], ['kite', 'Cerf-volant'], ['umbrella', 'Parapluie'], ['flake', 'Gros flocon'], ['shoot', 'Étoile filante'], ['satellite', 'Satellite'], ['nightPlane', 'Avion de nuit'], ['bats', 'Chauves-souris'], ['bolt', 'Éclair']]
-function toggleDbg() { const d = $('dbg'); d.hidden = !d.hidden; if (!d.hidden) renderDbg() }
-function renderDbg() {
-  const cur = Sky.override || 'auto'
-  $('dbg').innerHTML = `<span class="flabel">Météo</span><div class="chips">${DBG_SKY.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" onclick="dbgSky('${k}')">${l}</button>`).join('')}</div>
-    <span class="flabel">Événements</span><div class="chips">${DBG_EV.map(([k, l]) => `<button class="chip" onclick="dbgEv('${k}')">${l}</button>`).join('')}</div>`
-}
-function dbgSky(k) { Sky.override = k === 'auto' ? null : k; Sky.mode = null; Sky.set(Sky.pick()); renderDbg() }
-function dbgEv(k) { Sky.ev = null; Sky.spawn(k) }
 function renderHome() {
   refreshCtx()
   const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
