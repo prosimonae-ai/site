@@ -1240,37 +1240,43 @@ function sceneOf() {
   if (prefs.gym && distKm(prefs.gym, c) < .15) return 'sport'
   return c.area || (c.city ? 'ville' : 'campagne')
 }
-function drawScene(place, put, lw, lh, dark, t) {
+function drawScene(place, put, lw, lh, dark, t, skyPal) {
   if (!place) return
   const gy = lh - Math.round((isDesk() ? 26 : 122) / 3)  // ligne du sol, juste au-dessus de la barre du bas
-  const night = c => dark ? [c[0] * .42, c[1] * .48, c[2] * .62] : c
-  const lit = [255, 216, 102], win = dark ? lit : [143, 182, 227]
-  // dessins agrandis ×2 (un pixel du dessin = 2 pixels du ciel) pour qu'ils se lisent bien
-  const glow = { w: win, x: dark ? [255, 238, 170] : [205, 228, 250], o: dark ? [255, 168, 100] : [255, 196, 160], k: dark ? [255, 230, 140] : [214, 178, 96] }
+  // Style contre-jour : tout le décor est une silhouette unie, teintée par le bas du ciel ; seules les fenêtres brillent
+  const hx2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), sky = hx2((skyPal || ['#8fb6e3'])[(skyPal || [0]).length - 1])
+  const mixc = (a, b, k) => a.map((v, i) => Math.round(v * (1 - k) + b[i] * k))
+  const skyTop = hx2((skyPal || ['#8fb6e3'])[0]), sil = mixc(mixc(skyTop, sky, .3), [22, 14, 34], dark ? .78 : .72), haze = mixc(sky, sil, .5), skyLight = mixc(sky, [255, 255, 255], .55)
+  const night = () => sil
+  const lit = [255, 210, 110], win = dark ? lit : skyLight
+  const glow = { w: win, x: dark ? [255, 236, 170] : mixc(skyLight, [255, 255, 255], .5), o: dark ? [255, 160, 90] : skyLight, k: dark ? [255, 226, 140] : sil }
   const spr = (rows, x0, yb, pal = SC_COL, sc = 2) => rows.forEach((row, r) => [...row].forEach((ch, x) => { if (ch === '.') return; const col = glow[ch] || night(pal[ch]); for (let a = 0; a < sc; a++) for (let b = 0; b < sc; b++) put(x0 + x * sc + a, yb - rows.length * sc + r * sc + b, col) }))
   const ground = place === 'ville' || place === 'sport' ? [[150, 155, 172], [124, 130, 150]] : place === 'plage' ? [[242, 217, 140], [226, 196, 120]] : [[111, 190, 120], [88, 165, 100]]
-  for (let y = gy; y < lh; y++) for (let x = 0; x < lw; x++) put(x, y, night(y === gy || (y === gy + 1 && scHash(x, 7) > .7) ? ground[0] : ground[1]))
+  // plan lointain plus clair (collines ou immeubles) pour la profondeur
+  if (place === 'ville') for (let i = 0, x = -4; x < lw; i++) { const w = 6 + Math.round(scHash(i, 9) * 6), h = 18 + Math.round(scHash(i, 8) * 26); for (let y = gy - h; y < gy; y++) for (let xx = x; xx < x + w; xx++) put(xx, y, haze); x += w }
+  else if (place !== 'plage') for (let x = 0; x < lw; x++) { const hy = Math.round(gy - 8 - Math.sin(x * .045 + 1) * 4 - Math.sin(x * .13 + 2) * 2); for (let y = hy; y < gy; y++) put(x, y, haze) }
+  for (let y = gy; y < lh; y++) for (let x = 0; x < lw; x++) put(x, y, sil)
   if (place === 'maison') {
     // la maison au premier plan, en grand, posée sur le bas de l'écran
     const sc = 2, hw = HOUSE[0].length * sc, hx = Math.round((lw - hw) / 2), yb = gy + 12
-    for (let i = 0; i < 4; i++) { const k = ((t * .01 + i / 4) % 1), y = Math.round(yb - HOUSE.length * sc - k * 26), x = Math.round(hx + 41 * sc + Math.sin((k + i) * 5) * 3), sm = night([228, 231, 240]), r = k < .5 ? 1 : 2; if (k < .92) for (let a = 0; a < r + 1; a++) for (let bb = 0; bb < r + 1; bb++) put(x + a, y + bb, sm) }
+    for (let i = 0; i < 4; i++) { const k = ((t * .01 + i / 4) % 1), y = Math.round(yb - HOUSE.length * sc - k * 26), x = Math.round(hx + 41 * sc + Math.sin((k + i) * 5) * 3), sm = haze, r = k < .5 ? 1 : 2; if (k < .92) for (let a = 0; a < r + 1; a++) for (let bb = 0; bb < r + 1; bb++) put(x + a, y + bb, sm) }
     spr(HOUSE, hx, yb, HOUSE_COL, sc)
   } else if (place === 'sport') {
     const sx = Math.round(lw * .08); spr(SC_SPR.sport, sx, gy); spr(SC_SPR.rond, sx + 44, gy)
   } else if (place === 'foret') {
-    for (let i = 0, x = -6; x < lw; i++, x += 10 + Math.round(scHash(i) * 8)) spr(scHash(i, 2) > .5 ? SC_SPR.pin : SC_SPR.pin.slice(2), x, gy)
+    for (let i = 0, x = -6; x < lw; i++, x += 10 + Math.round(scHash(i) * 8)) spr(scHash(i, 2) > .5 ? SC_SPR.pin : SC_SPR.pin.slice(2), x, gy + 1)
   } else if (place === 'parc') {
     spr(SC_SPR.rond, Math.round(lw * .06), gy); spr(SC_SPR.rond, Math.round(lw * .28), gy); spr(SC_SPR.banc, Math.round(lw * .5), gy); spr(SC_SPR.rond, Math.round(lw * .76), gy)
   } else if (place === 'plage') {
     const sea = gy - 6
-    for (let y = sea; y < gy; y++) for (let x = 0; x < lw; x++) put(x, y, night(y === sea && (x + Math.floor(t * .05)) % 9 < 3 ? [235, 245, 255] : [95, 143, 207]))
+    for (let y = sea; y < gy; y++) for (let x = 0; x < lw; x++) put(x, y, y === sea && (x + Math.floor(t * .05)) % 9 < 3 ? skyLight : haze)
     spr(SC_SPR.parasol, Math.round(lw * .58), gy + 2)
   } else if (place === 'ville') {
     for (let i = 0, x = 0; x < lw; i++) {
       const w = 7 + Math.round(scHash(i) * 7), h = 12 + Math.round(scHash(i, 2) * 22), base = scHash(i, 3) > .5 ? [120, 128, 150] : [98, 106, 132]
       for (let y = gy - h; y < gy; y++) for (let xx = x; xx < x + w - 1; xx++) {
         const isWin = (xx - x) % 3 === 1 && (y - (gy - h)) % 3 === 1 && y < gy - 2
-        put(xx, y, isWin ? (dark ? (scHash(xx * 31 + y, 5) > .45 ? lit : [60, 66, 90]) : [170, 190, 220]) : night(base))
+        put(xx, y, isWin && scHash(xx * 31 + y, 5) > (dark ? .45 : .7) ? win : night(base))
       }
       x += w
     }
@@ -1454,7 +1460,7 @@ const Sky = {
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) if (M[y * lw + x]) set(x, y, !mk(x, y - 2) ? CL[0] : !mk(x, y + 2) ? CL[2] : CL[1])
     if (fx === 'pluie' || fx === 'orage') { const ground = Math.round(lh * .74); this.drops.forEach(d => { d.y += d.v * dt * (fx === 'orage' ? 1.3 : 1); d.x -= d.v * .3 * dt; if (d.y > ground) { const sc = [200, 214, 232]; front(d.x - 1, ground, sc); front(d.x + 1, ground, sc); front(d.x - 2, ground + 1, sc); front(d.x + 2, ground + 1, sc); d.y = -rr(2, lh * .4); d.x = Math.random() * (lw + 10) } for (let k = 0; k < d.l; k++) front(d.x + k * .3, d.y - k, k === 0 ? [235, 242, 252] : this.dark(m) ? [150, 170, 205] : [120, 142, 175]) }) }
     if (fx === 'neige') this.flakes.forEach(f => { f.y += f.v * dt; f.ph += .02 * dt; if (f.y > lh) { f.y = -3; f.x = Math.random() * lw } const x = f.x + Math.sin(f.ph) * 3; front(x, f.y, [255, 255, 255]); if (f.big) { front(x + 1, f.y, [235, 242, 250]); front(x, f.y + 1, [235, 242, 250]) } })
-    drawScene(this.place, front, lw, lh, this.dark(m), t)
+    drawScene(this.place, front, lw, lh, this.dark(m), t, this.pal)
     if (!this.ev && t >= this.nextEv) this.spawn()
     this.stepEvent(dt, front)
     this.LX.putImageData(this.img, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(this.L, 0, 0, W, H)
