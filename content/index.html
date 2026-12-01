@@ -242,6 +242,16 @@
   .tabbar svg { width: 24px; height: 24px; }
   .tabbar button.on { color: var(--ink); }
   .tabbar button.on svg { color: var(--rec); }
+  /* L'icône de l'onglet ouvert s'anime en boucle, chacune à sa façon */
+  .tabbar button svg { transform-origin: 50% 60%; }
+  .tabbar button.on[data-v="home"] svg { animation: tabPulse 1.6s ease-in-out infinite; }
+  .tabbar button.on[data-v="videos"] svg { animation: tabWiggle 2.2s ease-in-out infinite; }
+  .tabbar button.on[data-v="carnet"] svg { animation: tabBob 1.8s ease-in-out infinite; }
+  .tabbar button.on[data-v="progress"] svg { animation: tabGrow 1.8s ease-in-out infinite; transform-origin: 50% 85%; }
+  @keyframes tabPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+  @keyframes tabWiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-9deg); } 80% { transform: rotate(7deg); } 90% { transform: rotate(-4deg); } }
+  @keyframes tabBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes tabGrow { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.16); } 60% { transform: scaleY(.95); } }
   .tabbar .plus { flex: 0 0 auto; width: 58px; height: 46px; border-radius: 16px; background: var(--rec); color: #fff; font-size: 28px; font-weight: 600; margin: 0 4px; box-shadow: 0 8px 20px rgba(255,59,48,.35); }
   .tabbar .plus:active { transform: scale(.94); }
 
