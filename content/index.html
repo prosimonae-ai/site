@@ -849,9 +849,9 @@ function ringSvg(p, color) {
 }
 function statsHtml() {
   const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length
-  return `<div class="stat${st ? ' hot' : ''}"><b>${st}${st ? ' 🔥' : ''}</b><span>jour${st > 1 ? 's' : ''} d'affilée</span></div>
-    <div class="stat"><div class="ring">${ringSvg(pw / g, pw >= g ? 'var(--s5)' : 'var(--rec)')}<b>${pw}/${g}</b></div><span>publiée${pw > 1 ? 's' : ''} cette semaine</span></div>
-    <div class="stat"><b>${live}</b><span>en ligne au total</span></div>`
+  return `<div class="stat${st ? ' hot' : ''}"><b>${st}${st ? ' 🔥' : ''}</b><span>d'affilée</span></div>
+    <div class="stat"><div class="ring">${ringSvg(pw / g, pw >= g ? 'var(--s5)' : 'var(--rec)')}<b>${pw}/${g}</b></div><span>cette semaine</span></div>
+    <div class="stat"><b>${live}</b><span>en ligne</span></div>`
 }
 /* ── Messages personnalisés : moment, jour, météo, lieu (chez toi ou dehors), activité ──
    La position reste sur cet appareil (jamais synchronisée). Seules la météo (Open-Meteo)
@@ -1334,17 +1334,16 @@ function calendarHtml() {
     cells += `<div class="cday l${n >= 5 ? 3 : n >= 2 ? 2 : n ? 1 : 0}${d.getMonth() === calM ? '' : ' out'}${k === today ? ' today' : ''}${k === calSel ? ' sel' : ''}" role="button" tabindex="0" onclick="calPick('${k}')" onkeydown="if(event.key==='Enter')calPick('${k}')" ondragover="if([...event.dataTransfer.types].includes('text/x-video')){event.preventDefault();this.classList.add('over')}" ondragleave="this.classList.remove('over')" ondrop="calDrop(event,'${k}',this)"><span class="dn">${d.getDate()}</span>${marks}</div>`
   }
   const title = first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-  return `<div class="cal-head"><h2>${title}</h2><button class="btn" onclick="calShift(0)">Aujourd'hui</button><button class="icon-btn" onclick="calShift(-1)" aria-label="Mois précédent">‹</button><button class="icon-btn" onclick="calShift(1)" aria-label="Mois suivant">›</button></div>
+  return `<div class="cal-head">${desk ? `<h2>${title}</h2><button class="btn" onclick="calShift(0)">Aujourd'hui</button><button class="icon-btn" onclick="calShift(-1)" aria-label="Mois précédent">‹</button><button class="icon-btn" onclick="calShift(1)" aria-label="Mois suivant">›</button>` : `<button class="icon-btn" onclick="calShift(-1)" aria-label="Mois précédent">‹</button><h2 style="text-align:center" onclick="calShift(0)">${title}</h2><button class="icon-btn" onclick="calShift(1)" aria-label="Mois suivant">›</button>`}</div>
     <div class="cal-grid">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(w => `<span class="cal-wd">${desk ? w : w[0]}</span>`).join('')}${cells}</div>
-    <div class="cal-legend"><span><b></b>jour où tu as avancé</span><span><i class="pubdot"></i>publiée</span><span><i style="background:var(--s1)"></i>prévue (couleur de l'étape)</span>${desk ? '<span>Glisse une vidéo sur un jour pour changer sa date</span>' : ''}</div>`
+    ${desk ? `<div class="cal-legend"><span><b></b>jour où tu as avancé</span><span><i class="pubdot"></i>publiée</span><span><i style="background:var(--s1)"></i>prévue (couleur de l'étape)</span><span>Glisse une vidéo sur un jour pour changer sa date</span></div>` : ''}`
 }
 function dayDetailHtml() {
   const k = calSel, { due, pub } = dayItems(k), n = activeDays().get(k) || 0
   const label = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  return `<div class="day-detail"><div class="dd-h"><b>${label}</b>${n ? `<span class="pill">${plural(n, 'action')}</span>` : ''}</div>
+  return `<div class="day-detail"><div class="dd-h"><b>${label}</b></div>
     ${pub.map(card).join('')}${due.map(card).join('')}
-    ${!pub.length && !due.length ? `<p class="hint" style="margin:0 2px 12px">Rien de prévu ce jour-là.</p>` : ''}
-    <button class="add-card" onclick="planOn('${k}')">＋ Prévoir une vidéo ce jour</button></div>`
+    <button class="add-card" onclick="planOn('${k}')">＋ Prévoir une vidéo</button></div>`
 }
 function planOn(k) { planDay = k; openSheet('plan') }
 function planPick(id) { const v = vid(id); if (!v) return; v.due = planDay; touch(v); persist(); closeSheet(); calSel = planDay; toast(`« ${v.title || 'Vidéo'} » prévue le ${fmtDate(new Date(planDay + 'T12:00').getTime())}`) }
