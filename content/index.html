@@ -314,6 +314,33 @@
   .pix { display: inline-block; image-rendering: pixelated; flex-shrink: 0; }
   .btn .pix { width: 32px; height: 32px; margin: -6px 0; }
   /* Animation d'enregistrement : l'icône surgit, des pixels jaillissent, puis elle s'envole */
+  /* Confirmation de suppression */
+  .cdel { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fadeIn .2s ease both; }
+  .cdel.out { opacity: 0; transition: opacity .2s; }
+  .cdel-box { width: 100%; max-width: 330px; background: rgba(18,18,28,.92); color: #fff; border-radius: var(--r-l); padding: 26px 20px 18px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); animation: cdelIn .34s steps(5) both; }
+  @keyframes cdelIn { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .cdel-box b { display: block; font-size: 19px; margin-top: 14px; }
+  .cdel-box p { color: rgba(255,255,255,.65); font-size: 14px; margin-top: 6px; line-height: 1.4; }
+  .cdel-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .cdel-btns .btn { padding: 13px; background: rgba(255,255,255,.1); color: #fff; }
+  .cdel-btns .cdel-ok { background: var(--rec); box-shadow: 0 8px 22px rgba(255,59,48,.35); }
+  .bin { position: relative; width: 96px; height: 84px; margin: 0 auto; }
+  .bin .pix { display: block; width: 96px; }
+  .bin .lid { position: absolute; left: 0; top: 0; width: 96px; height: 24px; transform-origin: 18% 100%; animation: lidWobble 1.1s steps(2) infinite; }
+  .bin .lid .pix { height: 24px; }
+  .bin .can { position: absolute; left: 0; top: 24px; }
+  .bin .can .pix { height: 60px; }
+  @keyframes lidWobble { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-3px) rotate(-6deg); } 85% { transform: translateY(-3px) rotate(4deg); } }
+  .bin .paper { position: absolute; left: 39px; top: -34px; width: 18px; height: 22px; background: #fff; box-shadow: inset -6px 0 0 #e9eff7, inset 0 -6px 0 #e9eff7; opacity: 0; }
+  .cdel.eat .lid { animation: lidOpen .9s steps(6) forwards; }
+  .cdel.eat .paper { animation: paperDrop .9s steps(7) forwards; }
+  .cdel.eat .can { animation: canShake .9s steps(4) forwards; }
+  .cdel.eat .cdel-btns { opacity: .4; pointer-events: none; }
+  @keyframes lidOpen { 0% { transform: none; } 25%, 65% { transform: translate(-6px, -12px) rotate(-35deg); } 100% { transform: none; } }
+  @keyframes paperDrop { 0% { opacity: 0; transform: translateY(-12px); } 15% { opacity: 1; transform: translateY(0); } 60% { opacity: 1; transform: translateY(46px) scale(.8); } 70%, 100% { opacity: 0; transform: translateY(54px) scale(.6); } }
+  @keyframes canShake { 0%, 65% { transform: none; } 75% { transform: translateX(-3px); } 85% { transform: translateX(3px); } 100% { transform: none; } }
+  .vs-del { display: block; width: 100%; margin: 18px 0 4px; padding: 14px; border-radius: var(--r-m); background: rgba(255,59,48,.14); color: #ff5a52; font-size: 15px; font-weight: 700; }
+  .sheet.vsheet .vs-del { color: #ff6b63; background: rgba(255,59,48,.16); }
   .pop { position: fixed; inset: 0; z-index: 120; pointer-events: none; display: flex; align-items: center; justify-content: center; }
   .pop .ico { position: relative; width: 96px; height: 96px; animation: popIn .32s steps(4) both, popUp .5s .78s steps(6) forwards; }
   .pop .ico .pix { width: 96px; height: 96px; }
@@ -462,7 +489,6 @@
   .sheet.vsheet select.btn option { color: #141416; }
   .sheet.vsheet .ref-thumbs button { background: rgba(255,255,255,.08); }
   .sheet.vsheet .ref-add { background: transparent; border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.6); }
-  .sheet.vsheet .vs-del { color: rgba(255,255,255,.45); }
   .sheet.vsheet .drop-zone { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.5); }
   .sheet.vsheet #w-text { color: #fff; caret-color: #fff; }
   .sheet.vsheet .w-bar { background: rgba(255,255,255,.05); border-top-color: rgba(255,255,255,.08); }
@@ -502,7 +528,6 @@
   .info-row .flabel { color: #4a4a55; }
   .info-row input[type=date] { background: #f6f6f9; border: 0; border-radius: var(--r-m); padding: 11px 12px; font-size: 16px; outline: 0; width: 100%; }
   .ref-add { aspect-ratio: 1; border-radius: var(--r-s); border: 2px dashed var(--soft2); color: var(--muted); font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
-  .vs-del { display: block; margin: 18px auto 4px; color: var(--muted); font-size: 14px; font-weight: 600; padding: 10px; }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: var(--r-m); font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
@@ -1673,7 +1698,23 @@ function publish(id) {
   toast(pw >= g ? `Objectif de la semaine atteint 🏆 (${pw}/${g})` : `Vidéo en ligne 🎉 ${pw}/${g} cette semaine`)
 }
 function setFocus(id) { S.settings.focusId = S.settings.focusId === id ? null : id; touchSettings(); persist(); refreshOpen(); if (S.settings.focusId) toast('Elle s\'affiche sur l\'accueil 📌') }
-function delVideo(id) { if (!confirm('Supprimer cette vidéo ?')) return; const v = vid(id); v.deleted = true; touch(v); persist(); if (sheetKind) closeSheet(true); if (view === 'studio') go('videos'); else render(); document.body.classList.remove('locked'); toast('Vidéo supprimée') }
+/* Suppression : une fenêtre au centre avec une poubelle pixel animée, puis la vidéo y tombe */
+function delVideo(id) {
+  const v = vid(id); if (!v) return; $('cdel')?.remove()
+  const el = document.createElement('div'); el.className = 'cdel'; el.id = 'cdel'
+  el.innerHTML = `<div class="cdel-box" role="alertdialog" aria-modal="true" aria-label="Supprimer cette vidéo ?"><div class="bin"><span class="lid">${pixIcon('lid')}</span><i class="paper"></i><span class="can">${pixIcon('bin')}</span></div>
+    <b>Supprimer cette vidéo ?</b><p>« ${esc(v.title || 'Vidéo sans titre')} » partira à la poubelle.</p>
+    <div class="cdel-btns"><button class="btn" onclick="cdelClose()">Annuler</button><button class="btn cdel-ok" onclick="cdelGo('${id}')">Supprimer</button></div></div>`
+  el.onclick = e => { if (e.target === el) cdelClose() }
+  document.body.appendChild(el); buzz(10)
+}
+function cdelClose() { const el = $('cdel'); if (!el || !el.classList) return; el.classList.add('out'); setTimeout(() => el.remove(), 220) }
+function cdelGo(id) {
+  const el = $('cdel'); if (el && el.classList) { if (el.classList.contains('eat')) return; el.classList.add('eat') }
+  buzz([10, 40, 20])
+  setTimeout(() => { doDelVideo(id); cdelClose() }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950)
+}
+function doDelVideo(id) { const v = vid(id); if (!v) return; v.deleted = true; touch(v); persist(); if (sheetKind) closeSheet(true); if (view === 'studio') go('videos'); else render(); document.body.classList.remove('locked'); toast('Vidéo supprimée') }
 
 /* ═════════ Feuilles (mobile) / fenêtres (ordinateur) ═════════ */
 let addKind = 'idee', addVideo = null
@@ -1736,6 +1777,8 @@ const PIX_ICONS = {
   note: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP.r.', '..PPPPPPPPPPPrR.', '..PllllllPPPrR..', '..PPPPPPPPPrR...', '..PllllllPTT....', '..PPPPPPPD......', '..GGGGGGGGGGG...', '................', '................', '................'],
   fire: ['................', '.......r........', '......rr........', '......rrr.......', '.....rrOr...r...', '.....rOOrr.rr...', '....rrOOOrrrr...', '....rOOYOOrrr...', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
   fire2: ['................', '........r.......', '........rr......', '.......rrr......', '...r...rOrr.....', '...rr.rrOOr.....', '...rrrrOOOrr....', '...rrrOOYOOr....', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
+  lid: ['......DDDD......', '.....D....D.....', '..GGGGGGGGGGGG..', '..DDDDDDDDDDDD..'],
+  bin: ['...WLLLLLLLLG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...LLGLLGLLGG...', '....LGGGGGGG....', '.....DDDDDD.....'],
   cal: ['................', '................', '................', '..rrrrrrrrrrrr..', '..rrrrrrrrrrrr..', '..RRRRRRRRRRRR..', '..WWWWWWWWWWWW..', '..WGGWWGGWWGGW..', '..WGGWWGGWWGGW..', '..WWWWWWWWWWWW..', '..WGGWWrrWWGGW..', '..WGGWWrrWWGGW..', '..WWWWWWWWWWWW..', '................', '................', '................'],
   live: ['................', '................', '...bbbbbbbbbb...', '..bBBBBBBBBBBb..', '..BBBBWBBBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWWWBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWBBBBBBB..', '..NBBBBBBBBBBN..', '...NNNNNNNNNN...', '................', '.....NNNNNN.....', '................'],
   mic: ['................', '......LLLL......', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....LLLLLG.....', '..G..GGGGGD..G..', '..G...GGGG...G..', '...G........G...', '....GGGGGGGG....', '.......GG.......', '.......GG.......', '.....DDDDDD.....', '................', '................'],
@@ -1809,6 +1852,7 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase()
   if (mod && k === 'k') { e.preventDefault(); $('pal-bg').hidden ? openPalette() : closePalette(); return }
   if (e.key === 'Escape') {
+    if ($('cdel')?.isConnected) return cdelClose()
     if (writerId) return closeWriter()
     if (!$('pal-bg').hidden) return closePalette()
     if (!$('prompter').hidden) return closePrompter()
