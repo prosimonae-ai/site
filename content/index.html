@@ -92,9 +92,6 @@
   .p-stats .stat b { font-size: 40px; color: #141416; line-height: 1; }
   .p-stats .stat b small { font-size: 18px; color: var(--c); font-weight: 800; }
   .p-stats .stat span { font-size: 13px; font-weight: 700; color: var(--c); line-height: 1.2; }
-  .p-stats .st-blocks { display: flex; gap: 3px; margin: 3px 0 1px; }
-  .p-stats .st-blocks i { width: 9px; height: 9px; background: var(--c); opacity: .22; }
-  .p-stats .st-blocks i.on { opacity: 1; }
   .ring { display: flex; align-items: center; gap: 8px; }
   .ring svg { width: 30px; height: 30px; flex-shrink: 0; transform: rotate(-90deg); }
   .focus { position: relative; margin-top: 18px; background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; overflow: hidden; }
@@ -872,9 +869,8 @@ function ringSvg(p, color) {
 }
 function statsHtml() {
   const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length, done = pw >= g
-  const blocks = Array.from({ length: Math.min(g, 7) }, (_, i) => `<i class="${i < pw ? 'on' : ''}"></i>`).join('')
   return `<div class="stat st-fire${st ? ' on' : ''}">${pixIcon('fire')}<b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
-    <div class="stat st-week${done ? ' on' : ''}">${pixIcon('cal')}<b>${pw}<small>/${g}</small></b><div class="st-blocks">${blocks}</div><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
+    <div class="stat st-week${done ? ' on' : ''}">${pixIcon('cal')}<b>${pw}<small>/${g}</small></b><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
     <div class="stat st-live">${pixIcon('live')}<b>${live}</b><span>${live > 1 ? 'vidéos' : 'vidéo'} en ligne</span></div>`
 }
 /* ── Messages personnalisés : moment, jour, météo, lieu (chez toi ou dehors), activité ──
