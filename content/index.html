@@ -87,13 +87,14 @@
   .p-stats .st-week { --c: var(--rec); --t: #ffeceb; }
   .p-stats .st-week.on { --c: #13a065; --t: #dcf6ea; }
   .p-stats .st-live { --c: #2f6fe0; --t: #e3edff; }
-  .p-stats .st-ic { width: 26px; height: 26px; }
+  .p-stats .pix { width: 32px; height: 32px; margin-bottom: 2px; }
+  .p-stats .st-fire:not(.on) .pix { filter: grayscale(1); opacity: .5; }
   .p-stats .stat b { font-size: 40px; color: #141416; line-height: 1; }
+  .p-stats .stat b small { font-size: 18px; color: var(--c); font-weight: 800; }
   .p-stats .stat span { font-size: 13px; font-weight: 700; color: var(--c); line-height: 1.2; }
-  .p-stats .st-ring { position: relative; width: 68px; height: 68px; margin-bottom: 2px; }
-  .p-stats .st-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .p-stats .st-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; }
-  .p-stats .st-ring small { font-size: 14px; color: var(--c); font-weight: 700; }
+  .p-stats .st-blocks { display: flex; gap: 3px; margin: 3px 0 1px; }
+  .p-stats .st-blocks i { width: 9px; height: 9px; background: var(--c); opacity: .22; }
+  .p-stats .st-blocks i.on { opacity: 1; }
   .ring { display: flex; align-items: center; gap: 8px; }
   .ring svg { width: 30px; height: 30px; flex-shrink: 0; transform: rotate(-90deg); }
   .focus { position: relative; margin-top: 18px; background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; overflow: hidden; }
@@ -592,6 +593,7 @@
   }
   @media (max-width: 899px) {
     .prog-grid > * { margin-bottom: 4px; }
+    .prog-grid > .p-stats { margin-bottom: 30px; }
     /* Titres des onglets : plus bas, plus gros, centrés */
     .vhead { text-align: center; margin: 26px 0 22px; }
     .vhead h1 { font-size: 46px; letter-spacing: -.035em; }
@@ -869,11 +871,10 @@ function ringSvg(p, color) {
 }
 function statsHtml() {
   const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length, done = pw >= g
-  const ic = d => `<svg class="st-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
-  const r = 26, c = 2 * Math.PI * r
-  return `<div class="stat st-fire${st ? ' on' : ''}">${ic('<path d="M12 22c4 0 7-2.7 7-7 0-3.5-2.2-5.6-3.6-7.2-.4 2-1.6 3.2-2.9 3.6C13 8.2 12 5 9.5 2.5 9.6 6 5 8.5 5 14.5 5 19 8 22 12 22z"/>')}<b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
-    <div class="stat st-week${done ? ' on' : ''}"><div class="st-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pw / g))}"/></svg><b>${pw}<small>/${g}</small></b></div><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
-    <div class="stat st-live">${ic('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>')}<b>${live}</b><span>${live > 1 ? 'vidéos' : 'vidéo'} en ligne</span></div>`
+  const blocks = Array.from({ length: Math.min(g, 7) }, (_, i) => `<i class="${i < pw ? 'on' : ''}"></i>`).join('')
+  return `<div class="stat st-fire${st ? ' on' : ''}">${pixIcon('fire')}<b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
+    <div class="stat st-week${done ? ' on' : ''}">${pixIcon('cal')}<b>${pw}<small>/${g}</small></b><div class="st-blocks">${blocks}</div><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
+    <div class="stat st-live">${pixIcon('live')}<b>${live}</b><span>${live > 1 ? 'vidéos' : 'vidéo'} en ligne</span></div>`
 }
 /* ── Messages personnalisés : moment, jour, météo, lieu (chez toi ou dehors), activité ──
    La position reste sur cet appareil (jamais synchronisée). Seules la météo (Open-Meteo)
@@ -1619,13 +1620,16 @@ const PIX_COL = {
   W: '#ffffff', L: '#e9eff7', G: '#bccbe0', D: '#8d9bb3',              // nuages
   B: '#8fb6e3', b: '#b8d1ef', N: '#5f8fcf',                            // ciel
   g: '#7fd1a4', v: '#4fb985', P: '#fff6d6', F: '#f0dca0', l: '#f2d98c', T: '#f6d9a8',
-  r: '#ff3b30', R: '#c92a22',
+  r: '#ff3b30', R: '#c92a22', O: '#ff8a1f',
 }
 /* Même grammaire que le ciel : pas de contour, reflet en haut à gauche, ombre en bas à droite, 3 px par pixel */
 const PIX_ICONS = {
   idee: ['.......aa.......', '..a..........a..', '.....YYYYYY.....', '....YHHYYYYY....', '...YHHYYYYYYS...', '.a.YHYYYYYYYS.a.', '...YYYYYYYYYS...', '...YYYYYYYYSS...', '....YYYYYYSS....', '.....YYYYSS.....', '......YYSS......', '.....WLLLLG.....', '.....GGGGGD.....', '.....WLLLLG.....', '......GGDD......', '................'],
   inspi: ['................', '.WWWWWWWWWWWWWW.', '.WBBBBBBBBBYYBL.', '.WBBBBBBBBBYYBL.', '.WbbbWWWbbbbbbL.', '.WbbWWWWWbbbbbL.', '.WbbbbbbbbbbbbL.', '.WbbbbbbbbgggbL.', '.WbbbbgggggggbL.', '.WgggggggvvgggL.', '.WggggggggggggL.', '.LLLLLLLLLLLLLL.', '.LLLLLLLLLLLLLL.', '.GGGGGGGGGGGGGG.', '................', '................'],
   note: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP.r.', '..PPPPPPPPPPPrR.', '..PllllllPPPrR..', '..PPPPPPPPPrR...', '..PllllllPTT....', '..PPPPPPPD......', '..GGGGGGGGGGG...', '................', '................', '................'],
+  fire: ['................', '.......r........', '......rr........', '......rrr.......', '.....rrOr...r...', '.....rOOrr.rr...', '....rrOOOrrrr...', '....rOOYOOrrr...', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
+  cal: ['................', '....D......D....', '..rrDrrrrrrDrr..', '..rrrrrrrrrrrr..', '..RRRRRRRRRRRR..', '..WWWWWWWWWWWW..', '..WGGWWGGWWGGW..', '..WGGWWGGWWGGW..', '..WWWWWWWWWWWW..', '..WGGWWrrWWGGW..', '..WGGWWrrWWGGW..', '..WWWWWWWWWWWW..', '..LLLLLLLLLLLL..', '................', '................', '................'],
+  live: ['................', '................', '...bbbbbbbbbb...', '..bBBBBBBBBBBb..', '..BBBBWBBBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWWWBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWBBBBBBB..', '..NBBBBBBBBBBN..', '...NNNNNNNNNN...', '................', '.....NNNNNN.....', '................'],
   mic: ['................', '......LLLL......', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....LLLLLG.....', '..G..GGGGGD..G..', '..G...GGGG...G..', '...G........G...', '....GGGGGGGG....', '.......GG.......', '.......GG.......', '.....DDDDDD.....', '................', '................'],
   photo: ['................', '................', '....LLL.........', '..WWWWWWWWWWWW..', '..WLLLLLLLLLrL..', '..WLLLBBBBLLLG..', '..WLLBbbBBBLLG..', '..WLLBbBBBNLLG..', '..WLLBBBBNNLLG..', '..WLLLBNNNLLLG..', '..LGGGGGGGGGGG..', '................', '................', '................', '................', '................'],
 }
