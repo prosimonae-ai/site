@@ -1141,14 +1141,36 @@ function hapTick() {
     hapEl.click()
   } catch {}
 }
-const buzz = (ms = 12) => {
-  if (typeof prefs !== 'undefined' && prefs.haptics === false) return
-  try { if (navigator.vibrate && navigator.vibrate(ms)) return } catch {}
-  const n = Array.isArray(ms) ? Math.ceil(ms.length / 2) : 1
-  hapTick(); for (let k = 1; k < n; k++) setTimeout(hapTick, k * 110)
+/* Chaque moment a sa propre vibration : l'iPhone ne sait faire qu'un « tic », alors on joue sur le nombre et le rythme */
+const HAPTICS = {
+  tap: [0],                                   // un bouton
+  plus: [0, 70],                              // ＋ / Nouvelle idée : double tic franc
+  step: [0, 60, 120],                         // changement d'étape : petite montée
+  success: [0, 110, 190, 250],                // idée enregistrée : crescendo
+  party: [0, 90, 180, 270, 420, 560, 700],    // vidéo publiée : la fête
+  warn: [0, 160],                             // fenêtre de suppression : deux tics espacés
+  trash: [0, 420, 780, 840],                  // couvercle, feuille qui tombe, couvercle qui claque
+  fire: [250, 360, 470, 560, 650],            // la flamme de Progrès qui s'allume
+  mic: [0, 90],                               // la dictée démarre
 }
-// un petit « tic » à chaque bouton touché, partout dans l'app
-document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .cday, label.btn, [onclick]') && !e.target.closest('label[aria-hidden]')) buzz(8) }, true)
+let hapUsed = false
+function haptic(name) {
+  hapUsed = true
+  if (typeof prefs !== 'undefined' && prefs.haptics === false) return
+  const seq = HAPTICS[name] || HAPTICS.tap
+  try { if (navigator.vibrate) { const v = []; seq.forEach((t, i) => { if (i) v.push(Math.max(0, t - seq[i - 1] - 12)); v.push(12) }); if (navigator.vibrate(v)) return } } catch {}
+  seq.forEach(t => t ? setTimeout(hapTick, t) : hapTick())
+}
+const buzz = ms => haptic(Array.isArray(ms) ? 'success' : 'tap')
+// un « tic » à chaque bouton touché, sauf si le bouton a déjà sa propre vibration
+document.addEventListener('click', e => {
+  if (!e.isTrusted || !e.target.closest?.('button, .cday, label.btn, [onclick]') || e.target.closest('label[aria-hidden]')) return
+  hapUsed = false
+  const el = e.target.closest('button, [onclick]')
+  if (el && (el.matches('.plus, .big-idea'))) return haptic('plus')
+  if (el && el.matches('#tabbar [data-v="progress"], #side-nav [data-v="progress"]') && view !== 'progress') return haptic('fire')
+  setTimeout(() => { if (!hapUsed) haptic('tap') }, 0)
+}, true)
 const isDesk = () => matchMedia('(min-width: 900px)').matches
 const typing = el => !!el && !!(el.matches?.('input, textarea, select') || el.isContentEditable)
 const domain = u => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
@@ -2023,7 +2045,7 @@ function renderProgress() {
     + box('p-cal', calendarHtml())
     + box('p-day', dayDetailHtml())
 }
-function setHaptics(on) { prefs.haptics = on; savePrefs(); renderSettings(); if (on) buzz([10, 40, 10]) }
+function setHaptics(on) { prefs.haptics = on; savePrefs(); renderSettings(); if (on) haptic('success') }
 function renderSettings() {
   $('set-body').innerHTML = `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
       <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
@@ -2190,7 +2212,7 @@ function toggleDictation(ta, id, btn) {
   r.onend = stop
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Autorise le micro pour dicter, ou utilise le micro 🎙 du clavier') }
   try { r.start() } catch { return }
-  dict = r; buzz(15); btn.classList.add('on')
+  dict = r; haptic('mic'); btn.classList.add('on')
   if (ta.id === 'w-text') renderWriterBar(); else btn.innerHTML = pixIcon('mic') + 'J\'écoute… cliquer pour arrêter'
 }
 
@@ -2202,13 +2224,13 @@ function setField(id, f, x) { const v = vid(id); if (!v) return; v[f] = x; touch
 function toggleStep(id, sid) { const v = vid(id); const s = stepsOf(v).find(x => x.id === sid); if (!s) return; s.done = !s.done; touch(v); if (s.done) { logAct('step', v); buzz(); toast(cheer()) } persist(); refreshOpen(); renderBehind() }
 function addStep(e, id) { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; const v = vid(id); stepsOf(v).push({ id: uid(), t, done: false }); touch(v); persist(); inp.blur(); refreshOpen(); setTimeout(() => { const n = document.querySelector(`form.add-step[data-vid="${id}"] input`); n && n.focus() }, 30) }
 function delStep(id, sid) { const v = vid(id); v.steps[v.stage] = stepsOf(v).filter(x => x.id !== sid); touch(v); persist(); refreshOpen() }
-function setVStage(id, i) { const v = vid(id); if (i === LIVE) return publish(id); if (v.stage === LIVE) v.publishedAt = null; v.stage = i; touch(v); logAct('stage', v); persist(); if (view === 'studio') renderStudio(true); refreshOpen(); renderBehind() }
+function setVStage(id, i) { const v = vid(id); if (i === LIVE) return publish(id); haptic('step'); if (v.stage === LIVE) v.publishedAt = null; v.stage = i; touch(v); logAct('stage', v); persist(); if (view === 'studio') renderStudio(true); refreshOpen(); renderBehind() }
 function advance(id) { const v = vid(id); if (!v || v.stage >= 4) return; v.stage++; touch(v); logAct('stage', v); persist(); if (view === 'studio') renderStudio(true); refreshOpen(); render(); buzz(); toast(`Étape « ${STAGES[v.stage].name} » 👉`) }
 function publish(id) {
   const v = vid(id); if (!v) return
   v.stage = LIVE; v.publishedAt = now(); touch(v); logAct('publish', v)
   if (S.settings.focusId === v.id) { S.settings.focusId = null; touchSettings() }
-  persist(); if (view === 'studio') renderStudio(true); refreshOpen(); render(); confetti(); buzz([20, 40, 20])
+  persist(); if (view === 'studio') renderStudio(true); refreshOpen(); render(); confetti(); haptic('party')
   const pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1
   toast(pw >= g ? `Objectif de la semaine atteint 🏆 (${pw}/${g})` : `Vidéo en ligne 🎉 ${pw}/${g} cette semaine`)
 }
@@ -2221,12 +2243,12 @@ function delVideo(id) {
     <b>Supprimer cette vidéo ?</b><p>« ${esc(v.title || 'Vidéo sans titre')} » partira à la poubelle.</p>
     <div class="cdel-btns"><button class="btn" onclick="cdelClose()">Annuler</button><button class="btn cdel-ok" onclick="cdelGo('${id}')">Supprimer</button></div></div>`
   el.onclick = e => { if (e.target === el) cdelClose() }
-  document.body.appendChild(el); buzz(10)
+  document.body.appendChild(el); haptic('warn')
 }
 function cdelClose() { const el = $('cdel'); if (!el || !el.classList) return; el.classList.add('out'); setTimeout(() => el.remove(), 180) }
 function cdelGo(id) {
   const el = $('cdel'); if (el && el.classList) { if (el.classList.contains('eat')) return; el.classList.add('eat') }
-  buzz([10, 40, 20])
+  haptic('trash')
   setTimeout(() => { doDelVideo(id); cdelClose() }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950)
 }
 function doDelVideo(id) { const v = vid(id); if (!v) return; v.deleted = true; touch(v); persist(); if (sheetKind) closeSheet(true); if (view === 'studio') go('videos'); else render(); document.body.classList.remove('locked'); toast('Vidéo supprimée') }
@@ -2307,7 +2329,7 @@ function pixIcon(name) {
   return `<svg class="pix" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`
 }
 function celebrate(name) {
-  buzz([10, 30, 10])
+  haptic('success')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const el = document.createElement('div'); el.className = 'pop'
   const cols = ['#ffe066', '#fff0a8', '#ff3b30', '#8fb6e3', '#7fd1a4', '#bccbe0']

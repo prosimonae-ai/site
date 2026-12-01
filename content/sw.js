@@ -2,7 +2,7 @@
    - L'app elle-même (/content/…) : on essaie le réseau d'abord (pour avoir la dernière version), sinon la copie.
    - Polices et bibliothèque Supabase : la copie d'abord, mise à jour en arrière-plan.
    - Les données (Supabase), la météo, les cartes, les aperçus de liens : jamais mis en cache, toujours en direct. */
-const CACHE = 'content-v6'
+const CACHE = 'content-v7'
 const SHELL = ['/content/', '/content/manifest.webmanifest', '/content/icons/icon-192.png', '/content/icons/apple-touch-icon.png']
 const STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net']
 
