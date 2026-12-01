@@ -5,6 +5,8 @@
 #   VERCEL_PROJECT : le nom du projet Vercel (tel qu'affiché dans le tableau de bord)
 #   VERCEL_TEAM    : (facultatif) l'identifiant de l'équipe, seulement si le projet est dans une équipe
 # Sans VERCEL_TOKEN, le nettoyage ne fait rien.
+# Il ne supprime QUE d'anciennes versions du site (déploiements) de ce projet : aucune base de données
+# (Supabase ou stockage Vercel) ni aucun autre projet n'est touché.
 name: Nettoyage Vercel
 
 on:
@@ -33,8 +35,9 @@ jobs:
           T=""; [ -n "$TEAM" ] && T="?teamId=$TEAM"
           LIST=$(curl -sf -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v6/deployments?$Q") || { echo "Lecture des versions impossible"; exit 1; }
           # versions prêtes : on garde les 3 plus récentes (dont celle en ligne) ; versions en échec ou annulées : on les supprime toutes sauf la plus récente
-          OLD_READY=$(echo "$LIST" | jq -r '[.deployments[] | select(.state == "READY")] | sort_by(.created) | reverse | .[3:] | .[].uid')
-          OLD_FAILED=$(echo "$LIST" | jq -r '[.deployments[] | select(.state == "ERROR" or .state == "CANCELED")] | sort_by(.created) | reverse | .[1:] | .[].uid')
+          # sécurité : on ne touche qu'aux versions de CE projet (nom identique), jamais aux autres projets ni aux bases de données
+          OLD_READY=$(echo "$LIST" | jq -r --arg p "$PROJECT" '[.deployments[] | select(.name == $p and .state == "READY")] | sort_by(.created) | reverse | .[3:] | .[].uid')
+          OLD_FAILED=$(echo "$LIST" | jq -r --arg p "$PROJECT" '[.deployments[] | select(.name == $p and (.state == "ERROR" or .state == "CANCELED"))] | sort_by(.created) | reverse | .[1:] | .[].uid')
           n=0
           for id in $OLD_READY $OLD_FAILED; do
             curl -sf -X DELETE -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id$T" > /dev/null && n=$((n+1))
