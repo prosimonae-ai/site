@@ -344,6 +344,30 @@
   .mic.on { background: var(--rec) !important; color: #fff !important; border-color: var(--rec) !important; }
   .mic.on .pix { animation: hop .6s steps(3) infinite; }
   .chip .pix { width: 24px; height: 24px; margin: -4px 0; }
+  /* Calendrier mensuel */
+  .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cal-head h2 { flex: 1; text-transform: capitalize; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-wd { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding: 2px 0 4px; text-transform: uppercase; letter-spacing: .06em; }
+  .cday { aspect-ratio: 1; border-radius: 12px; background: var(--soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; border: 2px solid transparent; min-width: 0; overflow: hidden; }
+  .cday .dn { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .cday.out { opacity: .35; }
+  .cday.l1 { background: #ffe1dd; } .cday.l2 { background: #ffc2bb; } .cday.l3 { background: #ff8d84; }
+  .cday.today .dn { background: var(--ink); color: #fff; border-radius: 8px; padding: 0 6px; }
+  .cday.sel { border-color: var(--ink); }
+  .cday.over { border-color: var(--s3); background: #eef5ff; }
+  .cday .dots { display: flex; gap: 2px; height: 6px; }
+  .cday .dots i, .cal-legend i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .pubdot { background: var(--s5) !important; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend b { width: 12px; height: 12px; border-radius: 4px; background: #ffc2bb; display: inline-block; }
+  .day-detail .dd-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 2px 10px; }
+  .day-detail .dd-h b { font-family: var(--display); font-size: 18px; text-transform: capitalize; }
+  .plan-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 4px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .plan-row span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .plan-row small { color: var(--muted); font-weight: 500; }
+  .set-body { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
@@ -382,6 +406,7 @@
     .side .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
     .side .foot button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
     .side .foot button:hover { background: var(--soft); }
+    .side .foot button.on { background: var(--ink); color: #fff; }
     .side .foot svg { width: 20px; height: 20px; flex-shrink: 0; }
     .app.collapsed .side .lbl, .app.collapsed .side kbd { display: none; }
     .app.collapsed .side .brand { visibility: hidden; }
@@ -473,7 +498,16 @@
     /* Progrès */
     .prog-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .prog-grid > * { margin: 0 !important; }
-    .p-stats { grid-column: span 12; } .p-stats.card-w { background: none; border: 0; padding: 0; } .p-heat { grid-column: span 12; } .p-pub { grid-column: span 7; } .p-goal { grid-column: span 5; }
+    .p-stats { grid-column: span 12; } .p-stats.card-w { background: none; border: 0; padding: 0; } .p-cal { grid-column: span 8; } .p-day { grid-column: span 4; }
+    .p-day .day-detail .dd-h { margin-top: 0; }
+    .cday { aspect-ratio: auto; min-height: 104px; align-items: stretch; justify-content: flex-start; padding: 6px; border-radius: 14px; gap: 4px; }
+    .cday .dn { align-self: flex-start; font-size: 13px; }
+    .cday:hover { border-color: var(--soft2); }
+    .cday.sel, .cday.sel:hover { border-color: var(--ink); }
+    .cv { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; background: #fff; border-radius: 7px; padding: 3px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; cursor: grab; }
+    .cv i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cv.pub { background: #e3f8ec; cursor: pointer; }
+    .cal-wd { font-size: 12px; }
 
     /* Feuilles = fenêtres centrées */
     .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(640px, 92vw); max-height: 88vh; border-radius: 24px; padding: 22px 28px 28px; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; box-shadow: 0 30px 80px rgba(20,20,22,.25); }
@@ -504,6 +538,7 @@
     <button onclick="openAdd('note')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12l-4 4H4z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">Note</span><kbd>M</kbd></button>
   </div>
   <div class="foot">
+    <button data-v="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Paramètres</span><kbd>5</kbd></button>
     <button onclick="openHelp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span class="lbl">Raccourcis</span><kbd>?</kbd></button>
     <button onclick="toggleSide()" title="Replier la barre (⌘\)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg><span class="lbl" id="sync-side">Connexion…</span></button>
   </div>
@@ -524,7 +559,7 @@
 
 <!-- ═══ VIDÉOS ═══ -->
 <section class="view" id="v-videos">
-  <div class="bar-top mob-only"><span></span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+  <div class="bar-top mob-only"><button class="icon-btn" onclick="go('settings')" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
   <div class="vhead"><div><h1>Vidéos</h1><p class="lede desk-only" id="vid-sub"></p></div><div class="tools desk-only" id="vid-tools"></div></div>
   <div id="vid-body" style="margin-top:14px"></div>
 </section>
@@ -532,7 +567,7 @@
 <!-- ═══ CARNET ═══ -->
 <section class="view" id="v-carnet">
   <div class="carnet-wrap" id="carnet-wrap">
-    <div class="bar-top mob-only"><span></span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+    <div class="bar-top mob-only"><button class="icon-btn" onclick="go('settings')" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
     <div class="vhead"><div><h1>Carnet</h1><p class="lede">Inspirations, références et notes. Tout ce qui nourrit tes vidéos.</p></div><div class="tools desk-only" id="car-tools"></div></div>
     <div class="chips scroll mob-only" id="car-chips" style="margin:14px -16px"></div>
     <div class="drop-hint desk-only" id="drop-hint">Glisse ici des images ou des liens, ou colle-les avec ⌘V.</div>
@@ -542,9 +577,16 @@
 
 <!-- ═══ PROGRÈS ═══ -->
 <section class="view" id="v-progress">
-  <div class="bar-top mob-only"><span></span><span class="tc" id="sync-state"></span></div>
-  <div class="vhead"><div><h1>Progrès</h1><p class="lede">Chaque case rouge, c'est un jour où tu as avancé. Le but : ne pas casser la chaîne.</p></div></div>
+  <div class="bar-top mob-only"><span class="tc" id="sync-state"></span><button class="icon-btn" onclick="go('settings')" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="vhead"><div><h1>Progrès</h1><p class="lede">Ton planning du mois. Les jours en rouge sont ceux où tu as avancé.</p></div></div>
   <div class="prog-grid" id="prog-body"></div>
+</section>
+
+<!-- ═══ PARAMÈTRES ═══ -->
+<section class="view" id="v-settings">
+  <div class="bar-top mob-only"><button class="btn" onclick="go(prevView)">← Retour</button><span></span></div>
+  <div class="vhead"><div><h1>Paramètres</h1></div></div>
+  <div class="set-body" id="set-body"></div>
 </section>
 
 <!-- ═══ STUDIO (ordinateur) ═══ -->
@@ -718,12 +760,14 @@ const cheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)]
 /* ═════════ Navigation ═════════ */
 let view = 'home', studioId = null, openId = null, sheetKind = null, panelRefId = null, stageFilter = null
 let vidMode = prefs.vidMode || 'board', carMode = prefs.carMode || 'grid', carFilter = 'all'
+let prevView = 'progress'
 function go(v) {
+  if (v === 'settings' && view !== 'settings') prevView = view === 'studio' ? 'videos' : view
   if (v !== 'studio') studioId = null
   if (v !== 'carnet') closePanel(true)
   view = v
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
-  document.querySelectorAll('#side-nav button, #tabbar button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
+  document.querySelectorAll('#side-nav button, #tabbar button[data-v], .side .foot button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
   if (v !== 'home') { $('v-home').classList.remove('dark'); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff') }
   window.scrollTo(0, 0); render()
 }
@@ -1217,20 +1261,55 @@ function heatCells(weeks) {
   }
   return cells
 }
+let calY = null, calM = null, calSel = null, planDay = null
+function dayItems(k) { return { due: videos().filter(v => v.stage < LIVE && v.due === k), pub: videos().filter(v => v.publishedAt && dayKey(v.publishedAt) === k) } }
+function calShift(d) { if (!d) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calSel = dayKey(now()) } else { calM += d; if (calM < 0) { calM = 11; calY-- } if (calM > 11) { calM = 0; calY++ } } renderProgress() }
+function calPick(k) { calSel = k; renderProgress() }
+function calDrop(e, k, el) { el.classList.remove('over'); const v = vid(e.dataTransfer.getData('text/x-video')); if (!v) return; e.preventDefault(); v.due = k; touch(v); persist(); calSel = k; render(); toast(`Prévue le ${fmtDate(new Date(k + 'T12:00').getTime())}`) }
+function calendarHtml() {
+  if (calY === null) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth() }
+  if (!calSel) calSel = dayKey(now())
+  const first = new Date(calY, calM, 1), off = (first.getDay() + 6) % 7, days = new Date(calY, calM + 1, 0).getDate(), total = Math.ceil((off + days) / 7) * 7
+  const act = activeDays(), today = dayKey(now()), desk = isDesk()
+  let cells = ''
+  for (let i = 0; i < total; i++) {
+    const d = new Date(calY, calM, i - off + 1), k = dayKey(d.getTime()), n = act.get(k) || 0, { due, pub } = dayItems(k)
+    const marks = desk
+      ? pub.map(v => `<span class="cv pub" onclick="event.stopPropagation();openVideo('${v.id}')"><i class="pubdot"></i>${esc(v.title || 'Sans titre')}</span>`).join('') + due.map(v => `<span class="cv" draggable="true" ondragstart="event.stopPropagation();dragV(event,'${v.id}')" onclick="event.stopPropagation();openVideo('${v.id}')"><i style="background:${STAGES[v.stage].color}"></i>${esc(v.title || 'Sans titre')}</span>`).join('')
+      : (pub.length || due.length ? `<span class="dots">${pub.map(() => '<i class="pubdot"></i>').join('')}${due.slice(0, 3).map(v => `<i style="background:${STAGES[v.stage].color}"></i>`).join('')}</span>` : '')
+    cells += `<div class="cday l${n >= 5 ? 3 : n >= 2 ? 2 : n ? 1 : 0}${d.getMonth() === calM ? '' : ' out'}${k === today ? ' today' : ''}${k === calSel ? ' sel' : ''}" role="button" tabindex="0" onclick="calPick('${k}')" onkeydown="if(event.key==='Enter')calPick('${k}')" ondragover="if([...event.dataTransfer.types].includes('text/x-video')){event.preventDefault();this.classList.add('over')}" ondragleave="this.classList.remove('over')" ondrop="calDrop(event,'${k}',this)"><span class="dn">${d.getDate()}</span>${marks}</div>`
+  }
+  const title = first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  return `<div class="cal-head"><h2>${title}</h2><button class="btn" onclick="calShift(0)">Aujourd'hui</button><button class="icon-btn" onclick="calShift(-1)" aria-label="Mois précédent">‹</button><button class="icon-btn" onclick="calShift(1)" aria-label="Mois suivant">›</button></div>
+    <div class="cal-grid">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(w => `<span class="cal-wd">${desk ? w : w[0]}</span>`).join('')}${cells}</div>
+    <div class="cal-legend"><span><b></b>jour où tu as avancé</span><span><i class="pubdot"></i>publiée</span><span><i style="background:var(--s1)"></i>prévue (couleur de l'étape)</span>${desk ? '<span>Glisse une vidéo sur un jour pour changer sa date</span>' : ''}</div>`
+}
+function dayDetailHtml() {
+  const k = calSel, { due, pub } = dayItems(k), n = activeDays().get(k) || 0
+  const label = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return `<div class="day-detail"><div class="dd-h"><b>${label}</b>${n ? `<span class="pill">${plural(n, 'action')}</span>` : ''}</div>
+    ${pub.map(card).join('')}${due.map(card).join('')}
+    ${!pub.length && !due.length ? `<p class="hint" style="margin:0 2px 12px">Rien de prévu ce jour-là.</p>` : ''}
+    <button class="add-card" onclick="planOn('${k}')">＋ Prévoir une vidéo ce jour</button></div>`
+}
+function planOn(k) { planDay = k; openSheet('plan') }
+function planPick(id) { const v = vid(id); if (!v) return; v.due = planDay; touch(v); persist(); closeSheet(); calSel = planDay; toast(`« ${v.title || 'Vidéo'} » prévue le ${fmtDate(new Date(planDay + 'T12:00').getTime())}`) }
+function planNew() { const v = newV(''); v.due = planDay; persist(); closeSheet(true); openVideo(v.id, true) }
 function renderProgress() {
-  const live = videos().filter(v => v.stage === LIVE).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
-  const weeks = isDesk() ? 26 : 17, active = [...activeDays().keys()].filter(k => k >= dayKey(startOfWeek() - (weeks - 1) * 7 * 864e5)).length
   const box = (cls, inner) => `<div class="${cls}${isDesk() ? ' card-w' : ''}">${inner}</div>`
   $('prog-body').innerHTML =
     box('p-stats', `<div class="stats" style="margin:0">${statsHtml()}</div>`)
-    + box('p-heat', `<div class="label"><span>${weeks} dernières semaines</span></div><div class="heat-wrap"><div class="heat">${heatCells(weeks)}</div></div><div class="heat-legend"><span>${plural(active, 'jour actif', 'jours actifs')}</span><span>moins ▢ ▣ plus</span></div>`)
-    + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span>${platLabel(v) ? `<span class="pill">${esc(platLabel(v))}</span>` : ''}</button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
-    + box('p-goal', `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
+    + box('p-cal', calendarHtml())
+    + box('p-day', dayDetailHtml())
+}
+function renderSettings() {
+  $('set-body').innerHTML = `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
       <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
         ? `<p class="hint" style="margin-bottom:10px">Les messages d'accueil tiennent compte de la météo et de l'endroit où tu es${prefs.ctx && prefs.ctx.city ? ` (actuellement ${esc(prefs.ctx.city)})` : ''}. Ta position reste sur cet appareil.</p>
            <div class="row-btns">${prefs.home ? `<button class="btn" onclick="setHome()">🏠 Mettre à jour « chez moi »</button><button class="btn" onclick="clearHome()">Oublier « chez moi »</button>` : `<button class="btn dark" onclick="setHome()">🏠 Je suis chez moi</button>`}<button class="btn" onclick="disableGeo()">Désactiver</button></div>`
         : `<p class="hint" style="margin-bottom:10px">Active la localisation pour des messages selon la météo, la lumière du soir et si tu es chez toi ou dehors.</p><button class="btn dark" onclick="enableGeo()">📍 Activer</button>`}</div>
-      <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`)
+      <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`
+    + (isDesk() ? `<div class="label"><span>Clavier</span></div><button class="btn" style="align-self:flex-start" onclick="openHelp()">Voir les raccourcis</button>` : '')
 }
 function setGoal(d) { S.settings.weeklyGoal = Math.max(1, Math.min(14, (S.settings.weeklyGoal || 1) + d)); touchSettings(); persist(); render(); buzz(6) }
 function exportJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `content-${dayKey(now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
@@ -1408,6 +1487,12 @@ function renderSheet() {
   const body = $('sheet-body')
   if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v) }
   else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
+  else if (sheetKind === 'plan') {
+    const list = videos().filter(v => v.stage < LIVE).sort((a, b) => (a.due ? 1 : 0) - (b.due ? 1 : 0) || b.updatedAt - a.updatedAt)
+    body.innerHTML = `<h2 style="margin-bottom:4px">Prévoir le ${new Date(planDay + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2><p class="hint" style="margin-bottom:12px">Choisis une vidéo en cours, ou crée-en une.</p>
+      <button class="big-btn rec" style="margin-bottom:10px" onclick="planNew()">＋ Nouvelle idée pour ce jour</button>
+      ${list.map(v => `<button class="plan-row" onclick="planPick('${v.id}')"><i style="width:9px;height:9px;border-radius:50%;background:${STAGES[v.stage].color};flex-shrink:0"></i><span>${esc(v.title || 'Sans titre')}</span><small>${v.due ? 'prévue le ' + fmtDate(dueTime(v)) : STAGES[v.stage].name}</small></button>`).join('') || '<p class="hint">Aucune vidéo en cours pour l\'instant.</p>'}`
+  }
   else if (sheetKind === 'add') {
     const v = addVideo && vid(addVideo)
     const kinds = [['idee', 'Idée'], ['inspi', 'Inspiration'], ['note', 'Note']]
@@ -1479,7 +1564,7 @@ function palQuery() {
   const q = norm($('pal-in').value.trim()), hit = (...xs) => !q || xs.some(x => norm(x).includes(q))
   const actions = [
     ['＋', 'Nouvelle idée', 'N', () => newVideo()], ['🖼️', 'Ajouter une inspiration', 'I', () => openAdd('inspi')], ['📝', 'Nouvelle note', 'M', () => openAdd('note')],
-    ['◉', 'Accueil', '1', () => go('home')], ['🎬', 'Vidéos', '2', () => go('videos')], ['▦', 'Carnet', '3', () => go('carnet')], ['📈', 'Progrès', '4', () => go('progress')],
+    ['◉', 'Accueil', '1', () => go('home')], ['🎬', 'Vidéos', '2', () => go('videos')], ['▦', 'Carnet', '3', () => go('carnet')], ['📈', 'Progrès', '4', () => go('progress')], ['⚙︎', 'Paramètres', '5', () => go('settings')],
   ].filter(a => hit(a[1])).map(a => ({ sec: 'Actions', ic: a[0], t: a[1], s: isDesk() ? 'Raccourci ' + a[2] : '', run: a[3] }))
   const vs = videos().filter(v => hit(v.title, v.hook, v.notes)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, q ? 8 : 5).map(v => ({ sec: 'Vidéos', ic: `<i style="width:10px;height:10px;border-radius:50%;background:${STAGES[v.stage].color}"></i>`, t: v.title || 'Sans titre', s: STAGES[v.stage].name + (v.hook ? ' · « ' + v.hook + ' »' : ''), run: () => openVideo(v.id) }))
   const rs = refs().filter(r => hit(r.title, r.note, r.url)).sort((a, b) => b.createdAt - a.createdAt).slice(0, q ? 8 : 4).map(r => ({ sec: 'Carnet', ic: r.img ? `<img src="${esc(r.img)}" alt="">` : r.kind === 'note' ? '📝' : '🔗', t: r.title || (r.note || '').slice(0, 70) || domain(r.url) || 'Sans titre', s: r.kind === 'note' ? 'Note' : domain(r.url) || 'Image', run: () => { if (view !== 'carnet' && isDesk()) go('carnet'); openRef(r.id) } }))
@@ -1499,7 +1584,7 @@ $('pal-in').addEventListener('keydown', e => {
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palI) }
 })
 function openHelp() {
-  const rows = [['⌘ · K', 'Recherche rapide'], ['N', 'Nouvelle idée'], ['I', 'Ajouter une inspiration'], ['M', 'Nouvelle note'], ['1 · 2 · 3 · 4', 'Accueil, Vidéos, Carnet, Progrès'], ['V', 'Basculer grille / liste'], ['⌘ · \\', 'Replier la barre latérale'], ['⌘ · ⇧ · P', 'Prompteur (dans le studio)'], ['Échap', 'Fermer, revenir'], ['?', 'Cette aide']]
+  const rows = [['⌘ · K', 'Recherche rapide'], ['N', 'Nouvelle idée'], ['I', 'Ajouter une inspiration'], ['M', 'Nouvelle note'], ['1 · 2 · 3 · 4 · 5', 'Accueil, Vidéos, Carnet, Progrès, Paramètres'], ['V', 'Basculer grille / liste'], ['⌘ · \\', 'Replier la barre latérale'], ['⌘ · ⇧ · P', 'Prompteur (dans le studio)'], ['Échap', 'Fermer, revenir'], ['?', 'Cette aide']]
   openSheet('help')
   $('sheet-body').innerHTML = `<h2 style="margin-bottom:16px">Raccourcis clavier</h2><div class="help-list">${rows.map(([k, l]) => `<span>${k.split(' · ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span><span>${l}</span>`).join('')}</div>`
 }
@@ -1531,7 +1616,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'm') { e.preventDefault(); openAdd('note') }
   else if (k === '/') { e.preventDefault(); openPalette() }
   else if (e.key === '?') { e.preventDefault(); openHelp() }
-  else if (['1', '2', '3', '4'].includes(k)) go(['home', 'videos', 'carnet', 'progress'][+k - 1])
+  else if (['1', '2', '3', '4', '5'].includes(k)) go(['home', 'videos', 'carnet', 'progress', 'settings'][+k - 1])
   else if (k === 'v') { if (view === 'videos') setVidMode(vidMode === 'board' ? 'list' : 'board'); else if (view === 'carnet') setCarMode(carMode === 'grid' ? 'list' : 'grid') }
 })
 
@@ -1672,7 +1757,7 @@ window.addEventListener('online', () => sync.connect())
 
 /* ═════════ Rendu ═════════ */
 function render() {
-  if (view === 'home') renderHome(); else if (view === 'videos') renderVideos(); else if (view === 'carnet') renderCarnet(); else if (view === 'progress') renderProgress(); else if (view === 'studio') renderStudioSide()
+  if (view === 'home') renderHome(); else if (view === 'videos') renderVideos(); else if (view === 'carnet') renderCarnet(); else if (view === 'progress') renderProgress(); else if (view === 'settings') renderSettings(); else if (view === 'studio') renderStudioSide()
   sync.ui()
 }
 matchMedia('(min-width: 900px)').addEventListener('change', e => {
