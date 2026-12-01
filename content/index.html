@@ -334,7 +334,7 @@
     #sky { left: var(--sbw); width: auto; }
     .side { z-index: 5; }
     .side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); background: #fff; overflow: hidden; }
-    .side .brand { padding: 6px 10px 18px; white-space: nowrap; }
+    .side .brand { padding: 6px 10px 18px; white-space: nowrap; font-family: var(--display); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
     .side .search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--muted); font-size: 14px; margin-bottom: 14px; white-space: nowrap; }
     .side .search kbd { margin-left: auto; background: #fff; }
     .side nav { display: flex; flex-direction: column; gap: 2px; }
@@ -351,7 +351,7 @@
     .side .foot button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
     .side .foot button:hover { background: var(--soft); }
     .side .foot svg { width: 20px; height: 20px; flex-shrink: 0; }
-    .app.collapsed .side .lbl, .app.collapsed .side kbd, .app.collapsed .side .brand span { display: none; }
+    .app.collapsed .side .lbl, .app.collapsed .side kbd, .app.collapsed .side .brand { visibility: hidden; }
     .app.collapsed .side nav button, .app.collapsed .side .new button, .app.collapsed .side .search, .app.collapsed .side .foot button { justify-content: center; padding: 10px; }
     .view { max-width: none; margin: 0; padding: 30px 40px 60px; }
     h1 { font-size: 44px; }
@@ -457,7 +457,7 @@
 
 <!-- ═══ BARRE LATÉRALE (ordinateur) ═══ -->
 <aside class="side" id="side">
-  <div class="brand"><i></i><span>CONTENT · REC</span></div>
+  <div class="brand"><span>Content</span></div>
   <button class="search" onclick="openPalette()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Rechercher</span><kbd>⌘K</kbd></button>
   <nav id="side-nav">
     <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg><span class="lbl">Accueil</span><kbd>1</kbd></button>
@@ -491,7 +491,7 @@
 
 <!-- ═══ VIDÉOS ═══ -->
 <section class="view" id="v-videos">
-  <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+  <div class="bar-top mob-only"><span></span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
   <div class="vhead"><div><h1>Vidéos</h1><p class="lede desk-only" id="vid-sub"></p></div><div class="tools desk-only" id="vid-tools"></div></div>
   <div id="vid-body" style="margin-top:14px"></div>
 </section>
@@ -499,7 +499,7 @@
 <!-- ═══ CARNET ═══ -->
 <section class="view" id="v-carnet">
   <div class="carnet-wrap" id="carnet-wrap">
-    <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+    <div class="bar-top mob-only"><span></span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
     <div class="vhead"><div><h1>Carnet</h1><p class="lede">Inspirations, références et notes. Tout ce qui nourrit tes vidéos.</p></div><div class="tools desk-only" id="car-tools"></div></div>
     <div class="chips scroll mob-only" id="car-chips" style="margin:14px -16px"></div>
     <div class="drop-hint desk-only" id="drop-hint">Glisse ici des images ou des liens, ou colle-les avec ⌘V.</div>
@@ -509,7 +509,7 @@
 
 <!-- ═══ PROGRÈS ═══ -->
 <section class="view" id="v-progress">
-  <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><span class="tc" id="sync-state"></span></div>
+  <div class="bar-top mob-only"><span></span><span class="tc" id="sync-state"></span></div>
   <div class="vhead"><div><h1>Progrès</h1><p class="lede">Chaque case rouge, c'est un jour où tu as avancé. Le but : ne pas casser la chaîne.</p></div></div>
   <div class="prog-grid" id="prog-body"></div>
 </section>
