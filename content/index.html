@@ -145,8 +145,7 @@
   .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-only { display: none !important; }
   /* Hauteur « grande » du navigateur : le ciel passe sous les barres de Safari et ne se redimensionne pas quand elles se replient */
-  #sky { position: fixed; top: -120px; right: 0; left: 0; width: 100%; height: calc(100vh + 240px); height: calc(100lvh + 240px); z-index: 0; pointer-events: none; }
-  /* le ciel dépasse de 120 px en haut et en bas pour passer sous les barres de Safari */
+  #sky { position: fixed; top: 0; right: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
@@ -1266,8 +1265,7 @@ const Sky = {
     // 1. ciel lisse et lueurs lisses (pleine résolution)
     const g = X.createLinearGradient(0, 0, 0, H); SKY_PAL[b].sky.forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c)); X.fillStyle = g; X.fillRect(0, 0, W, H)
     const glow = (x, y, r, c) => { const q = X.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = q; X.fillRect(x - r, y - r, r * 2, r * 2) }
-    const pad = 40, vh = lh - 2 * pad // le canevas dépasse de 120 px (40 pixels) en haut et en bas : on place le soleil dans la partie visible
-    const sun = b === 'golden' ? { x: lw * .5, y: pad + vh * .6, r: lw * .11 } : { x: lw * .78, y: pad + vh * .13, r: lw * .085 }
+    const sun = b === 'golden' ? { x: lw * .5, y: lh * .6, r: lw * .11 } : { x: lw * .78, y: lh * .13, r: lw * .085 }
     if (b === 'soleil' || b === 'golden') { glow(sun.x * 3, sun.y * 3, sun.r * 3 * (b === 'golden' ? 6 : 4), b === 'golden' ? 'rgba(255,150,80,.6)' : 'rgba(255,236,150,.75)'); glow(sun.x * 3, sun.y * 3, sun.r * 3 * 1.8, 'rgba(255,246,200,.9)') }
     // 2. calque pixel (transparent)
     D.fill(0); M.fill(0)
