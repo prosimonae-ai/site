@@ -5,22 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Content">
 <title>Content</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23ff3b30'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=JetBrains+Mono:wght@500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root {
-    --bg: #ffffff; --card: #ffffff; --soft: #f4f4f6; --line: #ececf0;
+    --bg: #ffffff; --card: #ffffff; --soft: #f4f4f6; --soft2: #ebebef; --line: #ececf0;
     --ink: #141416; --muted: #75757f; --faint: #b8b8c2;
     --rec: #ff3b30; --rec-bg: #ffecea;
     --s0: #ffc21a; --s1: #8b6cff; --s2: #ff4d6d; --s3: #2f86ff; --s4: #ff8a1f; --s5: #16b876;
     --shadow: 0 1px 2px rgba(20,20,22,.04), 0 10px 28px rgba(20,20,22,.07);
-    --r: 18px; --nav-h: calc(66px + env(safe-area-inset-bottom, 0px));
+    --r: 18px; --tab-h: calc(70px + env(safe-area-inset-bottom, 0px)); --sbw: 248px;
     --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
     --body: 'DM Sans', -apple-system, system-ui, sans-serif;
+    --serif: 'Newsreader', Georgia, serif;
     --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
     color-scheme: light;
   }
@@ -28,41 +30,65 @@
   html, body { min-height: 100%; }
   body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  input, textarea { font: inherit; color: inherit; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--s3); outline-offset: 2px; }
+  input, textarea, select { font: inherit; color: inherit; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--s3); outline-offset: 2px; }
   [hidden] { display: none !important; }
   body.locked { overflow: hidden; position: fixed; left: 0; right: 0; }
+  img { max-width: 100%; display: block; }
+  kbd { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--soft); border: 1px solid var(--line); color: var(--muted); }
 
-  /* ── Écrans ── */
-  .screen { display: none; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(var(--nav-h) + 28px); max-width: 640px; margin: 0 auto; }
-  .screen.active { display: block; }
-  .top { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
+  /* ── Structure générale (mobile d'abord) ── */
+  .side, .rpanel { display: none; }
+  .view { display: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(var(--tab-h) + 28px); max-width: 720px; margin: 0 auto; }
+  .view.active { display: block; }
+  .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 6px; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .12em; }
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); animation: blink 1.6s steps(2, start) infinite; }
   @keyframes blink { to { visibility: hidden; } }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--soft); flex-shrink: 0; }
+  .icon-btn svg { width: 20px; height: 20px; }
   .tc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
   h1 { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
   h2 { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -.02em; }
-  .lede { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.45; }
-  .label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 26px 2px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .lede { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.45; max-width: 60ch; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 26px 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .label button { font-family: var(--mono); font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+  .chips.scroll::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 11px; background: var(--soft); font-size: 14px; font-weight: 500; border: 2px solid transparent; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; }
+  .chip em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .chip.on { border-color: var(--ink); background: #fff; font-weight: 700; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--soft); font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }
+  .btn.dark { background: var(--ink); color: #fff; }
+  .btn.rec { background: var(--rec); color: #fff; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--soft); color: var(--ink); white-space: nowrap; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 18px; line-height: 1.55; font-size: 15px; }
+  .empty b { display: block; font-family: var(--display); font-size: 22px; color: var(--ink); margin-bottom: 6px; }
+  .panel { background: var(--soft); border-radius: var(--r); padding: 14px 16px; }
 
-  /* ── Compteurs ── */
+  /* ── Accueil ── */
+  .home-grid { display: flex; flex-direction: column; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
   .stat { background: var(--soft); border-radius: 16px; padding: 12px 12px 10px; }
-  .stat b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -.03em; line-height: 1; }
+  .stat b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: var(--muted); font-weight: 500; }
   .stat.hot b { color: var(--rec); }
   .ring { display: flex; align-items: center; gap: 8px; }
   .ring svg { width: 30px; height: 30px; flex-shrink: 0; transform: rotate(-90deg); }
-
-  /* ── Carte « prochaine étape » (viseur) ── */
   .focus { position: relative; margin-top: 18px; background: var(--ink); color: #fff; border-radius: 24px; padding: 22px 20px 20px; overflow: hidden; }
   .focus::before, .focus::after { content: ''; position: absolute; width: 22px; height: 22px; border: 2.5px solid rgba(255,255,255,.55); }
   .focus::before { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
   .focus::after { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
   .focus .meta { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); padding-left: 18px; }
   .focus .vt { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; margin: 10px 0 14px; line-height: 1.15; padding-left: 18px; }
-  .focus .next { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .focus .next { width: 100%; text-align: left; color: #fff; background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
   .focus .next small { display: block; font-size: 11px; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
   .focus .next span { font-weight: 600; font-size: 16px; }
   .focus .next .tick { width: 28px; height: 28px; border-radius: 9px; border: 2px solid rgba(255,255,255,.5); flex-shrink: 0; }
@@ -70,45 +96,66 @@
   .btn-rec { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--rec); color: #fff; border-radius: 14px; padding: 15px; font-weight: 700; font-size: 16px; }
   .btn-rec i { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
   .btn-ghost { background: rgba(255,255,255,.12); color: #fff; border-radius: 14px; padding: 15px 16px; font-weight: 600; font-size: 14px; }
-  .focus.empty .vt { color: rgba(255,255,255,.85); }
-
-  /* ── Capture rapide ── */
-  .capture { display: flex; gap: 8px; margin-top: 12px; }
+  .capture { display: flex; gap: 8px; }
   .capture input { flex: 1; min-width: 0; background: var(--soft); border: 2px solid transparent; border-radius: 14px; padding: 14px 16px; font-size: 16px; outline: 0; }
   .capture input:focus { border-color: var(--s0); background: #fff; }
   .capture button { width: 52px; border-radius: 14px; background: var(--s0); font-size: 24px; font-weight: 700; }
-
-  /* ── Coup de pouce ── */
   .spark { background: #fff7d6; border-radius: 20px; padding: 18px 18px 14px; }
   .spark .kind { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #a67c00; }
   .spark p { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; margin: 8px 0 14px; text-wrap: balance; }
-  .spark .row { display: flex; gap: 8px; }
-  .chip-btn { padding: 10px 14px; border-radius: 12px; background: #fff; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
-  .chip-btn.dark { background: var(--ink); color: #fff; box-shadow: none; }
+  .spark .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .spark .btn { background: #fff; box-shadow: var(--shadow); }
+  .spark .btn.dark { background: var(--ink); box-shadow: none; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip .rcard { flex: 0 0 132px; margin: 0; }
+  .deadline { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+  .deadline:last-child { border-bottom: 0; }
+  .deadline .d { font-family: var(--mono); font-size: 12px; width: 56px; flex-shrink: 0; color: var(--muted); }
+  .deadline .d.late { color: var(--rec); font-weight: 700; }
+  .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-only { display: none !important; }
 
   /* ── Cartes vidéos ── */
-  .stage-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 2px 16px; }
-  .stage-tabs::-webkit-scrollbar { display: none; }
-  .stab { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 12px; background: var(--soft); font-weight: 600; font-size: 14px; border: 2px solid transparent; }
-  .stab i { width: 9px; height: 9px; border-radius: 50%; }
-  .stab em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  .stab.on { background: #fff; border-color: var(--ink); }
-  .board { display: block; }
-  .col h3 { display: none; }
-  .vcard { width: 100%; text-align: left; display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 8px; position: relative; transition: transform .12s, border-color .15s; }
+  .vcard { width: 100%; text-align: left; display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 8px; position: relative; transition: transform .12s, border-color .15s, box-shadow .15s; }
   .vcard:active { transform: scale(.98); }
-  .vcard .t { font-weight: 700; font-size: 16px; line-height: 1.25; padding-right: 26px; }
+  .vcard .t { font-weight: 700; font-size: 16px; line-height: 1.25; padding-right: 24px; }
   .vcard .h { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.35; }
   .vcard .m { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); font-weight: 500; flex-wrap: wrap; }
-  .vcard .bar { flex: 1; min-width: 60px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+  .vcard .bar { flex: 1; min-width: 50px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; }
   .vcard .bar i { display: block; height: 100%; border-radius: 3px; }
   .vcard .pin { position: absolute; top: 12px; right: 12px; font-size: 14px; }
   .vcard.late .due { color: var(--rec); font-weight: 700; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--soft); color: var(--ink); }
-  .pill i { width: 7px; height: 7px; border-radius: 50%; }
-  .empty { text-align: center; color: var(--muted); padding: 40px 18px; line-height: 1.55; font-size: 15px; }
-  .empty b { display: block; font-family: var(--display); font-size: 22px; color: var(--ink); margin-bottom: 6px; }
-  .add-card { width: 100%; border: 2px dashed var(--line); border-radius: var(--r); padding: 14px; color: var(--muted); font-weight: 600; }
+  .vcard .thumbs { display: flex; gap: 4px; margin-top: 10px; }
+  .vcard .thumbs img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; background: var(--soft); }
+  .vcard.dragging { opacity: .4; }
+  .add-card { width: 100%; border: 2px dashed var(--soft2); border-radius: var(--r); padding: 14px; color: var(--muted); font-weight: 600; }
+
+  /* ── Carnet (inspirations & notes) ── */
+  .masonry { columns: 2; column-gap: 8px; }
+  .rcard { break-inside: avoid; display: block; width: 100%; text-align: left; margin-bottom: 8px; border-radius: 16px; overflow: hidden; background: var(--soft); position: relative; border: 2px solid transparent; transition: transform .12s, border-color .15s; }
+  .rcard:active { transform: scale(.98); }
+  .rcard.on { border-color: var(--ink); }
+  .rcard img { width: 100%; height: auto; min-height: 60px; object-fit: cover; background: var(--soft2); }
+  .rcard .rc-b { padding: 9px 11px 10px; }
+  .rcard .rc-t { font-weight: 600; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rcard .rc-d { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rcard .rc-d img { width: 12px; height: 12px; min-height: 0; border-radius: 3px; background: none; }
+  .rcard.note { background: #fff7d6; }
+  .rcard.note .rc-b { padding: 14px 14px 12px; }
+  .rcard.note .rc-x { font-family: var(--serif); font-size: 16px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+  .rcard .vtag { position: absolute; top: 8px; left: 8px; background: rgba(20,20,22,.75); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 7px; max-width: calc(100% - 16px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rcard .up { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.6); font-size: 12px; font-weight: 700; }
+  .rlist .rrow { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; border-radius: 10px; }
+  .rlist .rrow:hover { background: var(--soft); }
+  .rlist .rrow .th { width: 48px; height: 48px; border-radius: 10px; background: var(--soft2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+  .rlist .rrow .bd { flex: 1; min-width: 0; }
+  .rlist .rrow .bd b { display: block; font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rlist .rrow .bd span { font-size: 12px; color: var(--muted); }
+  .drop-hint { border: 2px dashed var(--soft2); border-radius: var(--r); padding: 16px; text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .dropping .drop-hint, .drop-zone.dropping { border-color: var(--s3); background: #eef5ff; color: var(--s3); }
+  .preview-img { width: 100%; border-radius: 16px; background: var(--soft); max-height: 60vh; object-fit: contain; }
+  .preview-note { width: 100%; min-height: 200px; border: 0; outline: 0; background: #fff7d6; border-radius: 16px; padding: 18px; font-family: var(--serif); font-size: 19px; line-height: 1.5; resize: vertical; }
 
   /* ── Progrès ── */
   .heat-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -117,7 +164,6 @@
   .heat i.l1 { background: #ffc7c2; } .heat i.l2 { background: #ff8d84; } .heat i.l3 { background: var(--rec); }
   .heat i.today { outline: 2px solid var(--ink); outline-offset: 1px; }
   .heat-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .panel { background: var(--soft); border-radius: var(--r); padding: 14px 16px; }
   .goal-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .goal-row .txt { font-weight: 600; font-size: 15px; }
   .goal-row .txt small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; margin-top: 2px; }
@@ -127,23 +173,59 @@
   .pub { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
   .pub:last-child { border-bottom: 0; }
   .pub .d { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 58px; flex-shrink: 0; }
-  .pub .n { font-weight: 600; flex: 1; }
-  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-  .field > label, .flabel { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  .field input, .field textarea { background: var(--soft); border: 2px solid transparent; border-radius: 12px; padding: 13px 14px; font-size: 16px; outline: 0; width: 100%; }
-  .field input:focus, .field textarea:focus { border-color: var(--ink); background: #fff; }
-  .field textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
-  .hint { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .pub .n { font-weight: 600; flex: 1; min-width: 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { font-family: var(--mono); font-size: 10px; fill: var(--muted); }
+  .chart .v { fill: var(--ink); font-weight: 700; }
+  .dist { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--soft); }
+  .dist i { display: block; height: 100%; }
+  .dist-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .dist-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dist-legend i { width: 8px; height: 8px; border-radius: 50%; }
   .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
-  /* ── Navigation ── */
-  .nav { position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom, 0px); background: rgba(255,255,255,.92); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border-top: 1px solid var(--line); display: flex; z-index: 30; }
-  .nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
-  .nav svg { width: 24px; height: 24px; }
-  .nav button.on { color: var(--ink); }
-  .nav button.on svg { color: var(--rec); }
+  /* ── Champs ── */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field > label, .flabel { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .field input, .field textarea, .field select { background: var(--soft); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; font-size: 16px; outline: 0; width: 100%; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink); background: #fff; }
+  .field textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+  .title-in { width: 100%; border: 0; outline: 0; font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.02em; line-height: 1.1; padding: 6px 0 2px; background: none; }
+  .title-in::placeholder { color: var(--faint); }
+  .track { display: flex; gap: 4px; margin: 14px 0 6px; }
+  .track button { flex: 1; height: 8px; border-radius: 4px; background: var(--soft2); }
+  .track-lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 16px; }
+  .track-lbl b { color: var(--ink); }
+  .steps { margin-bottom: 14px; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 9px 2px; width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
+  .step .bx { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--faint); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 800; }
+  .step.done .bx { background: var(--ink); border-color: var(--ink); }
+  .step.done .st { color: var(--muted); text-decoration: line-through; }
+  .step .st { flex: 1; font-size: 15px; font-weight: 500; text-align: left; }
+  .step .x { color: var(--faint); font-size: 15px; padding: 4px 6px; }
+  .add-step { display: flex; gap: 8px; margin-top: 8px; }
+  .add-step input { flex: 1; min-width: 0; background: var(--soft); border: 0; border-radius: 10px; padding: 10px 12px; font-size: 15px; outline: 0; }
+  .big-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; padding: 15px; font-weight: 700; font-size: 16px; background: var(--ink); color: #fff; }
+  .big-btn.rec { background: var(--rec); }
+  .big-btn.ok { background: var(--s5); }
+  .big-btn.soft { background: var(--soft); color: var(--ink); }
+  .danger { color: var(--rec); font-weight: 600; width: 100%; padding: 14px; font-size: 14px; }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .ref-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ref-thumbs button { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .ref-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+  .ref-thumbs .note-th { background: #fff7d6; font-family: var(--serif); font-size: 11px; line-height: 1.25; padding: 6px; text-align: left; align-items: flex-start; overflow: hidden; }
 
-  /* ── Feuille ── */
+  /* ── Barre d'onglets iOS ── */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--tab-h); padding: 0 6px env(safe-area-inset-bottom, 0px); background: rgba(255,255,255,.9); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); border-top: 1px solid var(--line); display: flex; align-items: center; z-index: 30; }
+  .tabbar button { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .tabbar svg { width: 24px; height: 24px; }
+  .tabbar button.on { color: var(--ink); }
+  .tabbar button.on svg { color: var(--rec); }
+  .tabbar .plus { flex: 0 0 auto; width: 58px; height: 46px; border-radius: 16px; background: var(--rec); color: #fff; font-size: 28px; font-weight: 600; margin: 0 4px; box-shadow: 0 8px 20px rgba(255,59,48,.35); }
+  .tabbar .plus:active { transform: scale(.94); }
+
+  /* ── Feuilles ── */
   .sheet-bg { position: fixed; inset: 0; background: rgba(20,20,22,.35); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .sheet-bg.show { opacity: 1; pointer-events: all; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 41; transform: translateY(100%); transition: transform .26s cubic-bezier(.2,.8,.2,1); max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -151,52 +233,49 @@
   .sheet.dragging { transition: none; }
   .grip { width: 64px; height: 22px; margin: -6px auto 4px; position: relative; }
   .grip::after { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
-  .title-in { width: 100%; border: 0; outline: 0; font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.02em; line-height: 1.1; padding: 6px 0 2px; background: none; }
-  .title-in::placeholder { color: var(--faint); }
-  .track { display: flex; gap: 4px; margin: 14px 0 6px; }
-  .track button { flex: 1; height: 8px; border-radius: 4px; background: var(--soft); }
-  .track-lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 16px; }
-  .track-lbl b { color: var(--ink); }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; font-weight: 500; border: 2px solid transparent; }
-  .chip.on { border-color: var(--ink); background: #fff; font-weight: 700; }
-  .steps { margin-bottom: 16px; }
-  .step { display: flex; align-items: center; gap: 12px; padding: 10px 2px; width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
-  .step .bx { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--faint); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 800; }
-  .step.done .bx { background: var(--ink); border-color: var(--ink); }
-  .step.done .st { color: var(--muted); text-decoration: line-through; }
-  .step .st { flex: 1; font-size: 15px; font-weight: 500; }
-  .step .x { color: var(--faint); font-size: 16px; padding: 4px 6px; }
-  .add-step { display: flex; gap: 8px; margin-top: 8px; }
-  .add-step input { flex: 1; min-width: 0; background: var(--soft); border: 0; border-radius: 10px; padding: 10px 12px; font-size: 15px; outline: 0; }
-  .big-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; padding: 16px; font-weight: 700; font-size: 16px; background: var(--ink); color: #fff; }
-  .big-btn.rec { background: var(--rec); }
-  .big-btn.ok { background: var(--s5); }
-  .big-btn.soft { background: var(--soft); color: var(--ink); }
-  .danger { color: var(--rec); font-weight: 600; width: 100%; padding: 14px; font-size: 14px; }
-  .sheet-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .add-kind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 16px; }
+  .add-kind button { border-radius: 16px; background: var(--soft); padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; border: 2px solid transparent; }
+  .add-kind button span { font-size: 24px; }
+  .add-kind button.on { border-color: var(--ink); background: #fff; }
 
-  /* ── Mode tournage / session ── */
-  #rec { position: fixed; inset: 0; z-index: 60; background: #0d0d0f; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); text-align: center; }
-  #rec .vf { position: absolute; inset: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
-  #rec .vf i { position: absolute; width: 34px; height: 34px; border: 3px solid rgba(255,255,255,.5); }
-  #rec .vf i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-  #rec .vf i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
-  #rec .vf i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
-  #rec .vf i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
-  #rec .hud { position: absolute; top: calc(34px + env(safe-area-inset-top, 0px)); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .14em; }
-  #rec .hud i { width: 11px; height: 11px; border-radius: 50%; background: var(--rec); }
+  /* ── Palette ⌘K ── */
+  .pal-bg { position: fixed; inset: 0; z-index: 90; background: rgba(20,20,22,.4); display: flex; align-items: flex-start; justify-content: center; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
+  .pal { width: 100%; max-width: 620px; background: #fff; border-radius: 20px; box-shadow: 0 30px 80px rgba(20,20,22,.3); overflow: hidden; display: flex; flex-direction: column; max-height: 80vh; }
+  .pal .in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .pal .in input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 18px; background: none; }
+  .pal ul { list-style: none; overflow-y: auto; padding: 6px; }
+  .pal li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; }
+  .pal li.on { background: var(--soft); }
+  .pal li .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; font-size: 16px; }
+  .pal li .ic img { width: 100%; height: 100%; object-fit: cover; }
+  .pal li .tx { flex: 1; min-width: 0; }
+  .pal li .tx b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pal li .tx span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pal .sec { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+  .pal .foot { gap: 14px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .help-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; font-size: 14px; }
+
+  /* ── Session & prompteur ── */
+  .full { position: fixed; inset: 0; z-index: 60; background: #0d0d0f; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .vf { position: absolute; inset: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+  .vf i { position: absolute; width: 34px; height: 34px; border: 3px solid rgba(255,255,255,.5); }
+  .vf i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+  .vf i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+  .vf i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  .vf i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  .hud { position: absolute; top: calc(34px + env(safe-area-inset-top, 0px)); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .14em; }
+  .hud i { width: 11px; height: 11px; border-radius: 50%; background: var(--rec); }
   #rec.running .hud i { animation: blink 1.2s steps(2, start) infinite; }
+  .full .close { position: absolute; top: calc(30px + env(safe-area-inset-top, 0px)); right: 30px; font-size: 22px; color: rgba(255,255,255,.7); padding: 6px; z-index: 2; }
   #rec .what { font-size: 15px; color: rgba(255,255,255,.65); max-width: 420px; line-height: 1.4; }
   #rec .what b { display: block; color: #fff; font-family: var(--display); font-size: 22px; margin-bottom: 6px; letter-spacing: -.01em; }
   #rec .clock { font-family: var(--mono); font-weight: 700; font-size: clamp(64px, 22vw, 148px); letter-spacing: -.04em; line-height: 1; margin: 22px 0 18px; font-variant-numeric: tabular-nums; }
-  #rec .durs { display: flex; gap: 8px; margin-bottom: 22px; }
+  #rec .durs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; justify-content: center; }
   #rec .durs button { padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,.1); font-weight: 600; font-family: var(--mono); font-size: 14px; border: 2px solid transparent; }
   #rec .durs button.on { border-color: #fff; background: rgba(255,255,255,.18); }
-  #rec .ctrl { display: flex; gap: 10px; width: 100%; max-width: 380px; }
-  #rec .ctrl button { flex: 1; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 16px; background: rgba(255,255,255,.12); }
-  #rec .ctrl .main { background: var(--rec); }
-  #rec .close { position: absolute; top: calc(30px + env(safe-area-inset-top, 0px)); right: 30px; font-size: 22px; color: rgba(255,255,255,.7); padding: 6px; }
+  .ctrl { display: flex; gap: 10px; width: 100%; max-width: 380px; }
+  .ctrl button { flex: 1; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 16px; background: rgba(255,255,255,.12); color: #fff; }
+  .ctrl .main { background: var(--rec); }
   #rec .done-box { width: 100%; max-width: 420px; text-align: left; }
   #rec .done-box h2 { text-align: center; font-size: 28px; margin-bottom: 6px; }
   #rec .done-box .sub { text-align: center; color: rgba(255,255,255,.6); margin-bottom: 18px; }
@@ -204,132 +283,292 @@
   #rec .step .bx { border-color: rgba(255,255,255,.4); }
   #rec .step.done .bx { background: var(--s5); border-color: var(--s5); }
   #rec .step.done .st { color: rgba(255,255,255,.5); }
+  #prompter { justify-content: flex-start; padding: 0; }
+  #prompter .scroller { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 45vh 8vw 60vh; }
+  #prompter .scroller::-webkit-scrollbar { display: none; }
+  #prompter .txt { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 6vw, 64px); line-height: 1.3; text-align: left; white-space: pre-wrap; max-width: 1000px; margin: 0 auto; }
+  #prompter .guide { position: absolute; left: 0; right: 0; top: 40vh; height: 3px; background: rgba(255,59,48,.6); pointer-events: none; }
+  #prompter .pctl { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.1); border-radius: 16px; padding: 6px; z-index: 2; }
+  #prompter .pctl button { padding: 10px 14px; border-radius: 12px; font-weight: 700; color: #fff; }
+  #prompter .pctl .main { background: var(--rec); }
+  #prompter .pctl span { font-family: var(--mono); font-size: 13px; min-width: 52px; text-align: center; }
 
-  .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 70; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
-  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 80; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
 
-  /* ── Tablette & ordinateur ── */
-  @media (min-width: 768px) {
-    .screen { max-width: 1180px; padding: 96px 36px 56px; }
-    .nav { top: 0; bottom: auto; height: 64px; padding: 0 24px; justify-content: center; gap: 6px; border-top: 0; border-bottom: 1px solid var(--line); }
-    .nav button { flex: 0 0 auto; flex-direction: row; gap: 8px; padding: 0 18px; height: 42px; margin: auto 0; border-radius: 12px; font-size: 14px; }
-    .nav button svg { width: 20px; height: 20px; }
-    .nav button.on { background: var(--soft); }
+  /* ── Tablette ── */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .masonry { columns: 3; }
+    .sheet { left: 50%; right: auto; width: min(640px, 100%); transform: translate(-50%, 100%); }
+    .sheet.show { transform: translate(-50%, 0); }
+  }
+
+  /* ══════════ ORDINATEUR : le studio ══════════ */
+  @media (min-width: 900px) {
+    body { background: #fafafb; }
+    .tabbar, .mob-only { display: none !important; }
+    .desk-only { display: revert !important; }
+    .pal .foot.desk-only { display: flex !important; }
+    .app { display: grid; grid-template-columns: var(--sbw) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
+    .app.collapsed { --sbw: 76px; }
+    .side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); background: #fff; overflow: hidden; }
+    .side .brand { padding: 6px 10px 18px; white-space: nowrap; }
+    .side .search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--muted); font-size: 14px; margin-bottom: 14px; white-space: nowrap; }
+    .side .search kbd { margin-left: auto; background: #fff; }
+    .side nav { display: flex; flex-direction: column; gap: 2px; }
+    .side nav button, .side .new button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .side nav button svg, .side .new button svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .side nav button:hover, .side .new button:hover { background: var(--soft); color: var(--ink); }
+    .side nav button.on { background: var(--ink); color: #fff; }
+    .side nav button.on svg { color: var(--rec); }
+    .side nav kbd, .side .new kbd { margin-left: auto; }
+    .side .new { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+    .side .new .rec-new { background: var(--rec); color: #fff; }
+    .side .new .rec-new:hover { background: var(--rec); color: #fff; opacity: .9; }
+    .side .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+    .side .foot button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .side .foot button:hover { background: var(--soft); }
+    .side .foot svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .app.collapsed .side .lbl, .app.collapsed .side kbd, .app.collapsed .side .brand span { display: none; }
+    .app.collapsed .side nav button, .app.collapsed .side .new button, .app.collapsed .side .search, .app.collapsed .side .foot button { justify-content: center; padding: 10px; }
+    .view { max-width: none; margin: 0; padding: 30px 40px 60px; }
+    h1 { font-size: 44px; }
+    .vhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .toast { bottom: 32px; }
-    #screen-today.active { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0 36px; align-items: start; }
-    #screen-today .colA, #screen-today .colB { min-width: 0; }
-    h1 { font-size: 48px; }
-    .stage-tabs { display: none; }
-    .board { display: grid; grid-template-columns: repeat(6, minmax(170px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 12px; align-items: start; }
-    .col { background: var(--soft); border-radius: 18px; padding: 10px; min-height: 160px; }
+    .card-w { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; }
+    .card-w .label { margin-top: 0; }
+
+    /* Tableau de bord */
+    .home-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .home-grid > * { margin: 0 !important; order: 0 !important; }
+    .w-hero { grid-column: span 8; }
+    .w-capture { grid-column: span 4; align-self: end; }
+    .w-stats { grid-column: span 12; }
+    .w-focus { grid-column: span 7; grid-row: span 2; align-self: stretch; }
+    .w-dead { grid-column: span 5; }
+    .w-spark { grid-column: span 5; }
+    .w-refs { grid-column: span 7; }
+    .w-heat { grid-column: span 5; }
+    .w-recent { grid-column: span 12; }
+    .stats { grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+    .stat { background: #fff; border: 1px solid var(--line); padding: 16px 18px 14px; border-radius: 18px; }
+    .stat b { font-size: 34px; }
+    .focus { margin: 0; padding: 30px 30px 26px; height: 100%; display: flex; flex-direction: column; }
+    .focus .vt { font-size: 30px; }
+    .focus .go { margin-top: auto; padding-top: 18px; }
+    .strip { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+    .strip .rcard { flex: none; }
+    .recent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .recent-grid .vcard { margin: 0; }
+
+    /* Vidéos : tableau / liste */
+    .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 12px; align-items: start; }
+    .col { background: var(--soft); border-radius: 18px; padding: 10px; min-height: 220px; transition: background .15s, box-shadow .15s; }
+    .col.over { background: #eef5ff; box-shadow: inset 0 0 0 2px var(--s3); }
     .col h3 { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; margin: 4px 4px 10px; }
     .col h3 i { width: 9px; height: 9px; border-radius: 50%; }
     .col h3 em { font-style: normal; font-family: var(--mono); color: var(--muted); font-size: 12px; margin-left: auto; }
-    .vcard:hover { border-color: var(--ink); }
+    .vcard { cursor: grab; }
+    .vcard:hover { border-color: var(--ink); box-shadow: var(--shadow); }
     .vcard .t { font-size: 15px; }
-    #screen-progress.active { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0 36px; align-items: start; }
-    #screen-progress .head { grid-column: 1 / -1; }
-    .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(640px, 92vw); max-height: 88vh; border-radius: 24px; padding: 22px 28px 28px; transform: translate(-50%, -50%) scale(.96); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 30px 80px rgba(20,20,22,.25); }
-    .sheet.show { transform: translate(-50%, -50%); opacity: 1; }
+    .vtable { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+    .vtable th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); background: #fcfcfd; }
+    .vtable td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+    .vtable tr:last-child td { border-bottom: 0; }
+    .vtable tbody tr { cursor: pointer; }
+    .vtable tbody tr:hover { background: var(--soft); }
+    .vtable td.t b { font-weight: 700; }
+    .vtable td.t span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .vtable .prog { width: 110px; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+    .vtable .prog i { display: block; height: 100%; }
+    .vtable .late { color: var(--rec); font-weight: 700; }
+
+    /* Carnet */
+    .masonry { columns: 4 220px; column-gap: 12px; }
+    .rcard { margin-bottom: 12px; cursor: pointer; }
+    .rcard:hover { border-color: var(--soft2); }
+    .rcard.on, .rcard.on:hover { border-color: var(--ink); }
+    .carnet-wrap { transition: padding-right .2s; }
+    .carnet-wrap.with-panel { padding-right: 400px; }
+    .rpanel { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: 392px; background: #fff; border-left: 1px solid var(--line); z-index: 35; padding: 22px 22px 30px; overflow-y: auto; transform: translateX(100%); transition: transform .22s ease; box-shadow: -20px 0 50px rgba(20,20,22,.06); }
+    .rpanel.show { transform: none; }
+    .rpanel .rp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+    /* Studio d'écriture */
+    #v-studio { padding: 0; }
+    .studio { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 100vh; }
+    .st-main { padding: 26px 56px 80px; display: flex; flex-direction: column; }
+    .st-main .crumbs { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 13px; color: var(--muted); }
+    .st-main .crumbs .sp { flex: 1; }
+    .st-paper { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; flex: 1; }
+    .st-title { width: 100%; border: 0; outline: 0; background: none; font-family: var(--display); font-weight: 800; font-size: 46px; letter-spacing: -.035em; line-height: 1.05; resize: none; overflow: hidden; }
+    .st-title::placeholder, .st-hook::placeholder, .st-script::placeholder { color: var(--faint); }
+    .st-hook { width: 100%; border: 0; outline: 0; background: none; font-family: var(--serif); font-style: italic; font-size: 22px; color: #4a4a52; margin-top: 12px; padding: 10px 0 10px 16px; border-left: 3px solid var(--rec); }
+    .st-tools { display: flex; align-items: center; gap: 8px; margin: 26px 0 10px; flex-wrap: wrap; }
+    .st-tools .sp { flex: 1; }
+    .st-tools .count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .st-script { width: 100%; flex: 1; min-height: 56vh; border: 0; outline: 0; background: none; resize: none; font-family: var(--serif); font-size: 20px; line-height: 1.7; color: #26262b; }
+    .st-side { border-left: 1px solid var(--line); background: #fff; padding: 22px 22px 40px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .drop-zone { border: 2px dashed var(--soft2); border-radius: 14px; padding: 12px; text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+    /* Progrès */
+    .prog-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .prog-grid > * { margin: 0 !important; }
+    .p-heat { grid-column: span 8; } .p-stats { grid-column: span 4; } .p-chart { grid-column: span 6; } .p-dist { grid-column: span 6; } .p-pub { grid-column: span 6; } .p-goal { grid-column: span 6; }
+    .p-stats .stats { grid-template-columns: 1fr 1fr; }
+
+    /* Feuilles = fenêtres centrées */
+    .sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(640px, 92vw); max-height: 88vh; border-radius: 24px; padding: 22px 28px 28px; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s; box-shadow: 0 30px 80px rgba(20,20,22,.25); }
+    .sheet.show { transform: translate(-50%, -50%); opacity: 1; pointer-events: all; }
     .grip { display: none; }
+    .pal-bg { padding-top: 14vh; }
   }
+  @media (max-width: 899px) { .prog-grid > * { margin-bottom: 4px; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="app" id="app">
 
-<!-- ═══ AUJOURD'HUI ═══ -->
-<section class="screen active" id="screen-today">
-  <div class="colA">
-    <div class="top"><span class="brand"><i></i>REC</span><span class="tc" id="tc"></span></div>
-    <h1 id="hello">Une vidéo, une petite étape à la fois.</h1>
-    <p class="lede" id="mood"></p>
-    <div class="stats" id="stats"></div>
-    <div id="focus"></div>
+<!-- ═══ BARRE LATÉRALE (ordinateur) ═══ -->
+<aside class="side" id="side">
+  <div class="brand"><i></i><span>CONTENT · REC</span></div>
+  <button class="search" onclick="openPalette()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Rechercher</span><kbd>⌘K</kbd></button>
+  <nav id="side-nav">
+    <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg><span class="lbl">Tableau de bord</span><kbd>1</kbd></button>
+    <button data-v="videos" onclick="go('videos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg><span class="lbl">Vidéos</span><kbd>2</kbd></button>
+    <button data-v="carnet" onclick="go('carnet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span class="lbl">Carnet</span><kbd>3</kbd></button>
+    <button data-v="progress" onclick="go('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Progrès</span><kbd>4</kbd></button>
+  </nav>
+  <div class="new">
+    <button class="rec-new" onclick="newVideo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Nouvelle idée</span><kbd style="background:rgba(255,255,255,.2);color:#fff;border-color:transparent">N</kbd></button>
+    <button onclick="openAdd('inspi')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span class="lbl">Inspiration</span><kbd>I</kbd></button>
+    <button onclick="openAdd('note')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12l-4 4H4z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">Note</span><kbd>M</kbd></button>
   </div>
-  <div class="colB">
-    <div class="label"><span>Une idée ? Note-la tout de suite</span></div>
-    <form class="capture" id="capture"><input id="capture-in" placeholder="Ex. Ma routine du matin en 30 s" autocomplete="off" autocapitalize="sentences"><button type="submit" aria-label="Ajouter l'idée">＋</button></form>
-    <div class="label"><span>Coup de pouce</span></div>
-    <div class="spark" id="spark"></div>
-    <div class="label" id="recent-lbl"><span>En cours</span><button class="tc" onclick="go('videos')">Tout voir →</button></div>
-    <div id="recent"></div>
+  <div class="foot">
+    <button onclick="openHelp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span class="lbl">Raccourcis</span><kbd>?</kbd></button>
+    <button onclick="toggleSide()" title="Replier la barre (⌘\)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg><span class="lbl" id="sync-side">Connexion…</span></button>
+  </div>
+</aside>
+
+<main>
+<!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
+<section class="view active" id="v-home">
+  <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+  <div class="home-grid">
+    <div class="w-hero" style="order:0"><div class="tc" id="tc"></div><h1 id="hello" style="margin-top:6px">Une vidéo, une petite étape à la fois.</h1><p class="lede" id="mood"></p></div>
+    <div class="w-capture" style="order:3"><div class="label mob-only"><span>Une idée ? Note-la tout de suite</span></div><form class="capture" id="capture"><input id="capture-in" placeholder="Une idée ? Note-la en 5 secondes" autocomplete="off" autocapitalize="sentences"><button type="submit" aria-label="Ajouter l'idée">＋</button></form></div>
+    <div class="w-stats" style="order:1"><div class="stats" id="stats"></div></div>
+    <div class="w-focus" style="order:2" id="focus"></div>
+    <div class="w-dead card-w desk-only" id="w-dead"></div>
+    <div class="w-spark" style="order:4"><div class="label mob-only"><span>Coup de pouce</span></div><div class="spark" id="spark"></div></div>
+    <div class="w-refs" style="order:6" id="w-refs"></div>
+    <div class="w-heat card-w desk-only" id="w-heat"></div>
+    <div class="w-recent" style="order:5" id="w-recent"></div>
   </div>
 </section>
 
 <!-- ═══ VIDÉOS ═══ -->
-<section class="screen" id="screen-videos">
-  <div class="top"><span class="brand"><i></i>REC</span><button class="chip-btn dark" onclick="newVideo()">＋ Nouvelle vidéo</button></div>
-  <h1 style="margin-bottom:16px">Mes vidéos</h1>
-  <div class="stage-tabs" id="stage-tabs"></div>
-  <div class="board" id="board"></div>
+<section class="view" id="v-videos">
+  <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+  <div class="vhead"><div><h1>Vidéos</h1><p class="lede desk-only" id="vid-sub"></p></div><div class="tools desk-only" id="vid-tools"></div></div>
+  <div id="vid-body" style="margin-top:14px"></div>
+</section>
+
+<!-- ═══ CARNET ═══ -->
+<section class="view" id="v-carnet">
+  <div class="carnet-wrap" id="carnet-wrap">
+    <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><button class="icon-btn" onclick="openPalette()" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+    <div class="vhead"><div><h1>Carnet</h1><p class="lede">Inspirations, références et notes. Tout ce qui nourrit tes vidéos.</p></div><div class="tools desk-only" id="car-tools"></div></div>
+    <div class="chips scroll mob-only" id="car-chips" style="margin:14px -16px"></div>
+    <div class="drop-hint desk-only" id="drop-hint">Glisse ici des images ou des liens, ou colle-les avec ⌘V.</div>
+    <div id="car-body"></div>
+  </div>
 </section>
 
 <!-- ═══ PROGRÈS ═══ -->
-<section class="screen" id="screen-progress">
-  <div class="head">
-    <div class="top"><span class="brand"><i></i>REC</span><span class="tc" id="sync-state"></span></div>
-    <h1>Progrès</h1>
-    <p class="lede">Chaque case rouge, c'est un jour où tu as avancé. Le but : ne pas casser la chaîne.</p>
-  </div>
-  <div>
-    <div class="label"><span>17 dernières semaines</span></div>
-    <div class="heat-wrap"><div class="heat" id="heat"></div></div>
-    <div class="heat-legend"><span id="heat-total"></span><span>moins ▢ ▣ plus</span></div>
-    <div class="stats" id="stats2"></div>
-    <div class="label"><span>Vidéos en ligne</span></div>
-    <div id="published"></div>
-  </div>
-  <div>
-    <div class="label"><span>Objectif</span></div>
-    <div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span id="goal">1</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
-    <div class="label"><span>Enregistrement</span></div>
-    <div class="panel"><p class="hint" id="sync-info"></p></div>
-    <div class="label"><span>Sauvegarde</span></div>
-    <div class="row-btns"><button class="chip-btn" onclick="exportJson()">Exporter</button><label class="chip-btn" style="cursor:pointer">Importer<input type="file" accept="application/json" id="import-in" hidden></label></div>
-  </div>
+<section class="view" id="v-progress">
+  <div class="bar-top mob-only"><span class="brand"><i></i>REC</span><span class="tc" id="sync-state"></span></div>
+  <div class="vhead"><div><h1>Progrès</h1><p class="lede">Chaque case rouge, c'est un jour où tu as avancé. Le but : ne pas casser la chaîne.</p></div></div>
+  <div class="prog-grid" id="prog-body"></div>
 </section>
 
-<!-- ═══ NAVIGATION ═══ -->
-<nav class="nav">
-  <button class="on" data-tab="today" onclick="go('today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Aujourd'hui</button>
-  <button data-tab="videos" onclick="go('videos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg>Vidéos</button>
-  <button data-tab="progress" onclick="go('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progrès</button>
+<!-- ═══ STUDIO (ordinateur) ═══ -->
+<section class="view" id="v-studio">
+  <div class="studio"><div class="st-main" id="st-main"></div><aside class="st-side" id="st-side"></aside></div>
+</section>
+</main>
+
+<!-- Panneau de prévisualisation (ordinateur) -->
+<aside class="rpanel" id="rpanel"></aside>
+</div>
+
+<!-- ═══ BARRE D'ONGLETS (mobile) ═══ -->
+<nav class="tabbar" id="tabbar">
+  <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Aujourd'hui</button>
+  <button data-v="videos" onclick="go('videos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg>Vidéos</button>
+  <button class="plus" onclick="openAdd()" aria-label="Ajouter">＋</button>
+  <button data-v="carnet" onclick="go('carnet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Carnet</button>
+  <button data-v="progress" onclick="go('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progrès</button>
 </nav>
 
-<!-- ═══ FEUILLE ═══ -->
+<!-- ═══ FEUILLE / FENÊTRE ═══ -->
 <div class="sheet-bg" id="sheet-bg" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div id="sheet-body"></div></div>
 
+<!-- ═══ PALETTE ⌘K ═══ -->
+<div class="pal-bg" id="pal-bg" hidden onclick="if (event.target === this) closePalette()">
+  <div class="pal" role="dialog" aria-label="Recherche">
+    <div class="in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--muted);flex-shrink:0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pal-in" placeholder="Rechercher une vidéo, une inspiration, une action…" autocomplete="off"><button class="mob-only btn" onclick="closePalette()">Fermer</button></div>
+    <ul id="pal-list"></ul>
+    <div class="foot desk-only"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>↵</kbd> ouvrir</span><span><kbd>esc</kbd> fermer</span></div>
+  </div>
+</div>
+
 <!-- ═══ SESSION ═══ -->
-<div id="rec" hidden>
+<div class="full" id="rec" hidden>
   <div class="vf"><i></i><i></i><i></i><i></i></div>
   <div class="hud"><i></i><span id="rec-hud">PRÊT</span></div>
   <button class="close" onclick="closeRec()" aria-label="Fermer">✕</button>
   <div id="rec-body"></div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- ═══ PROMPTEUR ═══ -->
+<div class="full" id="prompter" hidden>
+  <div class="scroller" id="p-scroll"><div class="txt" id="p-txt"></div></div>
+  <div class="guide"></div>
+  <button class="close" onclick="closePrompter()" aria-label="Fermer">✕</button>
+  <div class="pctl"><button onclick="pSpeed(-1)" aria-label="Moins vite">−</button><span id="p-speed">×3</span><button onclick="pSpeed(1)" aria-label="Plus vite">+</button><button class="main" id="p-play" onclick="pToggle()">Lecture</button></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
+<input type="file" id="file-in" accept="image/*" multiple hidden>
 
 <script>
 /* ═════════════════════════════════════════════════════════════
-   CONTENT — un pipeline vidéo qui donne envie d'avancer.
-   Données locales (localStorage) + synchro Supabase optionnelle,
-   rangée dans la table existante courses_state sous l'id « content-<code> ».
+   CONTENT — carnet créatif de poche (mobile) et studio (ordinateur).
+   Données locales + base Supabase (table courses_state, ligne « content-simon »),
+   fusion élément par élément, mises à jour en temps réel entre appareils.
    ═════════════════════════════════════════════════════════════ */
 const STAGES = [
-  { id: 'idee', name: 'Idée', color: 'var(--s0)', steps: ["Écrire l'idée en une phrase", "Trouver l'accroche"] },
-  { id: 'script', name: 'Script', color: 'var(--s1)', steps: ['Faire le plan en 3 parties', "Écrire l'accroche mot pour mot", 'Lister les plans à filmer'] },
-  { id: 'tournage', name: 'Tournage', color: 'var(--s2)', steps: ['Préparer lumière et son', "Filmer l'accroche", 'Filmer le reste', 'Quelques plans de coupe'] },
-  { id: 'montage', name: 'Montage', color: 'var(--s3)', steps: ['Dérusher', 'Monter', 'Sous-titres', 'Musique et son', 'Miniature ou cover'] },
-  { id: 'publication', name: 'Publication', color: 'var(--s4)', steps: ['Titre et description', 'Programmer ou publier', 'Répondre aux premiers commentaires'] },
-  { id: 'enligne', name: 'En ligne', color: 'var(--s5)', steps: [] },
+  { id: 'idee', name: 'Idée', color: 'var(--s0)', hex: '#ffc21a', steps: ["Écrire l'idée en une phrase", "Trouver l'accroche"] },
+  { id: 'script', name: 'Script', color: 'var(--s1)', hex: '#8b6cff', steps: ['Faire le plan en 3 parties', "Écrire l'accroche mot pour mot", 'Lister les plans à filmer'] },
+  { id: 'tournage', name: 'Tournage', color: 'var(--s2)', hex: '#ff4d6d', steps: ['Préparer lumière et son', "Filmer l'accroche", 'Filmer le reste', 'Quelques plans de coupe'] },
+  { id: 'montage', name: 'Montage', color: 'var(--s3)', hex: '#2f86ff', steps: ['Dérusher', 'Monter', 'Sous-titres', 'Musique et son', 'Miniature ou cover'] },
+  { id: 'publication', name: 'Publication', color: 'var(--s4)', hex: '#ff8a1f', steps: ['Titre et description', 'Programmer ou publier', 'Répondre aux premiers commentaires'] },
+  { id: 'enligne', name: 'En ligne', color: 'var(--s5)', hex: '#16b876', steps: [] },
 ]
 const LIVE = STAGES.length - 1
 const FORMATS = ['Short / Reel', 'Vidéo longue', 'Story', 'Live']
 const PLATFORMS = ['YouTube', 'TikTok', 'Instagram', 'LinkedIn']
+const TEMPLATES = {
+  'Short': "ACCROCHE (0-3 s)\n\n\nCONTENU (3-45 s)\n\n\nAPPEL À L'ACTION\n",
+  'Vidéo longue': "ACCROCHE\n\n\nINTRO : ce qu'on va voir\n\n\nPARTIE 1\n\n\nPARTIE 2\n\n\nPARTIE 3\n\n\nCONCLUSION + APPEL À L'ACTION\n",
+  'Storytelling': "SITUATION DE DÉPART\n\n\nLE PROBLÈME\n\n\nLE DÉCLIC\n\n\nLE RÉSULTAT\n\n\nLA LEÇON\n",
+}
 const PROMPTS = [
   ['Idée', 'Filme 10 secondes de ce que tu vois là, maintenant. Raconte pourquoi c\'est intéressant.'],
   ['Idée', 'Une erreur que tu as faite cette semaine, et ce que tu en as appris.'],
@@ -346,7 +585,6 @@ const PROMPTS = [
   ['Accroche', '« Arrête de faire ___ si tu veux ___. »'],
   ['Accroche', '« Ce que j\'aurais aimé savoir avant de ___. »'],
   ['Accroche', '« La méthode la plus simple pour ___. »'],
-  ['Accroche', '« Tu fais sûrement cette erreur avec ___. »'],
   ['Rappel', 'Une vidéo publiée vaut mieux que dix vidéos parfaites dans un dossier.'],
   ['Rappel', 'Pas envie ? Fais juste 5 minutes. Souvent, la suite vient toute seule.'],
   ['Rappel', 'Personne ne voit tes brouillons. Tout le monde voit ce que tu publies.'],
@@ -354,23 +592,26 @@ const PROMPTS = [
   ['Rappel', 'Filme-le mal aujourd\'hui plutôt que parfaitement jamais.'],
 ]
 
-/* ── État ── */
+/* ═════════ État ═════════ */
 const KEY = 'content_v1', LOCAL = 'content_local'
 const now = () => Date.now()
 const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 7)
-const blank = () => ({ videos: [], log: [], settings: { weeklyGoal: 1, focusId: null, updatedAt: 0 } })
+const blank = () => ({ videos: [], refs: [], log: [], settings: { weeklyGoal: 1, focusId: null, updatedAt: 0 } })
 let S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.videos)) return s } catch {} return blank() })()
 if (!S.settings) S.settings = blank().settings
 if (!Array.isArray(S.log)) S.log = []
+if (!Array.isArray(S.refs)) S.refs = []
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {} } catch { return {} } })()
-const CODE = 'simon' // une seule base pour toutes tes vidéos, sur tous tes appareils
 const savePrefs = () => { try { localStorage.setItem(LOCAL, JSON.stringify(prefs)) } catch {} }
 
 let saveT = null
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} clearTimeout(saveT); saveT = setTimeout(() => sync.push(), 900) }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} clearTimeout(saveT); saveT = setTimeout(() => sync.push(), 600) }
 const videos = () => S.videos.filter(v => !v.deleted)
 const vid = id => S.videos.find(v => v.id === id && !v.deleted)
-const touchV = v => { v.updatedAt = now() }
+const refs = () => S.refs.filter(r => !r.deleted)
+const ref = id => S.refs.find(r => r.id === id && !r.deleted)
+const refsOf = vId => refs().filter(r => r.videoId === vId)
+const touch = o => { o.updatedAt = now() }
 const touchSettings = () => { S.settings.updatedAt = now() }
 function logAct(type, v, extra = {}) { S.log.push({ id: uid(), at: now(), type, vid: v ? v.id : null, ...extra }); if (S.log.length > 3000) S.log = S.log.slice(-3000) }
 function newV(title, stage = 0) {
@@ -382,10 +623,12 @@ const peekSteps = (v, st = v.stage) => v.steps[st] || STAGES[st].steps.map(t => 
 const progressOf = v => { if (v.stage === LIVE) return 1; const s = peekSteps(v); return s.length ? s.filter(x => x.done).length / s.length : 0 }
 const nextStep = v => peekSteps(v).find(s => !s.done)
 
-/* ── Dates ── */
+/* ═════════ Dates & mesures ═════════ */
 const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const startOfWeek = (t = now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime() }
 const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+const dueTime = v => v.due ? new Date(v.due + 'T23:59').getTime() : Infinity
+const isLate = v => v.stage < LIVE && dueTime(v) < now()
 function activeDays() { const s = new Map(); S.log.forEach(l => { const k = dayKey(l.at); s.set(k, (s.get(k) || 0) + 1) }); return s }
 function streak() {
   const days = activeDays(); let n = 0; const d = new Date(); d.setHours(12)
@@ -394,29 +637,40 @@ function streak() {
   return n
 }
 const publishedThisWeek = () => videos().filter(v => v.publishedAt && v.publishedAt >= startOfWeek()).length
-const minutesThisWeek = () => S.log.filter(l => l.type === 'session' && l.at >= startOfWeek()).reduce((a, l) => a + (l.min || 0), 0)
+const minutesSince = t => S.log.filter(l => l.type === 'session' && l.at >= t).reduce((a, l) => a + (l.min || 0), 0)
 const doneToday = () => S.log.some(l => dayKey(l.at) === dayKey(now()))
+const words = t => (String(t || '').trim().match(/\S+/g) || []).length
+const speakTime = n => { const s = Math.round(n / 2.5); return s < 60 ? `≈ ${s} s à l'oral` : `≈ ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} à l'oral` }
 
-/* ── Helpers UI ── */
+/* ═════════ Helpers UI ═════════ */
 const $ = id => document.getElementById(id)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 const plural = (n, s, p = s + 's') => `${n} ${n > 1 ? p : s}`
 const buzz = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms) } catch {} }
+const isDesk = () => matchMedia('(min-width: 900px)').matches
+const typing = el => !!el && !!(el.matches?.('input, textarea, select') || el.isContentEditable)
+const domain = u => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
 let toastT = null
-const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000) }
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200) }
 const CHEERS = ['Bien joué 👏', 'Une de plus ✔︎', 'Ça avance 🔥', 'Continue comme ça 💪', 'Petit pas, grand effet ✨', 'Yes 🙌']
 const cheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)]
 
-/* ── Navigation ── */
-let tab = 'today', stageFilter = null
-function go(t) {
-  tab = t
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + t))
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t))
+/* ═════════ Navigation ═════════ */
+let view = 'home', studioId = null, openId = null, sheetKind = null, panelRefId = null, stageFilter = null
+let vidMode = prefs.vidMode || 'board', carMode = prefs.carMode || 'grid', carFilter = 'all'
+function go(v) {
+  if (v !== 'studio') studioId = null
+  if (v !== 'carnet') closePanel(true)
+  view = v
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
+  document.querySelectorAll('#side-nav button, #tabbar button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
   window.scrollTo(0, 0); render()
 }
+function toggleSide() { $('app').classList.toggle('collapsed'); prefs.side = $('app').classList.contains('collapsed') ? 'collapsed' : ''; savePrefs() }
+if (prefs.side === 'collapsed') $('app').classList.add('collapsed')
 
-/* ═════════ AUJOURD'HUI ═════════ */
+/* ═════════ ACCUEIL / TABLEAU DE BORD ═════════ */
 function focusVideo() {
   const f = vid(S.settings.focusId); if (f && f.stage < LIVE) return f
   return videos().filter(v => v.stage < LIVE).sort((a, b) => b.stage - a.stage || b.updatedAt - a.updatedAt)[0] || null
@@ -434,178 +688,477 @@ function ringSvg(p, color) {
   const r = 12, c = 2 * Math.PI * r
   return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="${r}" fill="none" stroke="#e4e4ea" stroke-width="4"/><circle cx="15" cy="15" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, p))}"/></svg>`
 }
-function statsHtml() {
+function statsHtml(full) {
   const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1
   return `<div class="stat${st ? ' hot' : ''}"><b>${st}${st ? ' 🔥' : ''}</b><span>jour${st > 1 ? 's' : ''} d'affilée</span></div>
     <div class="stat"><div class="ring">${ringSvg(pw / g, pw >= g ? 'var(--s5)' : 'var(--rec)')}<b>${pw}/${g}</b></div><span>publiée${pw > 1 ? 's' : ''} cette semaine</span></div>
-    <div class="stat"><b>${minutesThisWeek()}</b><span>min de travail cette semaine</span></div>`
+    <div class="stat"><b>${minutesSince(startOfWeek())}</b><span>min de travail cette semaine</span></div>
+    ${full ? `<div class="stat desk-only"><b>${videos().filter(v => v.stage < LIVE).length}</b><span>vidéos en cours</span></div>` : ''}`
 }
-function renderToday() {
+function renderHome() {
   const h = new Date().getHours()
+  $('tc').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   $('hello').textContent = h < 6 ? 'Encore debout ? Une idée vite fait.' : h < 12 ? 'Bonjour. On avance d\'un pas ?' : h < 18 ? 'Cet après-midi, une petite étape.' : 'Ce soir, juste 5 minutes ?'
   $('mood').textContent = moodLine()
-  $('stats').innerHTML = statsHtml()
+  $('stats').innerHTML = statsHtml(true)
   const f = focusVideo()
   if (!f) {
-    $('focus').innerHTML = `<div class="focus empty"><div class="meta">Aucune vidéo en cours</div><div class="vt">Note une idée à droite, ou pioche dans le coup de pouce.</div><div class="go"><button class="btn-rec" onclick="newVideo()"><i></i>Nouvelle vidéo</button></div></div>`
+    $('focus').innerHTML = `<div class="focus"><div class="meta">Aucune vidéo en cours</div><div class="vt" style="color:rgba(255,255,255,.85)">Note une idée, ou pioche dans le coup de pouce.</div><div class="go"><button class="btn-rec" onclick="newVideo()"><i></i>Nouvelle vidéo</button></div></div>`
   } else {
     const ns = nextStep(f), st = STAGES[f.stage]
     const nextTxt = ns ? esc(ns.t) : f.stage === 4 ? 'Tout est prêt : publie-la !' : `Passer à l'étape « ${STAGES[f.stage + 1].name} »`
-    $('focus').innerHTML = `<div class="focus"><div class="meta"><span class="pill" style="background:rgba(255,255,255,.12);color:#fff"><i style="background:${st.color}"></i>${st.name}</span>${f.due ? `<span>· pour le ${fmtDate(f.due)}</span>` : ''}</div>
+    const act = ns ? `quickDone('${f.id}')` : f.stage === 4 ? `publish('${f.id}')` : `advance('${f.id}')`
+    $('focus').innerHTML = `<div class="focus"><div class="meta"><span class="pill" style="background:rgba(255,255,255,.12);color:#fff"><i style="background:${st.color}"></i>${st.name}</span>${f.due ? `<span>· pour le ${fmtDate(dueTime(f))}</span>` : ''}</div>
       <div class="vt">${esc(f.title || 'Vidéo sans titre')}</div>
-      <button class="next" style="width:100%;text-align:left;color:#fff" onclick="${ns ? `quickDone('${f.id}')` : f.stage === 4 ? `publish('${f.id}')` : `advance('${f.id}')`}"><span class="tick" aria-hidden="true"></span><div><small>Prochaine petite étape</small><span>${nextTxt}</span></div></button>
-      <div class="go"><button class="btn-rec" onclick="openRec('${f.id}')"><i></i>Je m'y mets</button><button class="btn-ghost" onclick="openVideo('${f.id}')">Ouvrir</button></div></div>`
+      ${f.hook ? `<p class="desk-only" style="font-family:var(--serif);font-style:italic;font-size:18px;color:rgba(255,255,255,.7);margin:-4px 0 18px 18px">« ${esc(f.hook)} »</p>` : ''}
+      <button class="next" onclick="${act}"><span class="tick" aria-hidden="true"></span><div><small>Prochaine petite étape</small><span>${nextTxt}</span></div></button>
+      <div class="go"><button class="btn-rec" onclick="openRec('${f.id}')"><i></i>Je m'y mets</button><button class="btn-ghost" onclick="openVideo('${f.id}')">${isDesk() ? 'Ouvrir le studio' : 'Ouvrir'}</button></div></div>`
   }
   renderSpark()
-  const rec = videos().filter(v => v.stage < LIVE && (!f || v.id !== f.id)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4)
-  $('recent-lbl').hidden = !rec.length
-  $('recent').innerHTML = rec.map(card).join('')
+  const dl = videos().filter(v => v.stage < LIVE && v.due).sort((a, b) => dueTime(a) - dueTime(b)).slice(0, 5)
+  $('w-dead').innerHTML = `<div class="label"><span>À venir</span><button onclick="go('videos')">Toutes →</button></div>` + (dl.length ? dl.map(v => `<button class="deadline" onclick="openVideo('${v.id}')"><span class="d${isLate(v) ? ' late' : ''}">${fmtDate(dueTime(v))}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span></button>`).join('') : `<p class="hint">Donne une date visée à tes vidéos pour les voir ici.</p>`)
+  const rr = refs().sort((a, b) => b.createdAt - a.createdAt).slice(0, 5)
+  $('w-refs').className = 'w-refs' + (isDesk() ? ' card-w' : '')
+  $('w-refs').innerHTML = `<div class="label"><span>Dernières inspirations</span><button onclick="go('carnet')">Carnet →</button></div>` + (rr.length ? `<div class="strip">${rr.map(refCard).join('')}</div>` : `<button class="add-card" onclick="openAdd('inspi')">＋ Ajoute une inspiration : une image, un lien, une vidéo qui te plaît</button>`)
+  $('w-heat').innerHTML = `<div class="label"><span>8 dernières semaines</span><button onclick="go('progress')">Progrès →</button></div><div class="heat-wrap"><div class="heat">${heatCells(8)}</div></div>`
+  const rec = videos().filter(v => v.stage < LIVE && (!f || v.id !== f.id)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, isDesk() ? 8 : 4)
+  $('w-recent').innerHTML = rec.length ? `<div class="label"><span>En cours</span><button onclick="go('videos')">Tout voir →</button></div><div class="recent-grid">${rec.map(card).join('')}</div>` : ''
 }
 let sparkI = Math.floor(Math.random() * PROMPTS.length)
 function renderSpark() {
   const [kind, txt] = PROMPTS[sparkI % PROMPTS.length]
-  $('spark').innerHTML = `<div class="kind">${kind}</div><p>${esc(txt)}</p><div class="row"><button class="chip-btn" onclick="shuffleSpark()">↻ Autre</button>${kind === 'Idée' ? `<button class="chip-btn dark" onclick="sparkToVideo()">En faire une vidéo</button>` : ''}</div>`
+  $('spark').innerHTML = `<div class="kind">${kind}</div><p>${esc(txt)}</p><div class="row"><button class="btn" onclick="shuffleSpark()">↻ Autre</button>${kind === 'Idée' ? `<button class="btn dark" onclick="sparkToVideo()">En faire une vidéo</button>` : ''}</div>`
 }
-function shuffleSpark() { let n; do { n = Math.floor(Math.random() * PROMPTS.length) } while (n === sparkI % PROMPTS.length && PROMPTS.length > 1); sparkI = n; renderSpark(); buzz(6) }
+function shuffleSpark() { let n; do { n = Math.floor(Math.random() * PROMPTS.length) } while (n === sparkI % PROMPTS.length); sparkI = n; renderSpark(); buzz(6) }
 function sparkToVideo() { const v = newV(PROMPTS[sparkI % PROMPTS.length][1]); logAct('idea', v); persist(); render(); openVideo(v.id); toast('Idée ajoutée 💡') }
 function quickDone(id) {
   const v = vid(id); if (!v) return; const s = stepsOf(v).find(x => !x.done); if (!s) return
-  s.done = true; touchV(v); logAct('step', v); persist(); render(); buzz(); toast(cheer())
+  s.done = true; touch(v); logAct('step', v); persist(); render(); buzz(); toast(cheer())
   if (!nextStep(v)) setTimeout(() => toast(v.stage === 4 ? 'Tout est prêt, il ne reste qu\'à publier 🚀' : `Étape « ${STAGES[v.stage].name} » terminée ✔︎`), 1400)
 }
 $('capture').addEventListener('submit', e => {
   e.preventDefault(); const t = $('capture-in').value.trim(); if (!t) return
   const v = newV(t); stepsOf(v)[0].done = true; logAct('idea', v); $('capture-in').value = ''; $('capture-in').blur()
-  persist(); render(); buzz(); toast('Idée notée 💡 Elle t\'attend dans Vidéos')
+  persist(); render(); buzz(); toast('Idée notée 💡')
 })
 
 /* ═════════ VIDÉOS ═════════ */
 function card(v) {
-  const st = STAGES[v.stage], p = progressOf(v), late = v.due && v.stage < LIVE && new Date(v.due + 'T23:59').getTime() < now()
-  return `<button class="vcard${late ? ' late' : ''}" onclick="openVideo('${v.id}')">${S.settings.focusId === v.id && v.stage < LIVE ? '<span class="pin" title="Vidéo en focus">📌</span>' : ''}<div class="t">${esc(v.title || 'Vidéo sans titre')}</div>${v.hook ? `<div class="h">« ${esc(v.hook)} »</div>` : ''}
-    <div class="m"><span class="pill"><i style="background:${st.color}"></i>${st.name}</span>${v.stage < LIVE ? `<span class="bar"><i style="width:${Math.round(p * 100)}%;background:${st.color}"></i></span>` : `<span>${fmtDate(v.publishedAt || v.updatedAt)}</span>`}${v.due && v.stage < LIVE ? `<span class="due">${late ? 'en retard · ' : ''}${fmtDate(v.due)}</span>` : ''}</div></button>`
+  const st = STAGES[v.stage], p = progressOf(v), late = isLate(v), th = refsOf(v.id).filter(r => r.img).slice(0, 4)
+  return `<button class="vcard${late ? ' late' : ''}" data-id="${v.id}" onclick="openVideo('${v.id}')" draggable="${isDesk()}" ondragstart="dragV(event,'${v.id}')" ondragend="this.classList.remove('dragging')">${S.settings.focusId === v.id && v.stage < LIVE ? '<span class="pin" title="Vidéo en focus">📌</span>' : ''}<div class="t">${esc(v.title || 'Vidéo sans titre')}</div>${v.hook ? `<div class="h">« ${esc(v.hook)} »</div>` : ''}
+    ${th.length ? `<div class="thumbs">${th.map(r => `<img src="${esc(r.img)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+    <div class="m"><span class="pill"><i style="background:${st.color}"></i>${st.name}</span>${v.stage < LIVE ? `<span class="bar"><i style="width:${Math.round(p * 100)}%;background:${st.color}"></i></span>` : `<span>${fmtDate(v.publishedAt || v.updatedAt)}</span>`}${v.due && v.stage < LIVE ? `<span class="due">${late ? 'en retard · ' : ''}${fmtDate(dueTime(v))}</span>` : ''}</div></button>`
 }
+const sortVids = l => l.sort((a, b) => dueTime(a) - dueTime(b) || b.updatedAt - a.updatedAt)
 function renderVideos() {
-  const vs = videos(), byStage = STAGES.map((_, i) => vs.filter(v => v.stage === i).sort((a, b) => (a.due || '9') .localeCompare(b.due || '9') || b.updatedAt - a.updatedAt))
-  if (stageFilter === null) stageFilter = Math.max(0, byStage.findIndex(l => l.length))
-  $('stage-tabs').innerHTML = STAGES.map((s, i) => `<button class="stab${stageFilter === i ? ' on' : ''}" onclick="setStage(${i})"><i style="background:${s.color}"></i>${s.name}<em>${byStage[i].length}</em></button>`).join('')
-  if (!vs.length) { $('board').innerHTML = `<div class="empty"><b>Rien pour l'instant</b>Ajoute ta première idée. Elle n'a pas besoin d'être bonne, juste notée.<br><br><button class="chip-btn dark" onclick="newVideo()">＋ Nouvelle vidéo</button></div>`; return }
-  const wide = matchMedia('(min-width: 768px)').matches
-  $('board').innerHTML = STAGES.map((s, i) => (wide || i === stageFilter) ? `<div class="col"><h3><i style="background:${s.color}"></i>${s.name}<em>${byStage[i].length}</em></h3>${byStage[i].map(card).join('') || (wide ? '' : `<div class="empty" style="padding:24px 10px">Aucune vidéo à l'étape « ${s.name} ».</div>`)}${i === 0 ? `<button class="add-card" onclick="newVideo()">＋ Idée</button>` : ''}</div>` : '').join('')
+  const vs = videos(), byStage = STAGES.map((_, i) => sortVids(vs.filter(v => v.stage === i)))
+  $('vid-sub').textContent = `${plural(vs.filter(v => v.stage < LIVE).length, 'vidéo')} en cours · ${vs.filter(v => v.stage === LIVE).length} en ligne · glisse une carte pour changer son étape`
+  $('vid-tools').innerHTML = `<div class="seg"><button class="${vidMode === 'board' ? 'on' : ''}" onclick="setVidMode('board')">Tableau</button><button class="${vidMode === 'list' ? 'on' : ''}" onclick="setVidMode('list')">Liste</button></div><button class="btn dark" onclick="newVideo()">＋ Nouvelle idée</button>`
+  if (!vs.length) { $('vid-body').innerHTML = `<div class="empty"><b>Rien pour l'instant</b>Ajoute ta première idée. Elle n'a pas besoin d'être bonne, juste notée.<br><br><button class="btn dark" onclick="newVideo()">＋ Nouvelle idée</button></div>`; return }
+  if (!isDesk()) {
+    if (stageFilter === null) stageFilter = Math.max(0, byStage.findIndex(l => l.length))
+    $('vid-body').innerHTML = `<div class="chips scroll" style="margin-bottom:14px">${STAGES.map((s, i) => `<button class="chip${stageFilter === i ? ' on' : ''}" onclick="setStage(${i})"><i style="background:${s.color}"></i>${s.name}<em>${byStage[i].length}</em></button>`).join('')}</div>`
+      + (byStage[stageFilter].map(card).join('') || `<div class="empty" style="padding:24px 10px">Aucune vidéo à l'étape « ${STAGES[stageFilter].name} ».</div>`)
+      + (stageFilter === 0 ? `<button class="add-card" onclick="newVideo()">＋ Nouvelle idée</button>` : '')
+    return
+  }
+  if (vidMode === 'list') {
+    const rows = [...vs].sort((a, b) => a.stage - b.stage || dueTime(a) - dueTime(b))
+    $('vid-body').innerHTML = `<div style="overflow-x:auto"><table class="vtable"><thead><tr><th>Vidéo</th><th>Étape</th><th>Avancement</th><th>Format</th><th>Plateforme</th><th>Date visée</th><th>Réf.</th></tr></thead><tbody>${rows.map(v => { const st = STAGES[v.stage]; return `<tr onclick="openVideo('${v.id}')"><td class="t"><b>${esc(v.title || 'Sans titre')}</b>${v.hook ? `<span>« ${esc(v.hook)} »</span>` : ''}</td><td><span class="pill"><i style="background:${st.color}"></i>${st.name}</span></td><td><div class="prog"><i style="width:${Math.round(progressOf(v) * 100)}%;background:${st.color}"></i></div></td><td>${esc(v.format)}</td><td>${esc(v.platform)}</td><td class="${isLate(v) ? 'late' : ''}">${v.due ? fmtDate(dueTime(v)) : '–'}</td><td>${refsOf(v.id).length || '–'}</td></tr>` }).join('')}</tbody></table></div>`
+    return
+  }
+  $('vid-body').innerHTML = `<div class="board">${STAGES.map((s, i) => `<div class="col" ondragover="overCol(event,this)" ondragleave="this.classList.remove('over')" ondrop="dropCol(event,this,${i})"><h3><i style="background:${s.color}"></i>${s.name}<em>${byStage[i].length}</em></h3>${byStage[i].map(card).join('')}${i === 0 ? `<button class="add-card" onclick="newVideo()">＋ Idée</button>` : ''}</div>`).join('')}</div>`
 }
 function setStage(i) { stageFilter = i; renderVideos() }
-matchMedia('(min-width: 768px)').addEventListener('change', () => renderVideos())
+function setVidMode(m) { vidMode = m; prefs.vidMode = m; savePrefs(); renderVideos() }
+function dragV(e, id) { e.dataTransfer.setData('text/x-video', id); e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('dragging') }
+function overCol(e, col) { if (![...e.dataTransfer.types].includes('text/x-video')) return; e.preventDefault(); col.classList.add('over') }
+function dropCol(e, col, i) {
+  col.classList.remove('over'); const id = e.dataTransfer.getData('text/x-video'); const v = vid(id); if (!v) return
+  e.preventDefault(); if (v.stage === i) return
+  if (i === LIVE) return publish(id)
+  if (v.stage === LIVE) v.publishedAt = null
+  v.stage = i; touch(v); logAct('stage', v); persist(); render(); toast(`« ${v.title || 'Vidéo'} » → ${STAGES[i].name}`)
+}
+
+/* ═════════ CARNET ═════════ */
+function refCard(r) {
+  const v = r.videoId && vid(r.videoId), on = panelRefId === r.id ? ' on' : ''
+  const tag = v ? `<span class="vtag">🎬 ${esc(v.title || 'Vidéo')}</span>` : ''
+  if (r.kind === 'note') return `<button class="rcard note${on}" onclick="openRef('${r.id}')">${tag}<div class="rc-b" style="${v ? 'padding-top:34px' : ''}"><div class="rc-x">${esc(r.note || r.title || 'Note vide')}</div></div></button>`
+  const img = r.img || PREVIEWS[r.id]
+  return `<button class="rcard${on}" onclick="openRef('${r.id}')">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${tag}${r.uploading ? '<span class="up">Envoi…</span>' : ''}
+    <div class="rc-b"><div class="rc-t">${esc(r.title || r.note || domain(r.url) || 'Inspiration')}</div>${r.url ? `<div class="rc-d"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain(r.url))}&sz=32" alt="">${esc(domain(r.url))}</div>` : ''}</div></button>`
+}
+function renderCarnet() {
+  const all = refs(), n = { all: all.length, inspi: all.filter(r => r.kind !== 'note').length, note: all.filter(r => r.kind === 'note').length }
+  const chips = [['all', 'Tout'], ['inspi', 'Inspirations'], ['note', 'Notes']].map(([k, l]) => `<button class="chip${carFilter === k ? ' on' : ''}" onclick="setCarFilter('${k}')">${l}<em>${n[k]}</em></button>`).join('')
+  $('car-chips').innerHTML = chips
+  $('car-tools').innerHTML = `<div class="chips">${chips}</div><div class="seg"><button class="${carMode === 'grid' ? 'on' : ''}" onclick="setCarMode('grid')">Grille</button><button class="${carMode === 'list' ? 'on' : ''}" onclick="setCarMode('list')">Liste</button></div><button class="btn" onclick="openAdd('note')">＋ Note</button><button class="btn dark" onclick="openAdd('inspi')">＋ Inspiration</button>`
+  const list = all.filter(r => carFilter === 'all' || (carFilter === 'note' ? r.kind === 'note' : r.kind !== 'note')).sort((a, b) => b.createdAt - a.createdAt)
+  if (!list.length) { $('car-body').innerHTML = `<div class="empty"><b>${carFilter === 'note' ? 'Aucune note' : 'Ton carnet est vide'}</b>${isDesk() ? 'Glisse une image ou un lien sur cette page, ou utilise les boutons en haut.' : 'Touche ＋ pour ajouter une photo, une capture d\'écran, un lien ou une note.'}</div>`; return }
+  if (isDesk() && carMode === 'list') {
+    $('car-body').innerHTML = `<div class="rlist">${list.map(r => { const v = r.videoId && vid(r.videoId), img = r.img || PREVIEWS[r.id]; return `<button class="rrow" onclick="openRef('${r.id}')"><span class="th">${img ? `<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover">` : r.kind === 'note' ? '📝' : '🔗'}</span><span class="bd"><b>${esc(r.title || (r.note || '').slice(0, 80) || domain(r.url) || 'Sans titre')}</b><span>${r.kind === 'note' ? 'Note' : domain(r.url) || 'Image'}${v ? ' · 🎬 ' + esc(v.title || 'Vidéo') : ''} · ${fmtDate(r.createdAt)}</span></span></button>` }).join('')}</div>`
+    return
+  }
+  $('car-body').innerHTML = `<div class="masonry">${list.map(refCard).join('')}</div>`
+}
+function setCarFilter(k) { carFilter = k; renderCarnet() }
+function setCarMode(m) { carMode = m; prefs.carMode = m; savePrefs(); renderCarnet() }
+
+/* Ajout : liens (aperçu automatique), images (envoi vers ImgBB), notes */
+const PREVIEWS = {}
+const IMGBB_KEY = 'acd76d70271edca10c6673ab9e3684b4'
+function ytThumb(u) { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : '' }
+async function fetchMeta(url) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000)
+  try { const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { signal: ctrl.signal }); const j = await r.json(); const d = j && j.data; if (!d) return null; return { title: d.title || '', img: (d.image && d.image.url) || '' } } catch { return null } finally { clearTimeout(t) }
+}
+function addLinkRef(url, extra = {}) {
+  url = url.trim(); if (!/^https?:\/\//i.test(url)) url = 'https://' + url
+  const r = { id: uid(), kind: 'link', url, title: extra.title || '', note: extra.note || '', img: ytThumb(url), videoId: extra.videoId || null, createdAt: now(), updatedAt: now() }
+  S.refs.push(r); logAct('ref', null); persist(); render(); refreshOpen()
+  fetchMeta(url).then(m => { if (!m) return; const x = ref(r.id); if (!x) return; if (!x.title) x.title = m.title; if (!x.img) x.img = m.img; touch(x); persist(); render(); refreshOpen() })
+  return r
+}
+async function compress(file) {
+  try {
+    const bmp = await createImageBitmap(file); const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
+    return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', .86))
+  } catch { return file }
+}
+async function uploadImage(file) {
+  const blob = await compress(file)
+  const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob) })
+  const form = new FormData(); form.append('key', IMGBB_KEY); form.append('image', b64)
+  const r = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: form }); const j = await r.json()
+  if (!j.success) throw new Error('upload'); return j.data.url
+}
+function addImageRefs(files, extra = {}) {
+  const imgs = [...files].filter(f => f.type.startsWith('image/')); if (!imgs.length) return
+  imgs.forEach(f => {
+    const r = { id: uid(), kind: 'image', url: '', title: extra.title || '', note: extra.note || '', img: '', videoId: extra.videoId || null, uploading: true, createdAt: now(), updatedAt: now() }
+    PREVIEWS[r.id] = URL.createObjectURL(f); S.refs.push(r); logAct('ref', null); render(); refreshOpen()
+    uploadImage(f).then(url => { const x = S.refs.find(y => y.id === r.id); if (!x) return; x.img = url; delete x.uploading; touch(x); persist(); render(); refreshOpen() })
+      .catch(() => { S.refs = S.refs.filter(y => y.id !== r.id); render(); refreshOpen(); toast('L\'image n\'a pas pu être envoyée. Vérifie ta connexion.') })
+  })
+  toast(imgs.length > 1 ? `${imgs.length} images ajoutées 🖼️` : 'Image ajoutée au carnet 🖼️')
+}
+function addNoteRef(text, extra = {}) {
+  const r = { id: uid(), kind: 'note', url: '', title: '', note: text, img: '', videoId: extra.videoId || null, createdAt: now(), updatedAt: now() }
+  S.refs.push(r); logAct('note', null); persist(); render(); refreshOpen(); return r
+}
+// Glisser-déposer et coller (ordinateur)
+function handleDrop(e, extra = {}) {
+  const dt = e.dataTransfer || e.clipboardData; if (!dt) return false
+  if ([...(dt.types || [])].includes('text/x-video')) return false
+  if (dt.files && dt.files.length) { addImageRefs(dt.files, extra); return true }
+  const url = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n').map(l => l.trim()).find(l => /^https?:\/\//i.test(l))
+  if (url) { addLinkRef(url, extra); toast('Lien ajouté au carnet 🔗'); return true }
+  return false
+}
+const carnetEl = $('v-carnet')
+carnetEl.addEventListener('dragover', e => { const t = [...e.dataTransfer.types]; if (!t.includes('text/x-video') && t.some(x => x === 'Files' || x === 'text/uri-list' || x === 'text/plain')) { e.preventDefault(); carnetEl.classList.add('dropping') } })
+carnetEl.addEventListener('dragleave', e => { if (!carnetEl.contains(e.relatedTarget)) carnetEl.classList.remove('dropping') })
+carnetEl.addEventListener('drop', e => { carnetEl.classList.remove('dropping'); if (handleDrop(e)) e.preventDefault() })
+document.addEventListener('paste', e => {
+  const hasFiles = !!(e.clipboardData && e.clipboardData.files && e.clipboardData.files.length)
+  if (typing(document.activeElement) && !hasFiles) return
+  if (view === 'carnet' && handleDrop(e)) { e.preventDefault(); return }
+  if (view === 'studio' && studioId && hasFiles && handleDrop(e, { videoId: studioId })) e.preventDefault()
+})
+let fileExtra = {}
+function pickImages(extra = {}) { fileExtra = extra; $('file-in').click() }
+$('file-in').addEventListener('change', e => { addImageRefs(e.target.files, fileExtra); e.target.value = ''; if (sheetKind === 'add') closeSheet() })
+
+/* Fiche d'une inspiration : panneau latéral (ordinateur) ou feuille (mobile) */
+function openRef(id) {
+  if (!ref(id)) return
+  if (isDesk()) { panelRefId = id; renderPanel(); $('rpanel').classList.add('show'); $('carnet-wrap').classList.toggle('with-panel', view === 'carnet'); if (view === 'carnet') renderCarnet() }
+  else openSheet('ref', id)
+}
+function refDetail(r) {
+  const img = r.img || PREVIEWS[r.id]
+  const opts = `<option value="">Aucune</option>` + videos().sort((a, b) => a.stage - b.stage).map(v => `<option value="${v.id}"${r.videoId === v.id ? ' selected' : ''}>${esc(v.title || 'Sans titre')} · ${STAGES[v.stage].name}</option>`).join('')
+  return `${r.kind === 'note'
+      ? `<textarea class="preview-note" placeholder="Écris ta note…" oninput="editRef('${r.id}','note',this.value)">${esc(r.note)}</textarea>`
+      : `${img ? `<a href="${esc(r.url || img)}" target="_blank" rel="noopener"><img class="preview-img" src="${esc(img)}" alt=""></a>` : ''}
+         <div class="field" style="margin-top:14px"><label>Titre</label><input value="${esc(r.title)}" placeholder="Qu'est-ce qui te plaît ici ?" oninput="editRef('${r.id}','title',this.value)"></div>
+         ${r.url ? `<p style="margin:-4px 0 14px"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Ouvrir ${esc(domain(r.url))} ↗</a></p>` : ''}
+         <div class="field"><label>Pourquoi je la garde</label><textarea placeholder="Le cadrage, la lumière, l'accroche, le rythme…" oninput="editRef('${r.id}','note',this.value)">${esc(r.note)}</textarea></div>`}
+    <div class="field" style="margin-top:14px"><label>Liée à la vidéo</label><select onchange="linkRef('${r.id}', this.value)">${opts}</select></div>
+    ${r.videoId && vid(r.videoId) ? `<button class="btn" style="margin-bottom:14px" onclick="openVideo('${r.videoId}')">Ouvrir la vidéo →</button>` : ''}
+    <p class="hint">Ajoutée le ${fmtDate(r.createdAt)}</p>
+    <button class="danger" onclick="delRef('${r.id}')">Supprimer</button>`
+}
+function renderPanel() {
+  const r = ref(panelRefId); if (!r) return closePanel()
+  $('rpanel').innerHTML = `<div class="rp-top"><span class="flabel">${r.kind === 'note' ? 'Note' : 'Inspiration'}</span><button class="icon-btn" onclick="closePanel()" aria-label="Fermer">✕</button></div>${refDetail(r)}`
+}
+function closePanel(silent) { if (!panelRefId && silent) return; panelRefId = null; $('rpanel').classList.remove('show'); $('carnet-wrap').classList.remove('with-panel'); if (!silent) render() }
+let refEditT = null
+function editRef(id, f, val) { const r = ref(id); if (!r) return; r[f] = val; touch(r); clearTimeout(refEditT); refEditT = setTimeout(() => { persist(); if (view === 'carnet') renderCarnet() }, 500) }
+function linkRef(id, vId) { const r = ref(id); if (!r) return; r.videoId = vId || null; touch(r); persist(); render(); refreshOpen(); if (vId) toast('Liée à la vidéo 🎬') }
+function delRef(id) { if (!confirm('Supprimer cet élément du carnet ?')) return; const r = ref(id); r.deleted = true; touch(r); persist(); if (panelRefId === id) closePanel(true); if (sheetKind === 'ref') closeSheet(); render(); refreshOpen(); toast('Supprimé') }
 
 /* ═════════ PROGRÈS ═════════ */
-function renderProgress() {
-  const days = activeDays(), weeks = 17, start = startOfWeek() - (weeks - 1) * 7 * 864e5
-  let cells = '', total = 0
+function heatCells(weeks) {
+  const days = activeDays(), start = startOfWeek() - (weeks - 1) * 7 * 864e5; let cells = ''
   for (let i = 0; i < weeks * 7; i++) {
     const t = start + i * 864e5 + 12 * 36e5, k = dayKey(t), n = days.get(k) || 0, future = t > now() + 12 * 36e5
-    if (n) total++
     cells += `<i class="${future ? '' : n >= 5 ? 'l3' : n >= 2 ? 'l2' : n ? 'l1' : ''}${k === dayKey(now()) ? ' today' : ''}" title="${fmtDate(t)} · ${plural(n, 'action')}"${future ? ' style="opacity:.35"' : ''}></i>`
   }
-  $('heat').innerHTML = cells
-  $('heat-total').textContent = `${plural(total, 'jour actif', 'jours actifs')}`
+  return cells
+}
+function minutesChart() {
+  const W = 480, H = 170, pad = 24, n = 8, wk = startOfWeek()
+  const data = Array.from({ length: n }, (_, i) => { const s = wk - (n - 1 - i) * 7 * 864e5; return { s, m: S.log.filter(l => l.type === 'session' && l.at >= s && l.at < s + 7 * 864e5).reduce((a, l) => a + (l.min || 0), 0) } })
+  const max = Math.max(30, ...data.map(d => d.m)), bw = (W - pad * 2) / n
+  const bars = data.map((d, i) => { const h = (H - 50) * d.m / max, x = pad + i * bw + 6, y = H - 26 - h; return `<rect x="${x}" y="${y}" width="${bw - 12}" height="${Math.max(2, h)}" rx="5" fill="${i === n - 1 ? '#ff3b30' : '#ffb3ad'}"/>${d.m ? `<text class="v" x="${x + (bw - 12) / 2}" y="${y - 6}" text-anchor="middle">${d.m}</text>` : ''}<text x="${x + (bw - 12) / 2}" y="${H - 8}" text-anchor="middle">${new Date(d.s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</text>` }).join('')
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutes de travail par semaine"><line x1="${pad}" x2="${W - pad}" y1="${H - 26}" y2="${H - 26}" stroke="#ececf0"/>${bars}</svg>`
+}
+function renderProgress() {
   const live = videos().filter(v => v.stage === LIVE).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
-  const mins = S.log.filter(l => l.type === 'session').reduce((a, l) => a + (l.min || 0), 0)
-  $('stats2').innerHTML = `<div class="stat"><b>${live.length}</b><span>en ligne</span></div><div class="stat"><b>${videos().filter(v => v.stage < LIVE).length}</b><span>en cours</span></div><div class="stat"><b>${mins >= 120 ? Math.round(mins / 60) + ' h' : mins}</b><span>${mins >= 120 ? 'de travail' : 'min de travail'}</span></div>`
-  $('published').innerHTML = live.length ? `<div class="panel" style="padding:4px 14px">${live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('')}</div>` : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`
-  $('goal').textContent = S.settings.weeklyGoal || 1
-  $('sync-info').textContent = sync.status()
+  const mins = minutesSince(0), weeks = isDesk() ? 26 : 17, active = [...activeDays().keys()].filter(k => k >= dayKey(startOfWeek() - (weeks - 1) * 7 * 864e5)).length
+  const counts = STAGES.map((_, i) => videos().filter(v => v.stage === i).length), tot = counts.reduce((a, b) => a + b, 0) || 1
+  const box = (cls, inner) => `<div class="${cls}${isDesk() ? ' card-w' : ''}">${inner}</div>`
+  $('prog-body').innerHTML =
+    box('p-heat', `<div class="label"><span>${weeks} dernières semaines</span></div><div class="heat-wrap"><div class="heat">${heatCells(weeks)}</div></div><div class="heat-legend"><span>${plural(active, 'jour actif', 'jours actifs')}</span><span>moins ▢ ▣ plus</span></div>`)
+    + box('p-stats', `<div class="label"><span>En chiffres</span></div><div class="stats" style="margin:0">${statsHtml(false)}<div class="stat"><b>${live.length}</b><span>en ligne au total</span></div><div class="stat"><b>${mins >= 120 ? Math.round(mins / 60) + ' h' : mins}</b><span>${mins >= 120 ? 'de travail au total' : 'min au total'}</span></div><div class="stat"><b>${refs().length}</b><span>dans le carnet</span></div></div>`)
+    + box('p-chart chart', `<div class="label"><span>Minutes de travail par semaine</span></div>${minutesChart()}`)
+    + box('p-dist', `<div class="label"><span>Où en sont tes vidéos</span></div><div class="dist">${counts.map((c, i) => c ? `<i style="width:${c / tot * 100}%;background:${STAGES[i].color}" title="${STAGES[i].name} : ${c}"></i>` : '').join('')}</div><div class="dist-legend">${STAGES.map((s, i) => `<span><i style="background:${s.color}"></i>${s.name} ${counts[i]}</span>`).join('')}</div>`)
+    + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
+    + box('p-goal', `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
+      <div class="label"><span>Enregistrement</span></div><p class="hint">${sync.status()}</p>
+      <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`)
 }
 function setGoal(d) { S.settings.weeklyGoal = Math.max(1, Math.min(14, (S.settings.weeklyGoal || 1) + d)); touchSettings(); persist(); render(); buzz(6) }
-function exportJson() {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `content-${dayKey(now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-}
-$('import-in').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return
-  try { const data = JSON.parse(await f.text()); if (!Array.isArray(data.videos)) throw 0; merge(data); persist(); render(); toast('Sauvegarde importée ✔︎') } catch { toast('Fichier illisible') }
-  e.target.value = ''
-})
+function exportJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `content-${dayKey(now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
+async function importJson(inp) { const f = inp.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.videos)) throw 0; merge(d); persist(); render(); toast('Sauvegarde importée ✔︎') } catch { toast('Fichier illisible') } inp.value = '' }
 
-/* ═════════ FICHE VIDÉO ═════════ */
-let openId = null
-function newVideo() { const v = newV(''); persist(); render(); openVideo(v.id, true) }
+/* ═════════ VIDÉO : studio (ordinateur) ou feuille (mobile) ═════════ */
+function newVideo() { const v = newV(''); persist(); openVideo(v.id, true) }
 function openVideo(id, focusTitle = false) {
-  const v = vid(id); if (!v) return
-  openId = id; renderSheet()
-  $('sheet').classList.add('show'); $('sheet-bg').classList.add('show'); $('sheet').scrollTop = 0
-  document.body.dataset.scroll = window.scrollY; document.body.style.top = -window.scrollY + 'px'; document.body.classList.add('locked')
-  if (focusTitle) setTimeout(() => $('f-title')?.focus(), 280)
+  if (!vid(id)) return
+  if (sheetKind) closeSheet(true)
+  closePanel(true)
+  if (isDesk()) { studioId = id; go('studio'); renderStudio(true); if (focusTitle) setTimeout(() => $('s-title')?.focus(), 30) }
+  else { openSheet('video', id); if (focusTitle) setTimeout(() => $('f-title')?.focus(), 280) }
 }
-function closeSheet() {
-  const v = vid(openId); if (v && !v.title.trim() && !v.hook && !v.notes) { v.deleted = true; touchV(v); persist() }
-  openId = null
-  $('sheet').classList.remove('show'); $('sheet-bg').classList.remove('show')
-  const y = +(document.body.dataset.scroll || 0); document.body.classList.remove('locked'); document.body.style.top = ''; window.scrollTo(0, y)
-  document.activeElement && document.activeElement.blur(); render()
+function refreshOpen() {
+  const busy = typing(document.activeElement)
+  if ((sheetKind === 'video' || sheetKind === 'ref') && !($('sheet').contains(document.activeElement) && busy)) renderSheet()
+  if (view === 'studio') renderStudioSide()
+  if (panelRefId && !($('rpanel').contains(document.activeElement) && busy)) renderPanel()
 }
-function renderSheet() {
-  const v = vid(openId); if (!v) return
+function dropEmptyVideo(id) { const v = vid(id); if (v && !v.title.trim() && !v.hook && !v.notes && !refsOf(id).length) { v.deleted = true; touch(v); persist() } }
+function checklistHtml(v) {
+  return `<div class="steps">${stepsOf(v).map(s => `<div class="step${s.done ? ' done' : ''}"><button class="bx" onclick="toggleStep('${v.id}','${s.id}')" aria-label="Cocher">${s.done ? '✓' : ''}</button><button class="st" onclick="toggleStep('${v.id}','${s.id}')">${esc(s.t)}</button><button class="x" onclick="delStep('${v.id}','${s.id}')" aria-label="Supprimer l'étape">✕</button></div>`).join('')}
+    <form class="add-step" data-vid="${v.id}" onsubmit="addStep(event,'${v.id}')"><input placeholder="Ajouter une étape…" autocomplete="off"><button class="btn" type="submit">Ajouter</button></form></div>`
+}
+function stageBlock(v) {
   const st = STAGES[v.stage], steps = v.stage < LIVE ? stepsOf(v) : []
-  const chips = (list, cur, fn) => list.map(x => `<button class="chip${x === cur ? ' on' : ''}" onclick="${fn}('${x}')">${esc(x)}</button>`).join('')
-  $('sheet-body').innerHTML = `
-    <input class="title-in" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="edit('title', this.value)">
-    <div class="track">${STAGES.map((s, i) => `<button aria-label="${s.name}" title="${s.name}" style="background:${i <= v.stage ? s.color : ''}" onclick="setVStage(${i})"></button>`).join('')}</div>
+  return `<div class="track">${STAGES.map((s, i) => `<button aria-label="${s.name}" title="${s.name}" style="background:${i <= v.stage ? s.color : ''}" onclick="setVStage('${v.id}',${i})"></button>`).join('')}</div>
     <div class="track-lbl"><span>Étape : <b>${st.name}</b></span><span>${v.stage < LIVE ? `${v.stage + 1} / ${LIVE}` : v.publishedAt ? 'publiée le ' + fmtDate(v.publishedAt) : ''}</span></div>
-    ${v.stage < LIVE ? `<div class="flabel" style="margin-bottom:4px">À faire pour « ${st.name} »</div>
-    <div class="steps">${steps.map(s => `<div class="step${s.done ? ' done' : ''}"><button class="bx" onclick="toggleStep('${s.id}')" aria-label="Cocher">${s.done ? '✓' : ''}</button><button class="st" style="text-align:left" onclick="toggleStep('${s.id}')">${esc(s.t)}</button><button class="x" onclick="delStep('${s.id}')" aria-label="Supprimer l'étape">✕</button></div>`).join('')}
-      <form class="add-step" onsubmit="addStep(event)"><input id="f-step" placeholder="Ajouter une étape…" autocomplete="off"><button class="chip-btn" type="submit">Ajouter</button></form></div>
-    <div class="sheet-actions" style="margin-bottom:18px">
-      <button class="big-btn rec" onclick="openRec('${v.id}')">● Je m'y mets</button>
-      ${v.stage === 4 ? `<button class="big-btn ok" onclick="publish('${v.id}')">🚀 C'est en ligne !</button>` : `<button class="big-btn${steps.every(s => s.done) ? '' : ' soft'}" onclick="advance('${v.id}')">Passer à « ${STAGES[v.stage + 1].name} » →</button>`}
-    </div>` : `<div class="panel" style="margin-bottom:18px;text-align:center"><b style="font-family:var(--display);font-size:20px">En ligne 🎉</b><p class="hint" style="margin-top:4px">Bravo, elle existe. Passe à la suivante.</p></div>`}
-    <div class="field"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="edit('hook', this.value)"></div>
-    <div class="field"><span class="flabel">Format</span><div class="chips">${chips(FORMATS, v.format, 'setFormat')}</div></div>
-    <div class="field"><span class="flabel">Plateforme</span><div class="chips">${chips(PLATFORMS, v.platform, 'setPlatform')}</div></div>
-    <div class="field"><label for="f-due">Date de publication visée</label><input id="f-due" type="date" value="${esc(v.due)}" onchange="edit('due', this.value); render()"></div>
-    <div class="field"><label for="f-notes">Script et notes</label><textarea id="f-notes" placeholder="Plan, phrases clés, plans à filmer…" oninput="edit('notes', this.value)">${esc(v.notes)}</textarea></div>
-    <div class="sheet-actions">
-      ${v.stage < LIVE ? `<button class="big-btn soft" onclick="setFocus('${v.id}')">${S.settings.focusId === v.id ? '📌 Vidéo en focus' : '📌 Mettre en focus sur l\'accueil'}</button>` : ''}
-      <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>
-    </div>`
+    ${v.stage < LIVE ? `<div class="flabel" style="margin-bottom:4px">À faire pour « ${st.name} »</div>${checklistHtml(v)}
+    <div class="actions" style="margin-bottom:6px"><button class="big-btn rec" onclick="openRec('${v.id}')">● Je m'y mets</button>
+      ${v.stage === 4 ? `<button class="big-btn ok" onclick="publish('${v.id}')">🚀 C'est en ligne !</button>` : `<button class="big-btn${steps.every(s => s.done) ? '' : ' soft'}" onclick="advance('${v.id}')">Passer à « ${STAGES[v.stage + 1].name} » →</button>`}</div>`
+    : `<div class="panel" style="text-align:center"><b style="font-family:var(--display);font-size:20px">En ligne 🎉</b><p class="hint" style="margin-top:4px">Bravo, elle existe. Passe à la suivante.</p></div>`}`
 }
+function detailsBlock(v) {
+  const chips = (list, cur, f) => list.map(x => `<button class="chip${x === cur ? ' on' : ''}" onclick="setField('${v.id}','${f}','${x}')">${esc(x)}</button>`).join('')
+  return `<div class="field"><span class="flabel">Format</span><div class="chips">${chips(FORMATS, v.format, 'format')}</div></div>
+    <div class="field"><span class="flabel">Plateforme</span><div class="chips">${chips(PLATFORMS, v.platform, 'platform')}</div></div>
+    <div class="field"><label for="due-${v.id}">Date de publication visée</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)"></div>`
+}
+function refsBlock(v) {
+  const rs = refsOf(v.id), others = refs().filter(r => !r.videoId)
+  return `${rs.length ? `<div class="ref-thumbs">${rs.map(r => { const img = r.img || PREVIEWS[r.id]; return `<button onclick="openRef('${r.id}')" title="${esc(r.title || r.note || '')}" class="${r.kind === 'note' && !img ? 'note-th' : ''}">${img ? `<img src="${esc(img)}" alt="">` : r.kind === 'note' ? esc((r.note || '').slice(0, 60)) : '🔗'}</button>` }).join('')}</div>` : ''}
+    <div class="drop-zone desk-only" ondragover="event.preventDefault();this.classList.add('dropping')" ondragleave="this.classList.remove('dropping')" ondrop="this.classList.remove('dropping');if(handleDrop(event,{videoId:'${v.id}'}))event.preventDefault()">Glisse ici des images ou des liens</div>
+    <div class="row-btns" style="margin-top:8px"><button class="btn" onclick="openAdd('inspi','${v.id}')">＋ Inspiration</button><button class="btn" onclick="openAdd('note','${v.id}')">＋ Note</button>${others.length ? `<select class="btn" style="border:0;max-width:100%" onchange="if(this.value){linkRef(this.value,'${v.id}')}"><option value="">Lier depuis le carnet…</option>${others.slice(0, 60).map(r => `<option value="${r.id}">${esc((r.title || r.note || domain(r.url) || 'Sans titre').slice(0, 50))}</option>`).join('')}</select>` : ''}</div>`
+}
+/* Studio d'écriture (ordinateur) */
+function renderStudio(full) {
+  const v = vid(studioId); if (!v) return go('videos')
+  const main = $('st-main')
+  if (full || !main.contains(document.activeElement)) {
+    main.innerHTML = `<div class="crumbs"><button class="btn" onclick="go('videos')">← Vidéos</button><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span><span class="sp"></span><span id="s-saved" class="tc">${sync.online ? '● enregistré' : '○ hors ligne'}</span><button class="btn" onclick="openPrompter('${v.id}')" title="⌘⇧P">Prompteur</button><button class="btn rec" onclick="openRec('${v.id}')" title="⌘↵">● Je m'y mets</button></div>
+      <div class="st-paper">
+        <textarea class="st-title" id="s-title" rows="1" placeholder="Titre de la vidéo" oninput="editV('${v.id}','title',this.value);autoH(this)">${esc(v.title)}</textarea>
+        <input class="st-hook" id="s-hook" value="${esc(v.hook)}" placeholder="L'accroche des 3 premières secondes…" oninput="editV('${v.id}','hook',this.value)">
+        <div class="st-tools"><span class="flabel">Script</span>${!v.notes.trim() ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="useTemplate('${v.id}','${k}')">Structure ${k}</button>`).join('') : ''}<span class="sp"></span><span class="count" id="s-count">${countLine(v.notes)}</span></div>
+        <textarea class="st-script" id="s-script" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." oninput="editV('${v.id}','notes',this.value);$('s-count').textContent=countLine(this.value)">${esc(v.notes)}</textarea>
+      </div>`
+    autoH($('s-title'))
+  }
+  renderStudioSide()
+}
+function renderStudioSide() {
+  const v = vid(studioId); if (!v) return
+  const side = $('st-side'); if (side.contains(document.activeElement) && typing(document.activeElement)) return
+  side.innerHTML = `<div class="label" style="margin-top:4px"><span>Avancement</span></div>${stageBlock(v)}
+    <div class="label"><span>Références · ${refsOf(v.id).length}</span></div>${refsBlock(v)}
+    <div class="label"><span>Détails</span></div>${detailsBlock(v)}
+    <div class="actions">${v.stage < LIVE ? `<button class="big-btn soft" onclick="setFocus('${v.id}')">${S.settings.focusId === v.id ? '📌 Vidéo en focus' : '📌 Mettre en focus sur l\'accueil'}</button>` : ''}<button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button></div>`
+}
+const countLine = t => { const n = words(t); return n ? `${plural(n, 'mot')} · ${speakTime(n)}` : '' }
+const autoH = el => { if (!el) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' }
+function useTemplate(id, k) { const v = vid(id); v.notes = TEMPLATES[k]; touch(v); persist(); renderStudio(true); const s = $('s-script'), p = s.value.indexOf('\n') + 1; s.focus(); s.setSelectionRange(p, p) }
+/* Feuille vidéo (mobile) */
+function videoSheetHtml(v) {
+  return `<input class="title-in" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
+    ${stageBlock(v)}
+    <div class="field" style="margin-top:18px"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
+    <div class="field"><label for="f-notes">Script et notes</label><textarea id="f-notes" placeholder="Plan, phrases clés, plans à filmer…" oninput="editV('${v.id}','notes',this.value)">${esc(v.notes)}</textarea>${v.notes.trim() ? `<button class="btn" style="align-self:flex-start;margin-top:4px" onclick="openPrompter('${v.id}')">Prompteur · ${countLine(v.notes)}</button>` : ''}</div>
+    <div class="field"><span class="flabel">Inspirations · ${refsOf(v.id).length}</span>${refsBlock(v)}</div>
+    ${detailsBlock(v)}
+    <div class="actions">${v.stage < LIVE ? `<button class="big-btn soft" onclick="setFocus('${v.id}')">${S.settings.focusId === v.id ? '📌 Vidéo en focus' : '📌 Mettre en focus sur l\'accueil'}</button>` : ''}<button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button></div>`
+}
+/* Actions communes */
 let editT = null
-function edit(field, val) { const v = vid(openId); if (!v) return; v[field] = val; touchV(v); clearTimeout(editT); editT = setTimeout(() => { persist(); render() }, 400) }
-function setFormat(x) { const v = vid(openId); v.format = x; touchV(v); persist(); renderSheet(); render() }
-function setPlatform(x) { const v = vid(openId); v.platform = x; touchV(v); persist(); renderSheet(); render() }
-function toggleStep(sid) {
-  const v = vid(openId); const s = stepsOf(v).find(x => x.id === sid); if (!s) return
-  s.done = !s.done; touchV(v); if (s.done) { logAct('step', v); buzz(); toast(cheer()) }
-  persist(); renderSheet(); render()
-}
-function addStep(e) { e.preventDefault(); const v = vid(openId), t = $('f-step').value.trim(); if (!t) return; stepsOf(v).push({ id: uid(), t, done: false }); touchV(v); persist(); renderSheet(); setTimeout(() => $('f-step')?.focus(), 30) }
-function delStep(sid) { const v = vid(openId); v.steps[v.stage] = stepsOf(v).filter(x => x.id !== sid); touchV(v); persist(); renderSheet(); render() }
-function setVStage(i) { const v = vid(openId); if (i === LIVE) return publish(v.id); if (v.stage === LIVE) v.publishedAt = null; v.stage = i; touchV(v); logAct('stage', v); persist(); renderSheet(); render() }
-function advance(id) { const v = vid(id); if (!v || v.stage >= 4) return; v.stage++; touchV(v); logAct('stage', v); persist(); if (openId) renderSheet(); render(); buzz(); toast(`Étape « ${STAGES[v.stage].name} » 👉`) }
+function editV(id, f, val) { const v = vid(id); if (!v) return; v[f] = val; touch(v); clearTimeout(editT); editT = setTimeout(() => { persist(); renderBehind() }, 500) }
+function renderBehind() { if (view === 'home') renderHome(); else if (view === 'videos') renderVideos() }
+function setField(id, f, x) { const v = vid(id); if (!v) return; v[f] = x; touch(v); persist(); refreshOpen(); renderBehind() }
+function toggleStep(id, sid) { const v = vid(id); const s = stepsOf(v).find(x => x.id === sid); if (!s) return; s.done = !s.done; touch(v); if (s.done) { logAct('step', v); buzz(); toast(cheer()) } persist(); refreshOpen(); renderBehind() }
+function addStep(e, id) { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; const v = vid(id); stepsOf(v).push({ id: uid(), t, done: false }); touch(v); persist(); inp.blur(); refreshOpen(); setTimeout(() => { const n = document.querySelector(`form.add-step[data-vid="${id}"] input`); n && n.focus() }, 30) }
+function delStep(id, sid) { const v = vid(id); v.steps[v.stage] = stepsOf(v).filter(x => x.id !== sid); touch(v); persist(); refreshOpen() }
+function setVStage(id, i) { const v = vid(id); if (i === LIVE) return publish(id); if (v.stage === LIVE) v.publishedAt = null; v.stage = i; touch(v); logAct('stage', v); persist(); if (view === 'studio') renderStudio(true); refreshOpen(); renderBehind() }
+function advance(id) { const v = vid(id); if (!v || v.stage >= 4) return; v.stage++; touch(v); logAct('stage', v); persist(); if (view === 'studio') renderStudio(true); refreshOpen(); render(); buzz(); toast(`Étape « ${STAGES[v.stage].name} » 👉`) }
 function publish(id) {
   const v = vid(id); if (!v) return
-  v.stage = LIVE; v.publishedAt = now(); touchV(v); logAct('publish', v)
+  v.stage = LIVE; v.publishedAt = now(); touch(v); logAct('publish', v)
   if (S.settings.focusId === v.id) { S.settings.focusId = null; touchSettings() }
-  persist(); if (openId) renderSheet(); render(); confetti(); buzz([20, 40, 20])
+  persist(); if (view === 'studio') renderStudio(true); refreshOpen(); render(); confetti(); buzz([20, 40, 20])
   const pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1
   toast(pw >= g ? `Objectif de la semaine atteint 🏆 (${pw}/${g})` : `Vidéo en ligne 🎉 ${pw}/${g} cette semaine`)
 }
-function setFocus(id) { S.settings.focusId = S.settings.focusId === id ? null : id; touchSettings(); persist(); renderSheet(); render(); if (S.settings.focusId) toast('Elle s\'affiche sur l\'accueil 📌') }
-function delVideo(id) { if (!confirm('Supprimer cette vidéo ?')) return; const v = vid(id); v.deleted = true; touchV(v); persist(); openId = null; closeSheet(); toast('Vidéo supprimée') }
+function setFocus(id) { S.settings.focusId = S.settings.focusId === id ? null : id; touchSettings(); persist(); refreshOpen(); if (S.settings.focusId) toast('Elle s\'affiche sur l\'accueil 📌') }
+function delVideo(id) { if (!confirm('Supprimer cette vidéo ?')) return; const v = vid(id); v.deleted = true; touch(v); persist(); if (sheetKind) closeSheet(true); if (view === 'studio') go('videos'); else render(); document.body.classList.remove('locked'); toast('Vidéo supprimée') }
 
-/* Glisser la feuille vers le bas pour la fermer */
+/* ═════════ Feuilles (mobile) / fenêtres (ordinateur) ═════════ */
+let addKind = 'idee', addVideo = null
+function openAdd(kind, videoId) { addKind = kind || (view === 'carnet' ? 'inspi' : 'idee'); addVideo = videoId || null; openSheet('add') }
+function openSheet(kind, id) {
+  sheetKind = kind; openId = kind === 'video' || kind === 'ref' ? id : null
+  renderSheet()
+  const sh = $('sheet'); sh.classList.add('show'); $('sheet-bg').classList.add('show'); sh.scrollTop = 0
+  if (!document.body.classList.contains('locked')) { document.body.dataset.scroll = window.scrollY; document.body.style.top = -window.scrollY + 'px'; document.body.classList.add('locked') }
+  if (kind === 'add') setTimeout(() => $('a-main')?.focus(), 260)
+}
+function closeSheet(keepLock) {
+  if (sheetKind === 'video') dropEmptyVideo(openId)
+  sheetKind = null; openId = null
+  $('sheet').classList.remove('show'); $('sheet-bg').classList.remove('show')
+  if (!keepLock) { const y = +(document.body.dataset.scroll || 0); document.body.classList.remove('locked'); document.body.style.top = ''; window.scrollTo(0, y) }
+  document.activeElement && document.activeElement.blur && document.activeElement.blur(); render()
+}
+function renderSheet() {
+  const body = $('sheet-body')
+  if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v) }
+  else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
+  else if (sheetKind === 'add') {
+    const v = addVideo && vid(addVideo)
+    const kinds = [['idee', '💡', 'Idée'], ['inspi', '🖼️', 'Inspiration'], ['note', '📝', 'Note']]
+    const vOpt = `<div class="field"><label for="a-video">Liée à la vidéo</label><select id="a-video"><option value="">Aucune</option>${videos().filter(x => x.stage < LIVE).map(x => `<option value="${x.id}">${esc(x.title || 'Sans titre')}</option>`).join('')}</select></div>`
+    body.innerHTML = `<h2 style="margin-bottom:12px">Ajouter${v ? ` à « ${esc(v.title || 'la vidéo')} »` : ''}</h2>
+      ${v ? '' : `<div class="add-kind">${kinds.map(([k, e, l]) => `<button class="${addKind === k ? 'on' : ''}" onclick="setAddKind('${k}')"><span>${e}</span>${l}</button>`).join('')}</div>`}
+      ${addKind === 'idee' ? `<div class="field"><label for="a-main">Ton idée en une phrase</label><input id="a-main" placeholder="Ex. 3 erreurs que je faisais au début" autocapitalize="sentences" onkeydown="if(event.key==='Enter')saveAdd()"></div>
+          <div class="field"><label for="a-hook">Accroche (facultatif)</label><input id="a-hook" placeholder="« Personne ne parle de ça, mais… »" onkeydown="if(event.key==='Enter')saveAdd()"></div>
+          <div class="actions"><button class="big-btn" onclick="saveAdd()">Enregistrer l'idée</button></div>`
+      : addKind === 'inspi' ? `<div class="field"><label for="a-main">Lien (vidéo, post, article, Pinterest…)</label><input id="a-main" type="url" inputmode="url" placeholder="Colle un lien" autocapitalize="none" onkeydown="if(event.key==='Enter')saveAdd()"></div>
+          <div style="margin:-4px 0 16px"><button class="btn" onclick="pickImages({ videoId: addVideo || $('a-video')?.value || null })">📷 Photo ou capture d'écran</button></div>
+          <div class="field"><label for="a-note">Pourquoi elle t'inspire (facultatif)</label><input id="a-note" placeholder="Le cadrage, l'accroche, la lumière…"></div>
+          ${v ? '' : vOpt}<div class="actions"><button class="big-btn" onclick="saveAdd()">Ajouter le lien</button></div>`
+      : `<div class="field"><label for="a-main">Ta note</label><textarea id="a-main" placeholder="Une phrase entendue, une scène vue, une idée de plan…" style="min-height:160px;font-family:var(--serif);font-size:18px"></textarea></div>
+          ${v ? '' : vOpt}<div class="actions"><button class="big-btn" onclick="saveAdd()">Enregistrer la note</button></div>`}`
+  }
+}
+function setAddKind(k) { addKind = k; renderSheet(); setTimeout(() => $('a-main')?.focus(), 30) }
+function saveAdd() {
+  const main = ($('a-main')?.value || '').trim(), vId = addVideo || $('a-video')?.value || null
+  if (addKind === 'idee') { if (!main) return $('a-main').focus(); const v = newV(main); v.hook = ($('a-hook').value || '').trim(); stepsOf(v)[0].done = true; logAct('idea', v); persist(); closeSheet(); toast('Idée notée 💡'); return }
+  if (addKind === 'inspi') { if (!main) { $('a-main').focus(); return toast('Colle un lien, ou choisis une photo') } closeSheet(); addLinkRef(main, { note: ($('a-note')?.value || '').trim(), videoId: vId }); toast('Inspiration ajoutée 🔗'); return }
+  if (!main) return $('a-main').focus(); closeSheet(); addNoteRef(main, { videoId: vId }); toast('Note enregistrée 📝')
+}
+// Glisser la feuille vers le bas pour la fermer (mobile)
 ;(() => {
   const sh = $('sheet'); let y0 = null, dy = 0, pull = false
-  sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; pull = sh.scrollTop <= 0 && !e.target.closest('textarea') }, { passive: true })
+  sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; pull = sh.scrollTop <= 0 && !e.target.closest('textarea, select') }, { passive: true })
   sh.addEventListener('touchmove', e => { if (y0 === null || !pull) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { sh.classList.remove('dragging'); sh.style.transform = ''; return } e.preventDefault(); sh.classList.add('dragging'); sh.style.transform = `translateY(${dy}px)` }, { passive: false })
   const end = () => { if (y0 === null) return; sh.classList.remove('dragging'); sh.style.transform = ''; if (pull && dy > 90) closeSheet(); y0 = null; dy = 0 }
   sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end)
 })()
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('rec').hidden) closeRec(); else if (openId) closeSheet() } })
+
+/* ═════════ Recherche ⌘K ═════════ */
+let palItems = [], palI = 0
+function openPalette() { $('pal-bg').hidden = false; $('pal-in').value = ''; palQuery(); setTimeout(() => $('pal-in').focus(), 20) }
+function closePalette() { $('pal-bg').hidden = true }
+function palQuery() {
+  const q = norm($('pal-in').value.trim()), hit = (...xs) => !q || xs.some(x => norm(x).includes(q))
+  const actions = [
+    ['＋', 'Nouvelle idée', 'N', () => newVideo()], ['🖼️', 'Ajouter une inspiration', 'I', () => openAdd('inspi')], ['📝', 'Nouvelle note', 'M', () => openAdd('note')],
+    ['◉', 'Tableau de bord', '1', () => go('home')], ['🎬', 'Vidéos', '2', () => go('videos')], ['▦', 'Carnet', '3', () => go('carnet')], ['📈', 'Progrès', '4', () => go('progress')],
+  ].filter(a => hit(a[1])).map(a => ({ sec: 'Actions', ic: a[0], t: a[1], s: isDesk() ? 'Raccourci ' + a[2] : '', run: a[3] }))
+  const vs = videos().filter(v => hit(v.title, v.hook, v.notes)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, q ? 8 : 5).map(v => ({ sec: 'Vidéos', ic: `<i style="width:10px;height:10px;border-radius:50%;background:${STAGES[v.stage].color}"></i>`, t: v.title || 'Sans titre', s: STAGES[v.stage].name + (v.hook ? ' · « ' + v.hook + ' »' : ''), run: () => openVideo(v.id) }))
+  const rs = refs().filter(r => hit(r.title, r.note, r.url)).sort((a, b) => b.createdAt - a.createdAt).slice(0, q ? 8 : 4).map(r => ({ sec: 'Carnet', ic: r.img ? `<img src="${esc(r.img)}" alt="">` : r.kind === 'note' ? '📝' : '🔗', t: r.title || (r.note || '').slice(0, 70) || domain(r.url) || 'Sans titre', s: r.kind === 'note' ? 'Note' : domain(r.url) || 'Image', run: () => { if (view !== 'carnet' && isDesk()) go('carnet'); openRef(r.id) } }))
+  palItems = q ? [...vs, ...rs, ...actions] : [...actions.slice(0, 3), ...vs, ...rs, ...actions.slice(3)]; palI = 0; palDraw()
+}
+function palDraw() {
+  let last = ''
+  $('pal-list').innerHTML = palItems.length ? palItems.map((it, i) => { const head = it.sec !== last ? `<div class="sec">${it.sec}</div>` : ''; last = it.sec; return `${head}<li class="${i === palI ? 'on' : ''}" onmouseenter="palHover(${i})" onclick="palRun(${i})"><span class="ic">${it.ic}</span><span class="tx"><b>${esc(it.t)}</b>${it.s ? `<span>${esc(it.s)}</span>` : ''}</span></li>` }).join('') : `<div class="empty" style="padding:24px">Rien trouvé.</div>`
+  $('pal-list').querySelector('li.on')?.scrollIntoView?.({ block: 'nearest' })
+}
+function palHover(i) { if (palI === i) return; palI = i; $('pal-list').querySelectorAll('li').forEach((li, j) => li.classList.toggle('on', j === i)) }
+function palRun(i) { const it = palItems[i]; if (!it) return; closePalette(); it.run() }
+$('pal-in').addEventListener('input', palQuery)
+$('pal-in').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); palI = Math.min(palItems.length - 1, palI + 1); palDraw() }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); palI = Math.max(0, palI - 1); palDraw() }
+  else if (e.key === 'Enter') { e.preventDefault(); palRun(palI) }
+})
+function openHelp() {
+  const rows = [['⌘ · K', 'Recherche rapide'], ['N', 'Nouvelle idée'], ['I', 'Ajouter une inspiration'], ['M', 'Nouvelle note'], ['1 · 2 · 3 · 4', 'Tableau de bord, Vidéos, Carnet, Progrès'], ['V', 'Basculer grille / liste'], ['⌘ · \\', 'Replier la barre latérale'], ['⌘ · ⇧ · P', 'Prompteur (dans le studio)'], ['⌘ · ↵', 'Session « Je m\'y mets » (dans le studio)'], ['Échap', 'Fermer, revenir'], ['?', 'Cette aide']]
+  openSheet('help')
+  $('sheet-body').innerHTML = `<h2 style="margin-bottom:16px">Raccourcis clavier</h2><div class="help-list">${rows.map(([k, l]) => `<span>${k.split(' · ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span><span>${l}</span>`).join('')}</div>`
+}
+
+/* ═════════ Raccourcis clavier ═════════ */
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase()
+  if (mod && k === 'k') { e.preventDefault(); $('pal-bg').hidden ? openPalette() : closePalette(); return }
+  if (e.key === 'Escape') {
+    if (!$('pal-bg').hidden) return closePalette()
+    if (!$('prompter').hidden) return closePrompter()
+    if (!$('rec').hidden) return closeRec()
+    if (sheetKind) return closeSheet()
+    if (panelRefId) return closePanel()
+    if (view === 'studio') { document.activeElement?.blur(); return go('videos') }
+    return
+  }
+  if (!$('pal-bg').hidden || !$('rec').hidden) return
+  if (!$('prompter').hidden) { if (e.key === ' ') { e.preventDefault(); pToggle() } else if (e.key === 'ArrowUp') pSpeed(1); else if (e.key === 'ArrowDown') pSpeed(-1); return }
+  if (mod && k === '\\') { e.preventDefault(); return toggleSide() }
+  if (mod && k === 's') { e.preventDefault(); persist(); return toast('Tout est enregistré automatiquement ✔︎') }
+  if (view === 'studio' && studioId) {
+    if (mod && e.shiftKey && k === 'p') { e.preventDefault(); return openPrompter(studioId) }
+    if (mod && e.key === 'Enter') { e.preventDefault(); return openRec(studioId) }
+  }
+  if (mod || e.altKey || typing(document.activeElement) || sheetKind) return
+  if (k === 'n') { e.preventDefault(); newVideo() }
+  else if (k === 'i') { e.preventDefault(); openAdd('inspi') }
+  else if (k === 'm') { e.preventDefault(); openAdd('note') }
+  else if (k === '/') { e.preventDefault(); openPalette() }
+  else if (e.key === '?') { e.preventDefault(); openHelp() }
+  else if (['1', '2', '3', '4'].includes(k)) go(['home', 'videos', 'carnet', 'progress'][+k - 1])
+  else if (k === 'v') { if (view === 'videos') setVidMode(vidMode === 'board' ? 'list' : 'board'); else if (view === 'carnet') setCarMode(carMode === 'grid' ? 'list' : 'grid') }
+})
 
 /* ═════════ SESSION « JE M'Y METS » ═════════ */
 const T = { vid: null, total: 15 * 60e3, start: 0, acc: 0, running: false, int: null, finished: false, lock: null }
 function openRec(id) {
   const v = vid(id); if (!v) return
-  if (openId) closeSheet()
+  if (sheetKind) closeSheet(true)
   Object.assign(T, { vid: id, acc: 0, running: false, finished: false, total: (prefs.dur || 15) * 60e3 })
   $('rec').hidden = false; $('rec').classList.remove('running'); document.body.classList.add('locked'); renderRec()
 }
@@ -641,88 +1194,112 @@ function finishRec(auto) {
   if (T.finished) return
   T.finished = true
   const v = vid(T.vid), min = Math.max(1, Math.round(T.acc / 60e3))
-  if (v) { touchV(v); logAct('session', v, { min }) }
+  if (v) { touch(v); logAct('session', v, { min }) }
   persist(); renderRec(); render(); if (auto) buzz([30, 60, 30])
 }
-function recToggle(sid) { const v = vid(T.vid); const s = stepsOf(v).find(x => x.id === sid); s.done = !s.done; touchV(v); if (s.done) { logAct('step', v); buzz() } persist(); renderRec(); render() }
+function recToggle(sid) { const v = vid(T.vid); const s = stepsOf(v).find(x => x.id === sid); s.done = !s.done; touch(v); if (s.done) { logAct('step', v); buzz() } persist(); renderRec(); render() }
 function closeRec() {
   if (!T.finished && (T.running || T.acc > 30e3)) { if (!confirm('Arrêter la session ? Le temps passé sera compté.')) return; finishRec(); return }
   clearInterval(T.int); try { T.lock?.release() } catch {}
-  $('rec').hidden = true; document.body.classList.remove('locked'); render()
+  $('rec').hidden = true; document.body.classList.remove('locked'); render(); if (view === 'studio') renderStudio(true)
 }
+
+/* ═════════ PROMPTEUR ═════════ */
+const P = { speed: 3, playing: false, raf: 0, last: 0, lock: null }
+function openPrompter(id) {
+  const v = vid(id); if (!v || !v.notes.trim()) return toast('Écris d\'abord ton script')
+  if (sheetKind) closeSheet(true)
+  $('p-txt').textContent = (v.hook ? v.hook + '\n\n' : '') + v.notes
+  $('prompter').hidden = false; document.body.classList.add('locked'); $('p-scroll').scrollTop = 0; P.playing = false; pDraw()
+}
+function pDraw() { $('p-speed').textContent = '×' + P.speed; $('p-play').textContent = P.playing ? 'Pause' : 'Lecture' }
+function pSpeed(d) { P.speed = Math.max(1, Math.min(10, P.speed + d)); pDraw() }
+async function pToggle() {
+  P.playing = !P.playing; pDraw()
+  if (P.playing) { try { P.lock = await navigator.wakeLock?.request('screen') } catch {} P.last = performance.now(); const step = t => { if (!P.playing) return; $('p-scroll').scrollTop += (t - P.last) * P.speed * .012; P.last = t; P.raf = requestAnimationFrame(step) }; P.raf = requestAnimationFrame(step) }
+  else { cancelAnimationFrame(P.raf); try { P.lock?.release() } catch {} }
+}
+function closePrompter() { P.playing = false; cancelAnimationFrame(P.raf); try { P.lock?.release() } catch {} $('prompter').hidden = true; if ($('rec').hidden && !sheetKind) document.body.classList.remove('locked') }
+$('p-scroll').addEventListener('click', () => pToggle())
 
 /* ═════════ CONFETTIS ═════════ */
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const c = $('confetti'), x = c.getContext('2d'); c.hidden = false; c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; x.scale(devicePixelRatio, devicePixelRatio)
-  const cols = ['#ff3b30', '#ffc21a', '#8b6cff', '#2f86ff', '#16b876', '#ff8a1f']
-  const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 14, vy: -Math.random() * 16 - 6, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, va: (Math.random() - .5) * .4 }))
+  const cols = STAGES.map(s => s.hex).concat('#ff3b30')
+  const Pt = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 14, vy: -Math.random() * 16 - 6, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, va: (Math.random() - .5) * .4 }))
   const t0 = now()
   ;(function frame() {
     x.clearRect(0, 0, innerWidth, innerHeight)
-    P.forEach(p => { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore() })
+    Pt.forEach(p => { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore() })
     if (now() - t0 < 2600) requestAnimationFrame(frame); else { x.clearRect(0, 0, innerWidth, innerHeight); c.hidden = true }
   })()
 }
 
-/* ═════════ SYNCHRO ═════════
-   Fusion par vidéo (la plus récente gagne), journal d'activité additionné, réglages les plus récents.  */
+/* ═════════ SYNCHRO ═════════ */
 function merge(remote) {
   if (!remote || !Array.isArray(remote.videos)) return
-  const byId = new Map(S.videos.map(v => [v.id, v]))
-  remote.videos.forEach(r => { const m = byId.get(r.id); if (!m || (r.updatedAt || 0) > (m.updatedAt || 0)) byId.set(r.id, r) })
-  S.videos = [...byId.values()]
+  const mergeList = (mine, theirs) => { const m = new Map(mine.map(x => [x.id, x])); (theirs || []).forEach(r => { const l = m.get(r.id); if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) m.set(r.id, r) }); return [...m.values()] }
+  S.videos = mergeList(S.videos, remote.videos)
+  S.refs = mergeList(S.refs, remote.refs)
   const logs = new Map(S.log.map(l => [l.id, l])); (remote.log || []).forEach(l => logs.has(l.id) || logs.set(l.id, l))
   S.log = [...logs.values()].sort((a, b) => a.at - b.at).slice(-3000)
   if (remote.settings && (remote.settings.updatedAt || 0) > (S.settings.updatedAt || 0)) S.settings = remote.settings
   try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {}
 }
+// Les images encore en cours d'envoi restent sur l'appareil jusqu'à ce qu'elles aient une adresse en ligne
+const pushable = () => ({ ...S, refs: S.refs.filter(r => !r.uploading) })
 const SB_URL = 'https://vxzjfwjxgewdqvfdsxjm.supabase.co'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4empmd2p4Z2V3ZHF2ZmRzeGptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MTM1MDcsImV4cCI6MjEwNDM4OTUwN30.IuIcPXXrVozPDDreB-hkY1didQoboV0pEuH8-8GaWLo'
+const ROW = 'content-simon'
 const sync = {
-  db: null, channel: null, online: false, lastError: null, busy: false,
-  rowId() { return 'content-' + CODE },
-  status() { return this.online ? 'Tout est enregistré en ligne. Tu retrouves tes vidéos sur ton téléphone comme sur ton ordinateur.' : this.lastError ? 'Pas de réseau : tout est gardé sur cet appareil et sera enregistré en ligne dès le retour de la connexion.' : 'Connexion…' },
-  ui() { const el = $('sync-state'); if (el) el.textContent = this.online ? '● enregistré' : '○ hors ligne'; const i = $('sync-info'); if (i) i.textContent = this.status() },
+  db: null, channel: null, online: false, lastError: null, busy: false, again: false,
+  status() { return this.online ? 'Tout est enregistré en ligne. Tu retrouves tout sur ton iPhone comme sur ton Mac, en temps réel.' : this.lastError ? 'Pas de réseau : tout est gardé sur cet appareil et sera enregistré en ligne dès le retour de la connexion.' : 'Connexion…' },
+  ui() { const t = this.online ? '● enregistré' : this.lastError ? '○ hors ligne' : '○ connexion…'; ['sync-state', 'sync-side', 's-saved'].forEach(id => { const el = $(id); if (el) el.textContent = t }) },
   async connect() {
     try {
       if (!window.supabase) throw new Error('bibliothèque absente')
       if (!this.db) this.db = window.supabase.createClient(SB_URL, SB_KEY)
-      if (this.channel) { this.db.removeChannel(this.channel); this.channel = null }
-      const { data, error } = await this.db.from('courses_state').select('state').eq('id', this.rowId()).maybeSingle()
+      const { data, error } = await this.db.from('courses_state').select('state').eq('id', ROW).maybeSingle()
       if (error) throw error
       if (data && data.state) merge(data.state)
-      this.online = true; this.lastError = null; render()
-      this.channel = this.db.channel('content-' + CODE)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'courses_state', filter: 'id=eq.' + this.rowId() }, p => { if (p.new && p.new.state) { merge(p.new.state); render(); if (openId && !document.activeElement?.matches('input, textarea')) renderSheet() } })
+      this.online = true; this.lastError = null; render(); refreshOpen()
+      if (!this.channel) this.channel = this.db.channel('content-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'courses_state', filter: 'id=eq.' + ROW }, p => { if (p.new && p.new.state) { merge(p.new.state); render(); refreshOpen(); if (view === 'studio') renderStudio(false) } })
         .subscribe()
       await this.push()
     } catch (e) { this.online = false; this.lastError = e.message || String(e) }
     this.ui()
   },
   async push() {
-    if (!this.db || this.busy) { if (!this.db) return; clearTimeout(saveT); saveT = setTimeout(() => this.push(), 800); return }
+    if (!this.db) return
+    if (this.busy) { this.again = true; return }
     this.busy = true
     try {
-      const { data, error } = await this.db.from('courses_state').select('state').eq('id', this.rowId()).maybeSingle()
+      const { data, error } = await this.db.from('courses_state').select('state').eq('id', ROW).maybeSingle()
       if (error) throw error
       if (data && data.state) merge(data.state)
-      const { error: e2 } = await this.db.from('courses_state').upsert({ id: this.rowId(), state: S, updated_at: new Date().toISOString() })
+      const { error: e2 } = await this.db.from('courses_state').upsert({ id: ROW, state: pushable(), updated_at: new Date().toISOString() })
       if (e2) throw e2
       this.online = true; this.lastError = null
-    } catch (e) { this.online = false; this.lastError = e.message || String(e); clearTimeout(this.retry); this.retry = setTimeout(() => this.push(), 30000) }
-    finally { this.busy = false; this.ui() }
+    } catch (e) { this.online = false; this.lastError = e.message || String(e); clearTimeout(this.retry); this.retry = setTimeout(() => this.push(), 20000) }
+    finally { this.busy = false; this.ui(); if (this.again) { this.again = false; this.push() } }
   },
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.connect() })
+window.addEventListener('online', () => sync.connect())
 
 /* ═════════ Rendu ═════════ */
 function render() {
-  $('tc').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  if (tab === 'today') renderToday(); else if (tab === 'videos') renderVideos(); else renderProgress()
+  if (view === 'home') renderHome(); else if (view === 'videos') renderVideos(); else if (view === 'carnet') renderCarnet(); else if (view === 'progress') renderProgress(); else if (view === 'studio') renderStudioSide()
   sync.ui()
 }
-render()
+matchMedia('(min-width: 900px)').addEventListener('change', e => {
+  if (!e.matches && view === 'studio' && studioId) { const id = studioId; go('videos'); openVideo(id) }
+  else if (e.matches && sheetKind === 'video' && openId) { const id = openId; closeSheet(); openVideo(id) }
+  else { closePanel(true); render() }
+})
+go('home')
 sync.connect()
 </script>
 </body>
