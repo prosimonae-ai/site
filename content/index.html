@@ -1492,32 +1492,36 @@ const Sky = {
     for (const [k, w] of pool) { if ((r -= w) < 0) { type = k; break } }
     const lw = this.lw, lh = this.lh, dir = Math.random() < .5 ? 1 : -1, x0 = dir > 0 ? -12 : lw + 12
     const E = { type, dir, t: 0 }
-    if (type === 'birds') E.list = Array.from({ length: 1 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: x0 - dir * i * rr(6, 14), y: rr(lh * .12, lh * .42) + rr(-3, 3), ph: rr(0, 6) })), E.v = rr(.18, .28)
-    if (type === 'flock') { const y = rr(lh * .1, lh * .35), n = 5 + Math.floor(Math.random() * 3); E.list = Array.from({ length: n }, (_, i) => { const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1; return { x: x0 - dir * k * 4, y: y + side * k * 2.5, ph: rr(0, 6) } }); E.v = .22 }
-    if (type === 'plane') Object.assign(E, { x: x0, y: rr(lh * .05, lh * .22), v: .4 })
-    if (type === 'hot') Object.assign(E, { x: x0, y: rr(lh * .18, lh * .4), v: .05 })
+    // Hauteur au hasard, mais jamais derrière le gros bouton de l'accueil (ni la date, ni « Reprendre ») : on voit l'événement en entier
+    let band = null
+    if (view === 'home') { const els = ['#ctx', '.big-idea', '#resume'].map(q => document.querySelector(q)).filter(Boolean), sk = $('sky').getBoundingClientRect(), rs = els.map(e => e.getBoundingClientRect()).filter(r => r.height); if (rs.length) band = [(Math.min(...rs.map(r => r.top)) - sk.top) / 3 - 6, (Math.max(...rs.map(r => r.bottom)) - sk.top) / 3 + 6] }
+    const fy = (a, b) => { const lo = lh * a, hi = lh * b; if (!band || band[1] < lo || band[0] > hi) return rr(lo, hi); const up = [lo, Math.min(hi, band[0])], dn = [Math.max(lo, band[1]), hi], ok = [up, dn].filter(([x, y]) => y - x > 2); if (!ok.length) return rr(Math.max(2, band[0] - 14), Math.max(4, band[0] - 4)); const [x, y] = ok[Math.floor(Math.random() * ok.length)]; return rr(x, y) }
+    if (type === 'birds') E.list = Array.from({ length: 1 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: x0 - dir * i * rr(6, 14), y: fy(.12, .42) + rr(-3, 3), ph: rr(0, 6) })), E.v = rr(.18, .28)
+    if (type === 'flock') { const y = fy(.1, .35), n = 5 + Math.floor(Math.random() * 3); E.list = Array.from({ length: n }, (_, i) => { const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1; return { x: x0 - dir * k * 4, y: y + side * k * 2.5, ph: rr(0, 6) } }); E.v = .22 }
+    if (type === 'plane') Object.assign(E, { x: x0, y: fy(.05, .22), v: .4 })
+    if (type === 'hot') Object.assign(E, { x: x0, y: fy(.18, .4), v: .05 })
     if (type === 'balloon') Object.assign(E, { x: rr(lw * .1, lw * .9), y: lh * .78, v: .12 })
-    if (type === 'kite') Object.assign(E, { x: x0, y: rr(lh * .15, lh * .35), v: .1 })
-    if (type === 'umbrella') Object.assign(E, { x: x0, y: rr(lh * .2, lh * .45), v: .32 })
+    if (type === 'kite') Object.assign(E, { x: x0, y: fy(.15, .35), v: .1 })
+    if (type === 'umbrella') Object.assign(E, { x: x0, y: fy(.2, .45), v: .32 })
     if (type === 'flake') Object.assign(E, { x: rr(lw * .15, lw * .85), y: -6, v: .14 })
     if (type === 'shoot') Object.assign(E, { x: rr(lw * .05, lw * .6), y: rr(2, lh * .25), v: 1.6 })
-    if (type === 'satellite') Object.assign(E, { x: x0, y: rr(lh * .05, lh * .3), v: .1 })
-    if (type === 'nightPlane') Object.assign(E, { x: x0, y: rr(lh * .08, lh * .3), v: .28 })
-    if (type === 'bats') E.list = Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => ({ x: x0 - dir * rr(0, 20), y: rr(lh * .15, lh * .45), ph: rr(0, 6) })), E.v = .35
-    if (type === 'butterfly') Object.assign(E, { x: x0, y: rr(lh * .3, lh * .6), v: .12, c: [[255, 140, 190], [255, 214, 90], [140, 200, 255]][Math.floor(Math.random() * 3)] })
-    if (type === 'paper') Object.assign(E, { x: x0, y: rr(lh * .15, lh * .35), v: .32 })
-    if (type === 'blimp') Object.assign(E, { x: dir > 0 ? -22 : lw + 22, y: rr(lh * .08, lh * .25), v: .05 })
-    if (type === 'heli') Object.assign(E, { x: x0, y: rr(lh * .1, lh * .3), v: .3 })
-    if (type === 'banner') Object.assign(E, { x: dir > 0 ? -40 : lw + 40, y: rr(lh * .08, lh * .22), v: .25, word: ['GO', 'GO GO', 'CREE', 'FILME'][Math.floor(Math.random() * 4)] })
+    if (type === 'satellite') Object.assign(E, { x: x0, y: fy(.05, .3), v: .1 })
+    if (type === 'nightPlane') Object.assign(E, { x: x0, y: fy(.08, .3), v: .28 })
+    if (type === 'bats') E.list = Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => ({ x: x0 - dir * rr(0, 20), y: fy(.15, .45), ph: rr(0, 6) })), E.v = .35
+    if (type === 'butterfly') Object.assign(E, { x: x0, y: fy(.3, .6), v: .12, c: [[255, 140, 190], [255, 214, 90], [140, 200, 255]][Math.floor(Math.random() * 3)] })
+    if (type === 'paper') Object.assign(E, { x: x0, y: fy(.15, .35), v: .32 })
+    if (type === 'blimp') Object.assign(E, { x: dir > 0 ? -22 : lw + 22, y: fy(.08, .25), v: .05 })
+    if (type === 'heli') Object.assign(E, { x: x0, y: fy(.1, .3), v: .3 })
+    if (type === 'banner') Object.assign(E, { x: dir > 0 ? -40 : lw + 40, y: fy(.08, .22), v: .25, word: ['GO', 'GO GO', 'CREE', 'FILME'][Math.floor(Math.random() * 4)] })
     if (type === 'rainbow') Object.assign(E, { x: rr(lw * .3, lw * .7), y: lh * .7, r: lw * .55 })
-    if (type === 'ufo') Object.assign(E, { x: x0, y: rr(lh * .12, lh * .3), v: .28, stop: rr(lw * .3, lw * .7) })
-    if (type === 'comet') Object.assign(E, { x: dir > 0 ? -10 : lw + 10, y: rr(lh * .04, lh * .15), v: .22 })
-    if (type === 'owl') Object.assign(E, { x: x0, y: rr(lh * .2, lh * .45), v: .3 })
-    if (type === 'sleigh') Object.assign(E, { x: dir > 0 ? -24 : lw + 24, y: rr(lh * .1, lh * .25), v: .3 })
+    if (type === 'ufo') Object.assign(E, { x: x0, y: fy(.12, .3), v: .28, stop: rr(lw * .3, lw * .7) })
+    if (type === 'comet') Object.assign(E, { x: dir > 0 ? -10 : lw + 10, y: fy(.04, .15), v: .22 })
+    if (type === 'owl') Object.assign(E, { x: x0, y: fy(.2, .45), v: .3 })
+    if (type === 'sleigh') Object.assign(E, { x: dir > 0 ? -24 : lw + 24, y: fy(.1, .25), v: .3 })
     if (type === 'aurora') Object.assign(E, { life: 720 })
     if (type === 'lanterns') E.list = Array.from({ length: 4 + Math.floor(Math.random() * 4) }, () => ({ x: rr(lw * .1, lw * .9), y: lh * rr(.75, .95), v: rr(.05, .1), ph: rr(0, 6) }))
     if (type === 'petals' || type === 'leaves') E.list = Array.from({ length: 7 + Math.floor(Math.random() * 5) }, () => ({ x: rr(-10, lw), y: rr(-30, -2), v: rr(.08, .16), ph: rr(0, 6), c: type === 'petals' ? [[255, 190, 210], [255, 160, 190], [255, 225, 235]][Math.floor(Math.random() * 3)] : [[230, 120, 50], [200, 70, 40], [240, 180, 60]][Math.floor(Math.random() * 3)] }))
-    if (type === 'fireworks') E.list = Array.from({ length: 3 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: rr(lw * .15, lw * .85), y0: lh * .85, ty: rr(lh * .12, lh * .38), start: i * rr(40, 70), c: [[255, 90, 120], [255, 214, 90], [110, 220, 255], [170, 255, 140], [220, 140, 255]][Math.floor(Math.random() * 5)] }))
+    if (type === 'fireworks') E.list = Array.from({ length: 3 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: rr(lw * .15, lw * .85), y0: lh * .85, ty: fy(.12, .38), start: i * rr(40, 70), c: [[255, 90, 120], [255, 214, 90], [110, 220, 255], [170, 255, 140], [220, 140, 255]][Math.floor(Math.random() * 5)] }))
     if (type === 'bolt') { let x = rr(lw * .15, lw * .85), y = lh * .3; E.pts = []; while (y < lh * .7) { E.pts.push([Math.round(x), Math.round(y)]); y += 1; if (Math.random() < .35) x += Math.random() < .5 ? -1 : 1 } this.flash = 1 }
     this.ev = E
   },
