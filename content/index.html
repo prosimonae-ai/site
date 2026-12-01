@@ -1046,17 +1046,32 @@ const distKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b
 let ctxBusy = false
 async function getJson(url) { const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(url, { signal: c.signal }); return await r.json() } finally { clearTimeout(t) } }
 function locate() { return new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), rej, { maximumAge: 10 * 60e3, timeout: 10000, enableHighAccuracy: false }) : rej(new Error('geo'))) }
+// Type de lieu d'après OpenStreetMap : forêt, parc, plage, salle de sport, ville ou campagne
+function areaOf(os) {
+  if (!os || !os.elements) return null
+  const tg = os.elements.map(e => e.tags || {}), has = (k, vs) => tg.some(x => vs.includes(x[k]))
+  if (has('leisure', ['sports_centre', 'fitness_centre', 'fitness_station', 'stadium'])) return 'sport'
+  if (has('natural', ['beach', 'coastline', 'water', 'bay']) || has('leisure', ['beach_resort'])) return 'plage'
+  if (has('landuse', ['forest']) || has('natural', ['wood'])) return 'foret'
+  if (has('leisure', ['park', 'garden', 'nature_reserve'])) return 'parc'
+  if (has('landuse', ['residential', 'commercial', 'retail', 'industrial'])) return 'ville'
+  if (has('landuse', ['farmland', 'meadow', 'grass', 'orchard', 'vineyard'])) return 'campagne'
+  return null
+}
 async function refreshCtx(force) {
   if (!prefs.geo || ctxBusy) return
   const c = prefs.ctx || {}; if (!force && c.at && now() - c.at < 20 * 60e3) return
   ctxBusy = true
   try {
     const pos = await locate()
-    const [w, g] = await Promise.all([
+    const moved = !(c.lat && distKm(c, pos) < .15 && 'area' in c)
+    const [w, g, os] = await Promise.all([
       getJson(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`).catch(() => null),
       (c.city && c.lat && distKm(c, pos) < 3) ? Promise.resolve({ city: c.city }) : getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lon}&localityLanguage=fr`).catch(() => null),
+      moved ? getJson('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(`[out:json][timeout:8];is_in(${pos.lat},${pos.lon})->.a;area.a[~"^(landuse|leisure|natural)$"~"."];out tags;`)).catch(() => null) : Promise.resolve(null),
     ])
-    prefs.ctx = { ...pos, at: now(), city: (g && (g.city || g.locality)) || c.city || '', temp: w?.current ? Math.round(w.current.temperature_2m) : null, code: w?.current?.weather_code ?? null, isDay: w?.current?.is_day ?? null, sunset: w?.daily?.sunset?.[0] ? new Date(w.daily.sunset[0]).getTime() : null, sunrise: w?.daily?.sunrise?.[0] ? new Date(w.daily.sunrise[0]).getTime() : null }
+    const area = moved ? areaOf(os) : c.area
+    prefs.ctx = { ...pos, at: now(), area, city: (g && (g.city || g.locality)) || c.city || '', temp: w?.current ? Math.round(w.current.temperature_2m) : null, code: w?.current?.weather_code ?? null, isDay: w?.current?.is_day ?? null, sunset: w?.daily?.sunset?.[0] ? new Date(w.daily.sunset[0]).getTime() : null, sunrise: w?.daily?.sunrise?.[0] ? new Date(w.daily.sunrise[0]).getTime() : null }
     savePrefs(); if (view === 'home') renderHome()
   } catch (e) { if (e && e.code === 1) { prefs.geo = false; savePrefs(); toast('Localisation refusée. Tu peux la réactiver dans les réglages du navigateur.'); if (view === 'home') renderHome() } }
   finally { ctxBusy = false }
@@ -1065,6 +1080,8 @@ async function enableGeo() { prefs.geo = true; savePrefs(); toast('Je regarde o�
 function askGeoHome() { prefs.geoAsked = true; savePrefs(); enableGeo() }
 function disableGeo() { prefs.geo = false; delete prefs.ctx; savePrefs(); render() }
 async function setHome() { try { const pos = (prefs.ctx && now() - prefs.ctx.at < 5 * 60e3) ? prefs.ctx : await locate(); prefs.home = { lat: pos.lat, lon: pos.lon }; savePrefs(); toast('C\'est noté, ici c\'est chez toi 🏠'); render() } catch { toast('Impossible de te localiser') } }
+async function setPlace(k) { try { const pos = (prefs.ctx && now() - prefs.ctx.at < 5 * 60e3) ? prefs.ctx : await locate(); prefs[k] = { lat: pos.lat, lon: pos.lon }; savePrefs(); toast('C\'est noté 🏋️'); render() } catch { toast('Position introuvable') } }
+function clearPlace(k) { delete prefs[k]; savePrefs(); render() }
 function clearHome() { delete prefs.home; savePrefs(); render() }
 
 function messages() {
@@ -1155,6 +1172,64 @@ const CLOUD_SHAPE = [[0, 0, 7], [6, -3, 6], [12, 0, 7], [6, 2, 6], [-6, 1, 5]]
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16)
 const rr = (a, b) => a + Math.random() * (b - a)
 
+/* ═════════ Lieux en pixel art en bas du ciel : maison, salle de sport, forêt, parc, plage, ville, campagne ═════════ */
+const SC_COL = {
+  R: [201, 74, 59], c: [122, 90, 74], W: [242, 230, 208], d: [138, 90, 58], v: [47, 125, 88], g: [79, 185, 133], h: [127, 209, 164],
+  t: [122, 84, 58], r: [255, 59, 48], K: [255, 255, 255], U: [176, 184, 204], u: [140, 148, 172], s: [242, 217, 140], f: [200, 170, 120], o: [255, 138, 31], y: [255, 224, 102],
+}
+const SC_SPR = {
+  maison: ['.......RR.......', '......RRRR.cc...', '.....RRRRRRcc...', '....RRRRRRRRc...', '...RRRRRRRRRR...', '..RRRRRRRRRRRR..', '.RRRRRRRRRRRRRR.', '..WWWWWWWWWWWW..', '..WwwWWWWWWwwW..', '..WwwWWWWWWwwW..', '..WWWWWddWWWWW..', '..WWWWWddWWWWW..', '..WWWWWddWWWWW..'],
+  sport: ['...rrrrrrrrrrrrrr...', '...rKKrrrrrrrrKKr...', '...rKKKKKKKKKKKKr...', '...rKKrrrrrrrrKKr...', '...rrrrrrrrrrrrrr...', '..uuuuuuuuuuuuuuuu..', '..UUUUUUUUUUUUUUUU..', '..UwwUUwwUUwwUUwwU..', '..UwwUUwwUUwwUUwwU..', '..UUUUUUUUUUUUUUUU..', '..UwwUUwwddddUUwwU..', '..UwwUUwwddddUUwwU..', '..UUUUUUUddddUUUUU..'],
+  pin: ['...v...', '..vvv..', '.vvgvv.', '..vvv..', '.vvvgv.', 'vvvvvvv', '.vvgvv.', 'vvvvvvv', '...t...', '...t...'],
+  rond: ['..ggg..', '.ghggg.', 'ghhgggg', 'ggggggv', '.gggvv.', '...t...', '...t...'],
+  banc: ['tttttt', 't....t'],
+  parasol: ['..ooooo..', '.ooKooKo.', 'oKooKooKo', '....t....', '....t....', '....t....'],
+  barriere: ['f.f.f.f.f', 'fffffffff', 'f.f.f.f.f'],
+}
+const scHash = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x) }
+function sceneOf() {
+  const q = new URLSearchParams(location.search).get('lieu'); if (q) return q
+  const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null; if (!c) return null
+  if (prefs.home && distKm(prefs.home, c) < .15) return 'maison'
+  if (prefs.gym && distKm(prefs.gym, c) < .15) return 'sport'
+  return c.area || (c.city ? 'ville' : 'campagne')
+}
+function drawScene(place, put, lw, lh, dark, t) {
+  if (!place) return
+  const gy = lh - Math.round((isDesk() ? 26 : 122) / 3)  // ligne du sol, juste au-dessus de la barre du bas
+  const night = c => dark ? [c[0] * .42, c[1] * .48, c[2] * .62] : c
+  const lit = [255, 216, 102], win = dark ? lit : [143, 182, 227]
+  // dessins agrandis ×2 (un pixel du dessin = 2 pixels du ciel) pour qu'ils se lisent bien
+  const spr = (rows, x0, yb, ov = {}) => rows.forEach((row, r) => [...row].forEach((ch, x) => { if (ch === '.') return; const col = ch === 'w' ? win : ov[ch] || night(SC_COL[ch]); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) put(x0 + x * 2 + a, yb - rows.length * 2 + r * 2 + b, col) }))
+  const ground = place === 'ville' || place === 'sport' ? [[150, 155, 172], [124, 130, 150]] : place === 'plage' ? [[242, 217, 140], [226, 196, 120]] : [[111, 190, 120], [88, 165, 100]]
+  for (let y = gy; y < lh; y++) for (let x = 0; x < lw; x++) put(x, y, night(y === gy || (y === gy + 1 && scHash(x, 7) > .7) ? ground[0] : ground[1]))
+  if (place === 'maison') {
+    const hx = Math.round(lw * .1); spr(SC_SPR.maison, hx, gy); spr(SC_SPR.rond, hx + 36, gy); spr(SC_SPR.barriere, hx + 54, gy)
+    for (let i = 0; i < 3; i++) { const k = ((t * .012 + i / 3) % 1), y = Math.round(gy - 28 - k * 20), x = Math.round(hx + 23 + Math.sin((k + i) * 6) * 2); if (k < .9) { const sm = night([225, 228, 236]); put(x, y, sm); put(x + 1, y, sm); put(x, y - 1, sm); put(x + 1, y - 1, sm) } }
+  } else if (place === 'sport') {
+    const sx = Math.round(lw * .08); spr(SC_SPR.sport, sx, gy); spr(SC_SPR.rond, sx + 44, gy)
+  } else if (place === 'foret') {
+    for (let i = 0, x = -6; x < lw; i++, x += 10 + Math.round(scHash(i) * 8)) spr(scHash(i, 2) > .5 ? SC_SPR.pin : SC_SPR.pin.slice(2), x, gy)
+  } else if (place === 'parc') {
+    spr(SC_SPR.rond, Math.round(lw * .06), gy); spr(SC_SPR.rond, Math.round(lw * .28), gy); spr(SC_SPR.banc, Math.round(lw * .5), gy); spr(SC_SPR.rond, Math.round(lw * .76), gy)
+  } else if (place === 'plage') {
+    const sea = gy - 6
+    for (let y = sea; y < gy; y++) for (let x = 0; x < lw; x++) put(x, y, night(y === sea && (x + Math.floor(t * .05)) % 9 < 3 ? [235, 245, 255] : [95, 143, 207]))
+    spr(SC_SPR.parasol, Math.round(lw * .58), gy + 2)
+  } else if (place === 'ville') {
+    for (let i = 0, x = 0; x < lw; i++) {
+      const w = 7 + Math.round(scHash(i) * 7), h = 12 + Math.round(scHash(i, 2) * 22), base = scHash(i, 3) > .5 ? [120, 128, 150] : [98, 106, 132]
+      for (let y = gy - h; y < gy; y++) for (let xx = x; xx < x + w - 1; xx++) {
+        const isWin = (xx - x) % 3 === 1 && (y - (gy - h)) % 3 === 1 && y < gy - 2
+        put(xx, y, isWin ? (dark ? (scHash(xx * 31 + y, 5) > .45 ? lit : [60, 66, 90]) : [170, 190, 220]) : night(base))
+      }
+      x += w
+    }
+  } else {
+    for (let x = 0; x < lw; x++) { const hy = Math.round(gy - 3 - Math.sin(x / lw * Math.PI * 1.3 + .4) * 5); for (let y = hy; y < gy; y++) put(x, y, night([111, 190, 120])) }
+    spr(SC_SPR.rond, Math.round(lw * .16), gy - 5); spr(SC_SPR.barriere, Math.round(lw * .48), gy); spr(SC_SPR.rond, Math.round(lw * .76), gy - 3)
+  }
+}
 const Sky = {
   mode: null, period: 'matin', raf: 0, last: 0, t: 0, flash: 0, ev: null, nextEv: 0,
   // Lever et coucher du soleil : ceux de la météo locale si on les a, sinon une estimation selon la saison (France)
@@ -1170,6 +1245,7 @@ const Sky = {
     return h < up - .5 ? 'nuit' : h < up + 1 ? 'aube' : h < 12 ? 'matin' : h < down - 1 ? 'aprem' : h < down + .5 ? 'soir' : 'nuit'
   },
   pick() {
+    this.place = sceneOf()
     const q = new URLSearchParams(location.search), hq = q.get('heure'), n0 = new Date(), h = hq !== null && hq !== '' ? +hq : n0.getHours() + n0.getMinutes() / 60
     this.period = this.periodOf(h)
     if (q.get('ciel')) return q.get('ciel')
@@ -1329,6 +1405,7 @@ const Sky = {
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) if (M[y * lw + x]) set(x, y, !mk(x, y - 2) ? CL[0] : !mk(x, y + 2) ? CL[2] : CL[1])
     if (fx === 'pluie' || fx === 'orage') { const ground = Math.round(lh * .74); this.drops.forEach(d => { d.y += d.v * dt * (fx === 'orage' ? 1.3 : 1); d.x -= d.v * .3 * dt; if (d.y > ground) { const sc = [200, 214, 232]; front(d.x - 1, ground, sc); front(d.x + 1, ground, sc); front(d.x - 2, ground + 1, sc); front(d.x + 2, ground + 1, sc); d.y = -rr(2, lh * .4); d.x = Math.random() * (lw + 10) } for (let k = 0; k < d.l; k++) front(d.x + k * .3, d.y - k, k === 0 ? [235, 242, 252] : this.dark(m) ? [150, 170, 205] : [120, 142, 175]) }) }
     if (fx === 'neige') this.flakes.forEach(f => { f.y += f.v * dt; f.ph += .02 * dt; if (f.y > lh) { f.y = -3; f.x = Math.random() * lw } const x = f.x + Math.sin(f.ph) * 3; front(x, f.y, [255, 255, 255]); if (f.big) { front(x + 1, f.y, [235, 242, 250]); front(x, f.y + 1, [235, 242, 250]) } })
+    drawScene(this.place, front, lw, lh, this.dark(m), t)
     if (!this.ev && t >= this.nextEv) this.spawn()
     this.stepEvent(dt, front)
     this.LX.putImageData(this.img, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(this.L, 0, 0, W, H)
@@ -1573,7 +1650,7 @@ function renderSettings() {
   $('set-body').innerHTML = `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
       <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
         ? `<p class="hint" style="margin-bottom:10px">Les messages d'accueil tiennent compte de la météo et de l'endroit où tu es${prefs.ctx && prefs.ctx.city ? ` (actuellement ${esc(prefs.ctx.city)})` : ''}. Ta position reste sur cet appareil.</p>
-           <div class="row-btns">${prefs.home ? `<button class="btn" onclick="setHome()">🏠 Mettre à jour « chez moi »</button><button class="btn" onclick="clearHome()">Oublier « chez moi »</button>` : `<button class="btn dark" onclick="setHome()">🏠 Je suis chez moi</button>`}<button class="btn" onclick="disableGeo()">Désactiver</button></div>`
+           <div class="row-btns">${prefs.home ? `<button class="btn" onclick="setHome()">🏠 Mettre à jour « chez moi »</button><button class="btn" onclick="clearHome()">Oublier « chez moi »</button>` : `<button class="btn dark" onclick="setHome()">🏠 Je suis chez moi</button>`}${prefs.gym ? `<button class="btn" onclick="clearPlace('gym')">Oublier la salle de sport</button>` : `<button class="btn" onclick="setPlace('gym')">🏋️ Je suis à la salle de sport</button>`}<button class="btn" onclick="disableGeo()">Désactiver</button></div>`
         : `<p class="hint" style="margin-bottom:10px">Active la localisation pour des messages selon la météo, la lumière du soir et si tu es chez toi ou dehors.</p><button class="btn dark" onclick="enableGeo()">📍 Activer</button>`}</div>
       <div class="label"><span>Sauvegarde</span></div><div class="row-btns"><button class="btn" onclick="exportJson()">Exporter</button><label class="btn" style="cursor:pointer">Importer<input type="file" accept="application/json" onchange="importJson(this)" hidden></label></div>`
     + (isDesk() ? `<div class="label"><span>Clavier</span></div><button class="btn" style="align-self:flex-start" onclick="openHelp()">Voir les raccourcis</button>` : '')
