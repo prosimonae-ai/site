@@ -325,8 +325,11 @@
   @keyframes bulbOn { 0%, 8%, 16% { filter: none; } 4%, 12%, 22%, 78% { filter: brightness(1.25) drop-shadow(0 0 2px #ffe066) drop-shadow(0 0 8px rgba(255,224,102,.8)); } 86%, 100% { filter: none; } }
   .add-kind .k-inspi.on .pix { transform-origin: 50% 90%; animation: snap 1.8s steps(1) infinite; }
   @keyframes snap { 0%, 100% { transform: none; filter: none; } 30% { transform: rotate(-6deg) translateY(-2px); } 45% { transform: rotate(-6deg) translateY(-2px); filter: brightness(1.9); } 50% { transform: rotate(-6deg) translateY(-2px); filter: brightness(1.3); } 60% { transform: rotate(3deg); filter: none; } 70% { transform: none; } }
-  .add-kind .k-note.on .pix { animation: scribble 1.4s steps(1) infinite; }
-  @keyframes scribble { 0%, 60%, 100% { transform: none; } 8% { transform: translate(1px, -1px) rotate(-3deg); } 16% { transform: translate(-1px, 1px) rotate(2deg); } 24% { transform: translate(2px, 0) rotate(-2deg); } 32% { transform: translate(-1px, -1px) rotate(3deg); } 40% { transform: translate(1px, 1px) rotate(-1deg); } 48% { transform: translate(0, -2px); } }
+  /* Note : seul le crayon bouge, il écrit sur la feuille */
+  .note-ic { position: relative; width: 48px; height: 48px; }
+  .note-ic > .pix, .note-ic .pen, .note-ic .pen .pix { position: absolute; inset: 0; width: 48px; height: 48px; }
+  .add-kind .k-note.on .pen { animation: write 1.5s steps(1) infinite; }
+  @keyframes write { 0% { transform: translate(-18px, -20px); } 8% { transform: translate(-15px, -18px); } 16% { transform: translate(-12px, -20px); } 24% { transform: translate(-9px, -18px); } 32% { transform: translate(-6px, -20px); } 40% { transform: translate(-18px, -14px); } 48% { transform: translate(-15px, -12px); } 56% { transform: translate(-12px, -14px); } 64% { transform: translate(-9px, -12px); } 72% { transform: translate(-6px, -14px); } 80%, 100% { transform: none; } }
   @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
   .pix { display: inline-block; image-rendering: pixelated; flex-shrink: 0; }
   .btn .pix { width: 32px; height: 32px; margin: -6px 0; }
@@ -1833,7 +1836,7 @@ function renderSheet() {
     const kinds = [['idee', 'Idée'], ['inspi', 'Inspiration'], ['note', 'Note']]
     const vOpt = `<div class="field"><label for="a-video">Liée à la vidéo</label><select id="a-video"><option value="">Aucune</option>${videos().filter(x => x.stage < LIVE).map(x => `<option value="${x.id}">${esc(x.title || 'Sans titre')}</option>`).join('')}</select></div>`
     body.innerHTML = `<h2 style="margin-bottom:12px">Ajouter${v ? ` à « ${esc(v.title || 'la vidéo')} »` : ''}</h2>
-      ${v ? '' : `<div class="add-kind">${kinds.map(([k, l]) => `<button class="k-${k}${addKind === k ? ' on' : ''}" onclick="setAddKind('${k}')">${pixIcon(k)}${l}</button>`).join('')}</div>`}
+      ${v ? '' : `<div class="add-kind">${kinds.map(([k, l]) => `<button class="k-${k}${addKind === k ? ' on' : ''}" onclick="setAddKind('${k}')">${k === 'note' ? `<span class="note-ic">${pixIcon('notePaper')}<span class="pen">${pixIcon('notePen')}</span></span>` : pixIcon(k)}${l}</button>`).join('')}</div>`}
       ${addKind === 'idee' ? `<div class="field"><label for="a-main">Ton idée en une phrase</label><input id="a-main" placeholder="Ex. 3 erreurs que je faisais au début" autocapitalize="sentences" onkeydown="if(event.key==='Enter')saveAdd()"></div>
           <div class="field"><label for="a-hook">Accroche (facultatif)</label><input id="a-hook" placeholder="« Personne ne parle de ça, mais… »" onkeydown="if(event.key==='Enter')saveAdd()"></div>
           <div class="actions"><button class="big-btn" onclick="saveAdd()">Enregistrer l'idée</button></div>`
@@ -1862,6 +1865,8 @@ const PIX_ICONS = {
   fire2: ['................', '........r.......', '........rr......', '.......rrr......', '...r...rOrr.....', '...rr.rrOOr.....', '...rrrrOOOrr....', '...rrrOOYOOr....', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
   lid: ['......DDDD......', '.....D....D.....', '..GGGGGGGGGGGG..', '..DDDDDDDDDDDD..'],
   bin: ['...WLLLLLLLLG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...WLGLLGLLGG...', '...LLGLLGLLGG...', '....LGGGGGGG....', '.....DDDDDD.....'],
+  notePaper: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP...', '..PPPPPPPPPPP...', '..PllllllPPPP...', '..PPPPPPPPPPP...', '..PllllllPPP....', '..PPPPPPPP......', '..GGGGGGGGGGG...', '................', '................', '................'],
+  notePen: ['................', '................', '................', '................', '................', '................', '..............r.', '.............rR.', '............rR..', '...........rR...', '..........TT....', '.........D......', '................', '................', '................', '................'],
   cal: ['................', '................', '................', '..rrrrrrrrrrrr..', '..rrrrrrrrrrrr..', '..RRRRRRRRRRRR..', '..WWWWWWWWWWWW..', '..WGGWWGGWWGGW..', '..WGGWWGGWWGGW..', '..WWWWWWWWWWWW..', '..WGGWWrrWWGGW..', '..WGGWWrrWWGGW..', '..WWWWWWWWWWWW..', '................', '................', '................'],
   live: ['................', '................', '...bbbbbbbbbb...', '..bBBBBBBBBBBb..', '..BBBBWBBBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWWWBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWBBBBBBB..', '..NBBBBBBBBBBN..', '...NNNNNNNNNN...', '................', '.....NNNNNN.....', '................'],
   mic: ['................', '......LLLL......', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....LLLLLG.....', '..G..GGGGGD..G..', '..G...GGGG...G..', '...G........G...', '....GGGGGGGG....', '.......GG.......', '.......GG.......', '.....DDDDDD.....', '................', '................'],
