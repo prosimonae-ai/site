@@ -316,8 +316,11 @@
   /* Animation d'enregistrement : l'icône surgit, des pixels jaillissent, puis elle s'envole */
   /* Confirmation de suppression */
   .cdel { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fadeIn .2s ease both; }
-  .cdel.out { opacity: 0; transition: opacity .22s ease; }
-  .cdel.out .cdel-box { transform: scale(.95); transition: transform .22s ease; }
+  .cdel.out { animation: cdelFade .18s ease forwards; pointer-events: none; }
+  .cdel.out .cdel-box { animation: cdelOut .18s ease forwards; }
+  @keyframes cdelFade { to { opacity: 0; } }
+  @keyframes cdelOut { to { transform: scale(.94); opacity: 0; } }
+  .cdel button { touch-action: manipulation; }
   .cdel-box { width: 100%; max-width: 330px; background: rgba(18,18,28,.92); color: #fff; border-radius: var(--r-l); padding: 26px 20px 18px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); animation: cdelIn .36s cubic-bezier(.2,.9,.3,1.15) both; will-change: transform, opacity; }
   @keyframes cdelIn { from { transform: translateY(12px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
   .cdel-box b { display: block; font-size: 19px; margin-top: 14px; }
@@ -1709,7 +1712,7 @@ function delVideo(id) {
   el.onclick = e => { if (e.target === el) cdelClose() }
   document.body.appendChild(el); buzz(10)
 }
-function cdelClose() { const el = $('cdel'); if (!el || !el.classList) return; el.classList.add('out'); setTimeout(() => el.remove(), 220) }
+function cdelClose() { const el = $('cdel'); if (!el || !el.classList) return; el.classList.add('out'); setTimeout(() => el.remove(), 180) }
 function cdelGo(id) {
   const el = $('cdel'); if (el && el.classList) { if (el.classList.contains('eat')) return; el.classList.add('eat') }
   buzz([10, 40, 20])
