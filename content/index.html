@@ -1251,7 +1251,7 @@ const ST_MODES = {
   golden: { far: [150, 96, 120], farLit: [255, 200, 140], mid: [120, 78, 104], mid2: [100, 64, 92], fg: [150, 98, 112], fg2: [124, 80, 98], trim: [196, 138, 140], street: [70, 52, 76], side: [110, 82, 102], glass: [200, 140, 140], neon: .45, lit: .3 },
   jour: { far: [168, 186, 214], farLit: [210, 225, 245], mid: [196, 184, 206], mid2: [172, 160, 186], fg: [232, 214, 200], fg2: [206, 186, 172], trim: [250, 244, 236], street: [104, 104, 120], side: [168, 164, 178], glass: [150, 190, 232], neon: 0, lit: 0 },
 }
-const ST_FONT = { C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], T: ['111', '010', '010', '010', '010'], L: ['100', '100', '100', '100', '111'], G: ['111', '100', '101', '101', '111'], Y: ['101', '101', '010', '010', '010'], M: ['101', '111', '111', '101', '101'], R: ['110', '101', '110', '101', '101'] }
+const ST_FONT = { C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], T: ['111', '010', '010', '010', '010'], L: ['100', '100', '100', '100', '111'], G: ['111', '100', '101', '101', '111'], Y: ['101', '101', '010', '010', '010'], M: ['101', '111', '111', '101', '101'], R: ['110', '101', '110', '101', '101'], I: ['111', '010', '010', '010', '111'] }
 const ST_BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 function drawStreet(buf, lw, lh, skyCol, mode, rain, t, kind = 'maison') {
   // la rue est posée tout en bas de l'écran : les immeubles gardent leur taille mais montent moins haut dans le ciel
@@ -1472,15 +1472,20 @@ const Sky = {
   },
   /* Événements : un seul à la fois, choisi selon la météo et le moment de la journée */
   pool() {
-    const m = this.mode, p = this.period, fx = this.fx(m)
+    const m = this.mode, p = this.period, fx = this.fx(m), d = new Date(), mo = d.getMonth(), day = d.getDate(), wd = d.getDay()
+    const spring = mo >= 2 && mo <= 4, autumn = mo >= 8 && mo <= 10, xmas = mo === 11 && day >= 10, party = (mo === 6 && day === 14) || (mo === 11 && day === 31) || (mo === 0 && day === 1), weekend = wd === 5 || wd === 6
     if (fx === 'orage') return [['bolt', 1]]
-    if (m.startsWith('nuit')) return fx ? [['nightPlane', 2], ['shoot', fx === 'neige' ? 1 : 0]] : [['shoot', 3], ['satellite', 2], ['nightPlane', 2], ['bats', 2]]
-    if (fx === 'pluie') return [['umbrella', 1], ['birds', 1]]
-    if (fx === 'neige') return [['flake', 2], ['birds', 1]]
-    if (m === 'brouillard') return [['birds', 2], ['balloon', 1]]
-    if (m === 'golden') return [['flock', 3], ['birds', 3], ['plane', 1], ['hot', 2]]
+    if (m.startsWith('nuit')) {
+      if (fx === 'neige') return [['nightPlane', 2], ['shoot', 1], ['sleigh', xmas ? 3 : 0], ['lanterns', 1]]
+      if (fx) return [['nightPlane', 2], ['heli', 1], ['owl', 1]]
+      return [['shoot', 3], ['satellite', 2], ['nightPlane', 2], ['bats', 2], ['owl', 2], ['fireworks', party ? 10 : weekend ? 2 : 1], ['comet', 1], ['ufo', 1], ['lanterns', 2], ['aurora', 1], ['heli', 1], ['sleigh', xmas ? 4 : 0]]
+    }
+    if (fx === 'pluie') return [['umbrella', 2], ['birds', 1], ['heli', 1], ['rainbow', 2]]
+    if (fx === 'neige') return [['flake', 2], ['birds', 1], ['sleigh', xmas ? 2 : 0]]
+    if (m === 'brouillard') return [['birds', 2], ['balloon', 1], ['blimp', 1]]
+    if (m === 'golden') return [['flock', 3], ['birds', 3], ['plane', 1], ['hot', 2], ['lanterns', 2], ['blimp', 1], ['banner', 1], ['paper', 1]]
     const morning = p === 'aube' || p === 'matin'
-    return [['birds', morning ? 6 : 4], ['flock', morning ? 3 : 2], ['plane', 2], ['hot', 1], ['balloon', 1], ['kite', p === 'aprem' ? 2 : 1]]
+    return [['birds', morning ? 6 : 4], ['flock', morning ? 3 : 2], ['plane', 2], ['hot', 1], ['balloon', 1], ['kite', p === 'aprem' ? 3 : 1], ['butterfly', morning ? 3 : 2], ['paper', 2], ['blimp', 1], ['heli', 1], ['banner', p === 'aprem' ? 2 : 1], ['rainbow', m === 'nuages' ? 2 : 0], ['petals', spring ? 3 : 0], ['leaves', autumn ? 3 : 0]]
   },
   spawn() {
     const pool = this.pool().filter(([, w]) => w > 0), tot = pool.reduce((a, [, w]) => a + w, 0); let r = Math.random() * tot, type = pool[0][0]
@@ -1499,6 +1504,20 @@ const Sky = {
     if (type === 'satellite') Object.assign(E, { x: x0, y: rr(lh * .05, lh * .3), v: .1 })
     if (type === 'nightPlane') Object.assign(E, { x: x0, y: rr(lh * .08, lh * .3), v: .28 })
     if (type === 'bats') E.list = Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => ({ x: x0 - dir * rr(0, 20), y: rr(lh * .15, lh * .45), ph: rr(0, 6) })), E.v = .35
+    if (type === 'butterfly') Object.assign(E, { x: x0, y: rr(lh * .3, lh * .6), v: .12, c: [[255, 140, 190], [255, 214, 90], [140, 200, 255]][Math.floor(Math.random() * 3)] })
+    if (type === 'paper') Object.assign(E, { x: x0, y: rr(lh * .15, lh * .35), v: .32 })
+    if (type === 'blimp') Object.assign(E, { x: dir > 0 ? -22 : lw + 22, y: rr(lh * .08, lh * .25), v: .05 })
+    if (type === 'heli') Object.assign(E, { x: x0, y: rr(lh * .1, lh * .3), v: .3 })
+    if (type === 'banner') Object.assign(E, { x: dir > 0 ? -40 : lw + 40, y: rr(lh * .08, lh * .22), v: .25, word: ['GO', 'GO GO', 'CREE', 'FILME'][Math.floor(Math.random() * 4)] })
+    if (type === 'rainbow') Object.assign(E, { x: rr(lw * .3, lw * .7), y: lh * .7, r: lw * .55 })
+    if (type === 'ufo') Object.assign(E, { x: x0, y: rr(lh * .12, lh * .3), v: .28, stop: rr(lw * .3, lw * .7) })
+    if (type === 'comet') Object.assign(E, { x: dir > 0 ? -10 : lw + 10, y: rr(lh * .04, lh * .15), v: .22 })
+    if (type === 'owl') Object.assign(E, { x: x0, y: rr(lh * .2, lh * .45), v: .3 })
+    if (type === 'sleigh') Object.assign(E, { x: dir > 0 ? -24 : lw + 24, y: rr(lh * .1, lh * .25), v: .3 })
+    if (type === 'aurora') Object.assign(E, { life: 720 })
+    if (type === 'lanterns') E.list = Array.from({ length: 4 + Math.floor(Math.random() * 4) }, () => ({ x: rr(lw * .1, lw * .9), y: lh * rr(.75, .95), v: rr(.05, .1), ph: rr(0, 6) }))
+    if (type === 'petals' || type === 'leaves') E.list = Array.from({ length: 7 + Math.floor(Math.random() * 5) }, () => ({ x: rr(-10, lw), y: rr(-30, -2), v: rr(.08, .16), ph: rr(0, 6), c: type === 'petals' ? [[255, 190, 210], [255, 160, 190], [255, 225, 235]][Math.floor(Math.random() * 3)] : [[230, 120, 50], [200, 70, 40], [240, 180, 60]][Math.floor(Math.random() * 3)] }))
+    if (type === 'fireworks') E.list = Array.from({ length: 3 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: rr(lw * .15, lw * .85), y0: lh * .85, ty: rr(lh * .12, lh * .38), start: i * rr(40, 70), c: [[255, 90, 120], [255, 214, 90], [110, 220, 255], [170, 255, 140], [220, 140, 255]][Math.floor(Math.random() * 5)] }))
     if (type === 'bolt') { let x = rr(lw * .15, lw * .85), y = lh * .3; E.pts = []; while (y < lh * .7) { E.pts.push([Math.round(x), Math.round(y)]); y += 1; if (Math.random() < .35) x += Math.random() < .5 ? -1 : 1 } this.flash = 1 }
     this.ev = E
   },
@@ -1519,8 +1538,22 @@ const Sky = {
     else if (E.type === 'shoot') { E.x += E.v * dt; E.y += .7 * dt; for (let k = 0; k < 8; k++) put(E.x - k * 1.6, E.y - k * .7, k < 2 ? [255, 255, 255] : k < 5 ? [190, 205, 255] : [110, 125, 200]); done = E.t > 34 }
     else if (E.type === 'satellite') { E.x += E.dir * E.v * dt; E.y += .02 * dt; put(E.x, E.y, [230, 236, 255]); done = out(E.x) }
     else if (E.type === 'nightPlane') { E.x += E.dir * E.v * dt; put(E.x, E.y, [255, 255, 255]); if (Math.floor(t / 20) % 2) put(E.x - E.dir * 2, E.y, [255, 70, 60]); done = out(E.x) }
+    else if (E.type === 'butterfly') { E.x += E.dir * E.v * dt; E.y += Math.sin(t * .07) * .25 * dt; const open = Math.floor(t * .25) % 2; put(E.x, E.y, [60, 40, 50]); put(E.x, E.y + 1, [60, 40, 50]); if (open) { put(E.x - 1, E.y, E.c); put(E.x + 1, E.y, E.c); put(E.x - 1, E.y + 1, E.c); put(E.x + 1, E.y + 1, E.c); put(E.x - 2, E.y - 1, E.c); put(E.x + 2, E.y - 1, E.c) } else { put(E.x - 1, E.y - 1, E.c); put(E.x + 1, E.y - 1, E.c) } done = out(E.x) }
+    else if (E.type === 'paper') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(E.t * .035) * 4 + E.t * .015, f = E.dir; [[0, 0], [-1, 0], [-2, 0], [-3, 0], [-4, 0], [-1, -1], [-2, -1], [-3, -1], [-3, 1]].forEach(([dx, dy]) => put(E.x + dx * f, y + dy, dy > 0 ? [200, 206, 220] : [255, 255, 255])); done = out(E.x - E.dir * 5) }
+    else if (E.type === 'blimp') { E.x += E.dir * E.v * dt; const night = this.dark(this.mode); for (let j = -3; j <= 3; j++) for (let i = -10; i <= 10; i++) if ((i / 10) ** 2 + (j / 3.5) ** 2 < 1) put(E.x + i, E.y + j, j > 1 ? [150, 156, 172] : j < -1 ? [235, 238, 245] : [205, 210, 222]); for (let i = -6; i <= 6; i++) put(E.x + i, E.y, night ? (Math.floor(t / 15 + i) % 3 ? [255, 210, 110] : [255, 90, 140]) : [255, 59, 48]); put(E.x - 11 * E.dir, E.y - 2, [150, 156, 172]); put(E.x - 11 * E.dir, E.y + 2, [150, 156, 172]); put(E.x - 1, E.y + 4, [80, 84, 100]); put(E.x, E.y + 4, [80, 84, 100]); put(E.x + 1, E.y + 4, [80, 84, 100]); done = out(E.x - E.dir * 12) }
+    else if (E.type === 'heli') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .05) * 1.2, dk = [50, 56, 70], f = E.dir; for (let i = -2; i <= 2; i++) { put(E.x + i, y, dk); put(E.x + i, y + 1, dk) } put(E.x + 2 * f, y, [150, 200, 240]); for (let k = 3; k <= 6; k++) put(E.x - k * f, y, dk); put(E.x - 6 * f, y - 1, dk); const L = Math.floor(t / 3) % 2 ? 4 : 2; for (let i = -L; i <= L; i++) put(E.x + i, y - 2, [90, 96, 110]); put(E.x, y - 1, dk); put(E.x - 1, y + 2, dk); put(E.x + 1, y + 2, dk); if (Math.floor(t / 18) % 2) put(E.x - 6 * f, y, [255, 60, 60]); done = out(E.x - E.dir * 7) }
+    else if (E.type === 'banner') { E.x += E.dir * E.v * dt; sprite(SPRITES.plane, E.x - 4, E.y, E.dir < 0); const w = E.word.length * 4 + 3, bx = E.dir > 0 ? E.x - 10 - w : E.x + 10; for (let k = 0; k < 6; k++) put(E.dir > 0 ? E.x - 4 - k : E.x + 4 + k, E.y + 1, [120, 120, 130]); for (let j = 0; j < 7; j++) for (let i = 0; i < w; i++) put(bx + i, E.y - 2 + j + Math.round(Math.sin(t * .1 + i * .3) * .6), [255, 248, 236]); [...E.word].forEach((ch, n) => { const g = ST_FONT[ch]; if (g) g.forEach((row, j) => [...row].forEach((b2, i) => { if (b2 === '1') put(bx + 2 + n * 4 + i, E.y - 1 + j + Math.round(Math.sin(t * .1 + (n * 4 + i) * .3) * .6), [255, 59, 48]) })) }); done = E.dir > 0 ? bx > lw + 2 : bx + w < -2 }
+    else if (E.type === 'rainbow') { const a = E.t < 180 ? E.t / 180 : E.t > 600 ? Math.max(0, 1 - (E.t - 600) / 180) : 1, cols = [[255, 90, 90], [255, 170, 80], [255, 230, 100], [120, 210, 120], [100, 170, 255], [170, 120, 230]]; for (let k = 0; k < 6; k++) { const r = E.r - k; for (let i = 0; i < 180; i++) { const ang = Math.PI + i / 180 * Math.PI, x = Math.round(E.x + Math.cos(ang) * r), y = Math.round(E.y + Math.sin(ang) * r * .7); if (scHash(x * 7 + y * 13, 4) < a * .8) put(x, y, cols[k]) } } done = E.t > 780 }
+    else if (E.type === 'ufo') { const atStop = E.dir > 0 ? E.x >= E.stop : E.x <= E.stop; if (atStop && E.hold === undefined) E.hold = E.t; const holding = E.hold !== undefined && E.t - E.hold < 200; if (!holding) E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .06) * 1.5; if (holding) for (let j = 3; j < lh * .4; j++) for (let i = -j * .25; i <= j * .25; i++) if (scHash(Math.round(E.x + i) * 5 + Math.round(y + j) * 11, Math.floor(t / 4)) < .25) put(E.x + i, y + j, [170, 255, 190]); for (let i = -1; i <= 1; i++) put(E.x + i, y - 2, [140, 230, 255]); for (let i = -2; i <= 2; i++) put(E.x + i, y - 1, [140, 230, 255]); for (let i = -4; i <= 4; i++) put(E.x + i, y, [170, 176, 190]); for (let i = -3; i <= 3; i++) put(E.x + i, y + 1, [110, 116, 132]); for (let i = -3; i <= 3; i += 2) put(E.x + i, y, [[255, 90, 90], [255, 230, 100], [120, 230, 140]][(Math.floor(t / 8) + i + 9) % 3]); done = out(E.x - E.dir * 5) }
+    else if (E.type === 'comet') { E.x += E.dir * E.v * dt; E.y += .04 * dt; for (let k = 0; k < 26; k++) { const c = k < 2 ? [255, 255, 255] : k < 8 ? [200, 230, 255] : k < 16 ? [140, 170, 240] : [90, 110, 200]; if (k < 10 || scHash(k, Math.floor(t / 5)) > .4) put(E.x - E.dir * k, E.y - k * .15 + (k > 6 ? Math.sin(k * .7) * .5 : 0), c) } done = out(E.x - E.dir * 26) }
+    else if (E.type === 'owl') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .05) * 1.5, br = [120, 90, 70], up = Math.floor(t * .15) % 2; put(E.x, y, br); put(E.x + 1, y, br); put(E.x, y + 1, br); put(E.x + 1, y + 1, br); put(E.x, y, [255, 214, 90]); put(E.x + 1, y, [255, 214, 90]); put(E.x - 1, y + (up ? -1 : 1), br); put(E.x - 2, y + (up ? -2 : 1), br); put(E.x + 2, y + (up ? -1 : 1), br); put(E.x + 3, y + (up ? -2 : 1), br); done = out(E.x) }
+    else if (E.type === 'sleigh') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .04) * 2, f = E.dir, br = [140, 96, 64]; for (let r = 0; r < 2; r++) { const rx = E.x + f * (6 + r * 6), ry = y + Math.sin(t * .2 + r) * .6; put(rx, ry, br); put(rx + f, ry, br); put(rx - f, ry, br); put(rx + f * 2, ry - 1, br); put(rx - f, ry + 1, br); put(rx + f, ry + 1, br); if (r === 1) put(rx + f * 3, ry - 1, [255, 60, 60]) } for (let i = -3; i <= 2; i++) { put(E.x + i, y, [220, 40, 50]); put(E.x + i, y + 1, [220, 40, 50]) } put(E.x - f * 3, y - 1, [220, 40, 50]); put(E.x, y - 1, [255, 255, 255]); for (let i = -3; i <= 3; i++) put(E.x + i, y + 2, [255, 214, 90]); for (let k = 0; k < 10; k++) if (scHash(k, Math.floor(t / 3)) > .5) put(E.x - f * (5 + k * 2), y + 1 + Math.sin(k) * 2, [255, 236, 150]); done = out(E.x - f * 26) }
+    else if (E.type === 'aurora') { const a = E.t < 150 ? E.t / 150 : E.t > E.life - 150 ? Math.max(0, (E.life - E.t) / 150) : 1; for (let x = 0; x < lw; x++) { const y0 = lh * .1 + Math.sin(x * .07 + t * .015) * 5 + Math.sin(x * .025 - t * .008) * 7; for (let j = 0; j < 16; j++) { const k = 1 - j / 16; if (scHash(x * 3 + j * 17, Math.floor(t / 6)) < a * k * .55) put(x, y0 + j, j < 4 ? [170, 255, 200] : j < 10 ? [90, 230, 170] : [120, 140, 255]) } } done = E.t > E.life }
+    else if (E.type === 'lanterns') { E.list.forEach(l => { l.y -= l.v * dt; l.x += Math.sin(t * .02 + l.ph) * .05 * dt; const fl = Math.floor(t / 6 + l.ph) % 3 ? [255, 170, 70] : [255, 200, 100]; put(l.x, l.y, [255, 230, 150]); put(l.x + 1, l.y, [255, 230, 150]); put(l.x, l.y + 1, fl); put(l.x + 1, l.y + 1, fl); put(l.x, l.y + 2, [230, 110, 50]); put(l.x + 1, l.y + 2, [230, 110, 50]) }); done = E.list.every(l => l.y < -4) }
+    else if (E.type === 'petals' || E.type === 'leaves') { E.list.forEach(l => { l.y += l.v * dt; l.x += Math.sin(t * .03 + l.ph) * .12 * dt + .03 * dt; put(l.x, l.y, l.c); if (Math.floor(t * .1 + l.ph) % 2) put(l.x + 1, l.y, l.c); else put(l.x, l.y + 1, l.c) }); done = E.list.every(l => l.y > lh * .8) }
+    else if (E.type === 'fireworks') { let all = true; E.list.forEach(f => { const k = E.t - f.start; if (k < 0) { all = false; return } const rise = 45; if (k < rise) { all = false; const y = f.y0 + (f.ty - f.y0) * (k / rise); put(f.x, y, [255, 240, 200]); put(f.x, y + 1, [255, 180, 120]); put(f.x, y + 2, [180, 120, 90]) } else if (k < rise + 70) { all = false; const q = (k - rise) / 70; for (let i = 0; i < 18; i++) { const ang = i / 18 * Math.PI * 2, r = q * 13, x = f.x + Math.cos(ang) * r, y = f.ty + Math.sin(ang) * r + q * q * 6; if (scHash(i * 7 + f.x, Math.floor(k / 3)) > q * .8) put(x, y, q < .3 ? [255, 255, 255] : f.c); if (q < .5) put(f.x + Math.cos(ang) * r * .5, f.ty + Math.sin(ang) * r * .5, f.c) } } }); if (E.t < 30) all = false; done = all }
     else if (E.type === 'bolt') { if (E.t < 14 && Math.floor(E.t / 3) % 2 === 0) E.pts.forEach(([x, y]) => { put(x, y, [255, 247, 194]); put(x + 1, y, [255, 255, 255]) }); done = E.t > 22 }
-    if (done) { this.ev = null; this.nextEv = t + (this.fx(this.mode) === 'orage' ? rr(4, 12) : rr(12, 40)) * 60 }
+    if (done) { this.ev = null; this.nextEv = t + (this.fx(this.mode) === 'orage' ? rr(4, 12) : rr(5, 16)) * 60 }
   },
   draw(dt) {
     const X = this.x, W = this.w, H = this.h, lw = this.lw, lh = this.lh, m = this.mode, b = this.base(m), fx = this.fx(m), P = SKY_C[b], t = this.t, D = this.img.data, M = this.mask
