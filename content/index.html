@@ -155,7 +155,7 @@
   #edge-top { top: 0; } #edge-bot { bottom: 0; }
   body[data-view="studio"] .edge { display: none; }
   #sky { transition: filter .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); }
-  body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64) saturate(1.2); transform: scale(1.08); }
+  body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64); transform: scale(1.08); }
   body[data-view="studio"] #sky { visibility: hidden; }
   body[data-view="studio"] main { background: #fff; }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
@@ -728,12 +728,7 @@
     main .vcard .thumbs img { background: rgba(255,255,255,.1); }
     main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
     /* Accueil figé : rien ne glisse, seuls les boutons réagissent */
-    /* Accueil : le ciel et la page sont dans le flux (pas en position fixe), à la hauteur maximale de l'écran.
-       Safari laisse alors voir le contenu sous ses barres comme sur un site normal, au lieu de les peindre en uni */
-    body[data-view="home"] { height: 100lvh; overflow: hidden; touch-action: none; }
-    body[data-view="home"] #sky { position: absolute; }
-    body[data-view="home"] .edge { display: none; }
-    #v-home.active { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
+    #v-home.active { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
     #v-home .hero-simple { flex: 1; min-height: 0; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -1170,7 +1165,8 @@ const Sky = {
   // Barres de Safari (haut et bas) aux couleurs du ciel, voile compris hors de l'accueil : plus de bandes blanches
   chrome() {
     if (!this.pal) return
-    const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map((v, i) => Math.round(v * (1 - k) + [8, 10, 24][i] * k)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
+    // même assombrissement que le filtre du ciel hors accueil (brightness .64), pour que les barres se fondent pile dans le ciel
+    const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - k))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
     const k = view === 'home' || view === 'studio' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
     document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top; $('edge-top').style.background = top; $('edge-bot').style.background = bot
