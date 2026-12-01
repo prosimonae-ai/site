@@ -649,7 +649,7 @@ const touch = o => { o.updatedAt = now() }
 const touchSettings = () => { S.settings.updatedAt = now() }
 function logAct(type, v, extra = {}) { S.log.push({ id: uid(), at: now(), type, vid: v ? v.id : null, ...extra }); if (S.log.length > 3000) S.log = S.log.slice(-3000) }
 function newV(title, stage = 0) {
-  const v = { id: uid(), title: title || '', hook: '', format: FORMATS[0], platform: PLATFORMS[0], stage, notes: '', due: '', steps: {}, createdAt: now(), updatedAt: now(), publishedAt: null }
+  const v = { id: uid(), title: title || '', hook: '', format: FORMATS[0], platforms: [], stage, notes: '', due: '', steps: {}, createdAt: now(), updatedAt: now(), publishedAt: null }
   S.videos.push(v); return v
 }
 const stepsOf = (v, st = v.stage) => { if (!v.steps[st]) v.steps[st] = STAGES[st].steps.map(t => ({ id: uid(), t, done: false })); return v.steps[st] }
@@ -1025,7 +1025,7 @@ function quickDone(id) {
 
 /* ═════════ VIDÉOS ═════════ */
 function card(v) {
-  const st = STAGES[v.stage], p = progressOf(v), late = isLate(v), th = refsOf(v.id).filter(r => r.img).slice(0, 4)
+  const st = STAGES[v.stage], p = v.stage / LIVE, late = isLate(v), th = refsOf(v.id).filter(r => r.img).slice(0, 4)
   return `<button class="vcard${late ? ' late' : ''}" data-id="${v.id}" onclick="openVideo('${v.id}')" draggable="${isDesk()}" ondragstart="dragV(event,'${v.id}')" ondragend="this.classList.remove('dragging')">${S.settings.focusId === v.id && v.stage < LIVE ? '<span class="pin" title="Vidéo en focus">📌</span>' : ''}<div class="t">${esc(v.title || 'Vidéo sans titre')}</div>${v.hook ? `<div class="h">« ${esc(v.hook)} »</div>` : ''}
     ${th.length ? `<div class="thumbs">${th.map(r => `<img src="${esc(r.img)}" alt="" loading="lazy">`).join('')}</div>` : ''}
     <div class="m"><span class="pill"><i style="background:${st.color}"></i>${st.name}</span>${v.stage < LIVE ? `<span class="bar"><i style="width:${Math.round(p * 100)}%;background:${st.color}"></i></span>` : `<span>${fmtDate(v.publishedAt || v.updatedAt)}</span>`}${v.due && v.stage < LIVE ? `<span class="due">${late ? 'en retard · ' : ''}${fmtDate(dueTime(v))}</span>` : ''}</div></button>`
@@ -1045,7 +1045,7 @@ function renderVideos() {
   }
   if (vidMode === 'list') {
     const rows = [...vs].sort((a, b) => a.stage - b.stage || dueTime(a) - dueTime(b))
-    $('vid-body').innerHTML = `<div style="overflow-x:auto"><table class="vtable"><thead><tr><th>Vidéo</th><th>Étape</th><th>Avancement</th><th>Format</th><th>Plateforme</th><th>Date visée</th><th>Réf.</th></tr></thead><tbody>${rows.map(v => { const st = STAGES[v.stage]; return `<tr onclick="openVideo('${v.id}')"><td class="t"><b>${esc(v.title || 'Sans titre')}</b>${v.hook ? `<span>« ${esc(v.hook)} »</span>` : ''}</td><td><span class="pill"><i style="background:${st.color}"></i>${st.name}</span></td><td><div class="prog"><i style="width:${Math.round(progressOf(v) * 100)}%;background:${st.color}"></i></div></td><td>${esc(v.format)}</td><td>${esc(v.platform)}</td><td class="${isLate(v) ? 'late' : ''}">${v.due ? fmtDate(dueTime(v)) : '–'}</td><td>${refsOf(v.id).length || '–'}</td></tr>` }).join('')}</tbody></table></div>`
+    $('vid-body').innerHTML = `<div style="overflow-x:auto"><table class="vtable"><thead><tr><th>Vidéo</th><th>Étape</th><th>Avancement</th><th>Format</th><th>Plateformes</th><th>Date visée</th><th>Réf.</th></tr></thead><tbody>${rows.map(v => { const st = STAGES[v.stage]; return `<tr onclick="openVideo('${v.id}')"><td class="t"><b>${esc(v.title || 'Sans titre')}</b>${v.hook ? `<span>« ${esc(v.hook)} »</span>` : ''}</td><td><span class="pill"><i style="background:${st.color}"></i>${st.name}</span></td><td><div class="prog"><i style="width:${Math.round(v.stage / LIVE * 100)}%;background:${st.color}"></i></div></td><td>${esc(v.format)}</td><td>${esc(platLabel(v)) || '–'}</td><td class="${isLate(v) ? 'late' : ''}">${v.due ? fmtDate(dueTime(v)) : '–'}</td><td>${refsOf(v.id).length || '–'}</td></tr>` }).join('')}</tbody></table></div>`
     return
   }
   $('vid-body').innerHTML = `<div class="board">${STAGES.map((s, i) => `<div class="col" ondragover="overCol(event,this)" ondragleave="this.classList.remove('over')" ondrop="dropCol(event,this,${i})"><h3><i style="background:${s.color}"></i>${s.name}<em>${byStage[i].length}</em></h3>${byStage[i].map(card).join('')}${i === 0 ? `<button class="add-card" onclick="newVideo()">＋ Idée</button>` : ''}</div>`).join('')}</div>`
@@ -1199,7 +1199,7 @@ function renderProgress() {
   $('prog-body').innerHTML =
     box('p-stats', `<div class="stats" style="margin:0">${statsHtml()}</div>`)
     + box('p-heat', `<div class="label"><span>${weeks} dernières semaines</span></div><div class="heat-wrap"><div class="heat">${heatCells(weeks)}</div></div><div class="heat-legend"><span>${plural(active, 'jour actif', 'jours actifs')}</span><span>moins ▢ ▣ plus</span></div>`)
-    + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span><span class="pill">${esc(v.platform)}</span></button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
+    + box('p-pub', `<div class="label"><span>Vidéos en ligne</span></div>${live.length ? live.map(v => `<button class="pub" onclick="openVideo('${v.id}')"><span class="d">${fmtDate(v.publishedAt || v.updatedAt)}</span><span class="n">${esc(v.title || 'Sans titre')}</span>${platLabel(v) ? `<span class="pill">${esc(platLabel(v))}</span>` : ''}</button>`).join('') : `<p class="hint">Ta première vidéo en ligne apparaîtra ici.</p>`}`)
     + box('p-goal', `<div class="label"><span>Objectif</span></div><div class="panel"><div class="goal-row"><div class="txt">Vidéos par semaine<small>Commence petit, tu monteras ensuite.</small></div><div class="stepper"><button onclick="setGoal(-1)" aria-label="Moins">−</button><span>${S.settings.weeklyGoal || 1}</span><button onclick="setGoal(1)" aria-label="Plus">+</button></div></div></div>
       <div class="label"><span>Messages personnalisés</span></div><div class="panel">${prefs.geo
         ? `<p class="hint" style="margin-bottom:10px">Les messages d'accueil tiennent compte de la météo et de l'endroit où tu es${prefs.ctx && prefs.ctx.city ? ` (actuellement ${esc(prefs.ctx.city)})` : ''}. Ta position reste sur cet appareil.</p>
@@ -1232,20 +1232,18 @@ function checklistHtml(v) {
     <form class="add-step" data-vid="${v.id}" onsubmit="addStep(event,'${v.id}')"><input placeholder="Ajouter une étape…" autocomplete="off"><button class="btn" type="submit">Ajouter</button></form></div>`
 }
 function stageBlock(v) {
-  const st = STAGES[v.stage], steps = v.stage < LIVE ? stepsOf(v) : []
-  return `<div class="track">${STAGES.map((s, i) => `<button aria-label="${s.name}" title="${s.name}" style="background:${i <= v.stage ? s.color : ''}" onclick="setVStage('${v.id}',${i})"></button>`).join('')}</div>
-    <div class="track-lbl"><span>Étape : <b>${st.name}</b></span><span>${v.stage < LIVE ? `${v.stage + 1} / ${LIVE}` : v.publishedAt ? 'publiée le ' + fmtDate(v.publishedAt) : ''}</span></div>
-    ${v.stage < LIVE ? `<div class="flabel" style="margin-bottom:4px">À faire pour « ${st.name} »</div>${checklistHtml(v)}
-    <div class="actions" style="margin-bottom:6px"><button class="big-btn rec" onclick="openRec('${v.id}')">● Je m'y mets</button>
-      ${v.stage === 4 ? `<button class="big-btn ok" onclick="publish('${v.id}')">🚀 C'est en ligne !</button>` : `<button class="big-btn${steps.every(s => s.done) ? '' : ' soft'}" onclick="advance('${v.id}')">Passer à « ${STAGES[v.stage + 1].name} » →</button>`}</div>`
-    : `<div class="panel" style="text-align:center"><b style="font-family:var(--display);font-size:20px">En ligne 🎉</b><p class="hint" style="margin-top:4px">Bravo, elle existe. Passe à la suivante.</p></div>`}`
+  return `<div class="field"><span class="flabel">Étape</span><div class="chips">${STAGES.map((st, i) => `<button class="chip${v.stage === i ? ' on' : ''}" onclick="setVStage('${v.id}',${i})"><i style="background:${st.color}"></i>${st.name}</button>`).join('')}</div>${v.stage === LIVE && v.publishedAt ? `<p class="hint">En ligne depuis le ${fmtDate(v.publishedAt)} 🎉</p>` : ''}</div>`
 }
+const platsOf = v => Array.isArray(v.platforms) ? v.platforms : v.platform ? [v.platform] : []
+const platLabel = v => platsOf(v).join(' · ')
 function detailsBlock(v) {
-  const chips = (list, cur, f) => list.map(x => `<button class="chip${x === cur ? ' on' : ''}" onclick="setField('${v.id}','${f}','${x}')">${esc(x)}</button>`).join('')
-  return `<div class="field"><span class="flabel">Format</span><div class="chips">${chips(FORMATS, v.format, 'format')}</div></div>
-    <div class="field"><span class="flabel">Plateforme</span><div class="chips">${chips(PLATFORMS, v.platform, 'platform')}</div></div>
+  const fmt = FORMATS.map(x => `<button class="chip${x === v.format ? ' on' : ''}" onclick="setField('${v.id}','format','${x}')">${esc(x)}</button>`).join('')
+  const pl = PLATFORMS.map(x => `<button class="chip${platsOf(v).includes(x) ? ' on' : ''}" onclick="togglePlatform('${v.id}','${x}')">${esc(x)}</button>`).join('')
+  return `<div class="field"><span class="flabel">Plateformes</span><div class="chips">${pl}</div></div>
+    <div class="field"><span class="flabel">Format</span><div class="chips">${fmt}</div></div>
     <div class="field"><label for="due-${v.id}">Date de publication visée</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)"></div>`
 }
+function togglePlatform(id, x) { const v = vid(id); if (!v) return; const l = platsOf(v); v.platforms = l.includes(x) ? l.filter(y => y !== x) : PLATFORMS.filter(y => y === x || l.includes(y)); delete v.platform; touch(v); persist(); refreshOpen(); renderBehind() }
 function refsBlock(v) {
   const rs = refsOf(v.id), others = refs().filter(r => !r.videoId)
   return `${rs.length ? `<div class="ref-thumbs">${rs.map(r => { const img = r.img || PREVIEWS[r.id]; return `<button onclick="openRef('${r.id}')" title="${esc(r.title || r.note || '')}" class="${r.kind === 'note' && !img ? 'note-th' : ''}">${img ? `<img src="${esc(img)}" alt="">` : r.kind === 'note' ? esc((r.note || '').slice(0, 60)) : '🔗'}</button>` }).join('')}</div>` : ''}
@@ -1257,7 +1255,7 @@ function renderStudio(full) {
   const v = vid(studioId); if (!v) return go('videos')
   const main = $('st-main')
   if (full || !main.contains(document.activeElement)) {
-    main.innerHTML = `<div class="crumbs"><button class="btn" onclick="go('videos')">← Vidéos</button><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span><span class="sp"></span><span id="s-saved" class="tc">${sync.online ? '● enregistré' : '○ hors ligne'}</span><button class="btn" onclick="openPrompter('${v.id}')" title="⌘⇧P">Prompteur</button><button class="btn rec" onclick="openRec('${v.id}')" title="⌘↵">● Je m'y mets</button></div>
+    main.innerHTML = `<div class="crumbs"><button class="btn" onclick="go('videos')">← Vidéos</button><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span><span class="sp"></span><span id="s-saved" class="tc">${sync.online ? '● enregistré' : '○ hors ligne'}</span><button class="btn" onclick="openPrompter('${v.id}')" title="⌘⇧P">Prompteur</button></div>
       <div class="st-paper">
         <textarea class="st-title" id="s-title" rows="1" placeholder="Titre de la vidéo" oninput="editV('${v.id}','title',this.value);autoH(this)">${esc(v.title)}</textarea>
         <input class="st-hook" id="s-hook" value="${esc(v.hook)}" placeholder="L'accroche des 3 premières secondes…" oninput="editV('${v.id}','hook',this.value)">
@@ -1271,10 +1269,10 @@ function renderStudio(full) {
 function renderStudioSide() {
   const v = vid(studioId); if (!v) return
   const side = $('st-side'); if (side.contains(document.activeElement) && typing(document.activeElement)) return
-  side.innerHTML = `<div class="label" style="margin-top:4px"><span>Avancement</span></div>${stageBlock(v)}
+  side.innerHTML = `<div style="margin-top:4px">${stageBlock(v)}</div>
     <div class="label"><span>Références · ${refsOf(v.id).length}</span></div>${refsBlock(v)}
     <div class="label"><span>Détails</span></div>${detailsBlock(v)}
-    <div class="actions">${v.stage < LIVE ? `<button class="big-btn soft" onclick="setFocus('${v.id}')">${S.settings.focusId === v.id ? '📌 Vidéo en focus' : '📌 Mettre en focus sur l\'accueil'}</button>` : ''}<button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button></div>`
+    <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
 const countLine = t => { const n = words(t); return n ? `${plural(n, 'mot')} · ${speakTime(n)}` : '' }
 const autoH = el => { if (!el) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' }
@@ -1282,12 +1280,12 @@ function useTemplate(id, k) { const v = vid(id); v.notes = TEMPLATES[k]; touch(v
 /* Feuille vidéo (mobile) */
 function videoSheetHtml(v) {
   return `<input class="title-in" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
-    ${stageBlock(v)}
-    <div class="field" style="margin-top:18px"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
+    <div style="margin-top:14px">${stageBlock(v)}</div>
+    <div class="field"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
     <div class="field"><label for="f-notes">Script et notes</label><textarea id="f-notes" placeholder="Plan, phrases clés, plans à filmer…" oninput="editV('${v.id}','notes',this.value)">${esc(v.notes)}</textarea>${v.notes.trim() ? `<button class="btn" style="align-self:flex-start;margin-top:4px" onclick="openPrompter('${v.id}')">Prompteur · ${countLine(v.notes)}</button>` : ''}</div>
     <div class="field"><span class="flabel">Inspirations · ${refsOf(v.id).length}</span>${refsBlock(v)}</div>
     ${detailsBlock(v)}
-    <div class="actions">${v.stage < LIVE ? `<button class="big-btn soft" onclick="setFocus('${v.id}')">${S.settings.focusId === v.id ? '📌 Vidéo en focus' : '📌 Mettre en focus sur l\'accueil'}</button>` : ''}<button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button></div>`
+    <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
 /* Actions communes */
 let editT = null
@@ -1421,7 +1419,7 @@ $('pal-in').addEventListener('keydown', e => {
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palI) }
 })
 function openHelp() {
-  const rows = [['⌘ · K', 'Recherche rapide'], ['N', 'Nouvelle idée'], ['I', 'Ajouter une inspiration'], ['M', 'Nouvelle note'], ['1 · 2 · 3 · 4', 'Accueil, Vidéos, Carnet, Progrès'], ['V', 'Basculer grille / liste'], ['⌘ · \\', 'Replier la barre latérale'], ['⌘ · ⇧ · P', 'Prompteur (dans le studio)'], ['⌘ · ↵', 'Session « Je m\'y mets » (dans le studio)'], ['Échap', 'Fermer, revenir'], ['?', 'Cette aide']]
+  const rows = [['⌘ · K', 'Recherche rapide'], ['N', 'Nouvelle idée'], ['I', 'Ajouter une inspiration'], ['M', 'Nouvelle note'], ['1 · 2 · 3 · 4', 'Accueil, Vidéos, Carnet, Progrès'], ['V', 'Basculer grille / liste'], ['⌘ · \\', 'Replier la barre latérale'], ['⌘ · ⇧ · P', 'Prompteur (dans le studio)'], ['Échap', 'Fermer, revenir'], ['?', 'Cette aide']]
   openSheet('help')
   $('sheet-body').innerHTML = `<h2 style="margin-bottom:16px">Raccourcis clavier</h2><div class="help-list">${rows.map(([k, l]) => `<span>${k.split(' · ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span><span>${l}</span>`).join('')}</div>`
 }
@@ -1445,7 +1443,6 @@ document.addEventListener('keydown', e => {
   if (mod && k === 's') { e.preventDefault(); persist(); return toast('Tout est enregistré automatiquement ✔︎') }
   if (view === 'studio' && studioId) {
     if (mod && e.shiftKey && k === 'p') { e.preventDefault(); return openPrompter(studioId) }
-    if (mod && e.key === 'Enter') { e.preventDefault(); return openRec(studioId) }
   }
   if (mod || e.altKey || typing(document.activeElement) || sheetKind) return
   if (k === 'n') { e.preventDefault(); newVideo() }
