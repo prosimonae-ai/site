@@ -326,6 +326,24 @@
   #prompter .pctl .main { background: var(--rec); }
   #prompter .pctl span { font-family: var(--mono); font-size: 13px; min-width: 52px; text-align: center; }
 
+  /* Aperçu du script dans la fiche (mobile) */
+  .script-card { width: 100%; text-align: left; background: var(--soft); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
+  .script-card:active { border-color: var(--ink); }
+  .script-card .sc-x { font-family: var(--serif); font-size: 16px; line-height: 1.45; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .script-card .sc-m { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .script-card .sc-e { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 500; }
+  /* Écran d'écriture plein écran (mobile) : la barre d'outils reste collée au-dessus du clavier */
+  .writer { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 55; background: #fff; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+  .writer .w-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .writer .w-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .writer textarea { flex: 1; min-height: 0; width: 100%; border: 0; outline: 0; resize: none; padding: 18px 20px; font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26262b; background: none; }
+  .writer textarea::placeholder { color: var(--faint); }
+  .writer .w-bar { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fafafb; }
+  .writer .w-bar::-webkit-scrollbar { display: none; }
+  .writer .w-bar .btn, .writer .w-bar .chip { flex: 0 0 auto; }
+  .mic.on { background: var(--rec) !important; color: #fff !important; border-color: var(--rec) !important; }
+  .mic.on .pix { animation: hop .6s steps(3) infinite; }
+  .chip .pix { width: 24px; height: 24px; margin: -4px 0; }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
@@ -575,6 +593,13 @@
   <div class="guide"></div>
   <button class="close" onclick="closePrompter()" aria-label="Fermer">✕</button>
   <div class="pctl"><button onclick="pSpeed(-1)" aria-label="Moins vite">−</button><span id="p-speed">×3</span><button onclick="pSpeed(1)" aria-label="Plus vite">+</button><button class="main" id="p-play" onclick="pToggle()">Lecture</button></div>
+</div>
+
+<!-- ═══ ÉCRITURE DU SCRIPT (mobile) ═══ -->
+<div class="writer" id="writer" hidden>
+  <div class="w-top"><span class="w-title" id="w-title"></span><span class="tc" id="w-count"></span><button class="btn dark" onclick="closeWriter()">Terminé</button></div>
+  <textarea id="w-text" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." autocapitalize="sentences"></textarea>
+  <div class="w-bar" id="w-bar"></div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1259,7 +1284,7 @@ function renderStudio(full) {
       <div class="st-paper">
         <textarea class="st-title" id="s-title" rows="1" placeholder="Titre de la vidéo" oninput="editV('${v.id}','title',this.value);autoH(this)">${esc(v.title)}</textarea>
         <input class="st-hook" id="s-hook" value="${esc(v.hook)}" placeholder="L'accroche des 3 premières secondes…" oninput="editV('${v.id}','hook',this.value)">
-        <div class="st-tools"><span class="flabel">Script</span>${!v.notes.trim() ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="useTemplate('${v.id}','${k}')">Structure ${k}</button>`).join('') : ''}<span class="sp"></span><span class="count" id="s-count">${countLine(v.notes)}</span></div>
+        <div class="st-tools"><span class="flabel">Script</span>${!v.notes.trim() ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="useTemplate('${v.id}','${k}')">Structure ${k}</button>`).join('') : ''}<span class="sp"></span><button class="chip mic" onclick="toggleDictation($('s-script'), '${v.id}', this)">${pixIcon('mic')}Dicter</button><span class="count" id="s-count">${countLine(v.notes)}</span></div>
         <textarea class="st-script" id="s-script" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." oninput="editV('${v.id}','notes',this.value);$('s-count').textContent=countLine(this.value)">${esc(v.notes)}</textarea>
       </div>`
     autoH($('s-title'))
@@ -1282,11 +1307,65 @@ function videoSheetHtml(v) {
   return `<input class="title-in" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
     <div style="margin-top:14px">${stageBlock(v)}</div>
     <div class="field"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
-    <div class="field"><label for="f-notes">Script et notes</label><textarea id="f-notes" placeholder="Plan, phrases clés, plans à filmer…" oninput="editV('${v.id}','notes',this.value)">${esc(v.notes)}</textarea>${v.notes.trim() ? `<button class="btn" style="align-self:flex-start;margin-top:4px" onclick="openPrompter('${v.id}')">Prompteur · ${countLine(v.notes)}</button>` : ''}</div>
+    <div class="field"><span class="flabel">Script</span><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span><span class="sc-m">${countLine(v.notes)} · toucher pour modifier</span>` : `<span class="sc-e">${pixIcon('mic')}Touche pour écrire ou dicter ton script</span>`}</button>${v.notes.trim() ? `<button class="btn" style="align-self:flex-start;margin-top:4px" onclick="openPrompter('${v.id}')">Prompteur</button>` : ''}</div>
     <div class="field"><span class="flabel">Inspirations · ${refsOf(v.id).length}</span>${refsBlock(v)}</div>
     ${detailsBlock(v)}
     <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
+/* ═════════ Écriture du script : plein écran sur mobile, dictée partout ═════════ */
+let writerId = null
+function openWriter(id) {
+  const v = vid(id); if (!v) return
+  writerId = id
+  $('w-title').textContent = v.title || 'Script'
+  $('w-text').value = v.notes
+  $('w-count').textContent = countLine(v.notes)
+  renderWriterBar()
+  $('writer').hidden = false; fitWriter()
+  const ta = $('w-text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
+}
+function renderWriterBar() {
+  const v = vid(writerId); if (!v) return
+  $('w-bar').innerHTML = `<button class="btn mic${dict ? ' on' : ''}" id="w-mic" onclick="toggleDictation($('w-text'), '${v.id}', this)">${pixIcon('mic')}${dict ? 'J\'écoute… toucher pour arrêter' : 'Dicter'}</button>`
+    + (!$('w-text').value.trim() ? Object.keys(TEMPLATES).map(k => `<button class="chip" onclick="writerTemplate('${k}')">Structure ${k}</button>`).join('') : '')
+    + `<button class="btn" onclick="writerNewPart()">＋ Nouvelle partie</button>`
+    + ($('w-text').value.trim() ? `<button class="btn" onclick="closeWriter();openPrompter('${v.id}')">Prompteur</button>` : '')
+}
+function writerSave() { const ta = $('w-text'); editV(writerId, 'notes', ta.value); $('w-count').textContent = countLine(ta.value) }
+function writerTemplate(k) { const ta = $('w-text'); ta.value = TEMPLATES[k]; writerSave(); renderWriterBar(); const p = ta.value.indexOf('\n') + 1; ta.focus(); ta.setSelectionRange(p, p) }
+function writerNewPart() { const ta = $('w-text'), p = ta.selectionEnd ?? ta.value.length, before = ta.value.slice(0, p).replace(/\s*$/, ''), ins = (before ? '\n\n' : '') + 'PARTIE\n'; ta.value = before + ins + ta.value.slice(p); const c = before.length + ins.length; ta.focus(); ta.setSelectionRange(c, c); writerSave() }
+function closeWriter() { if (dict) dict.stop(); if (writerId) { writerSave(); persist() } writerId = null; $('writer').hidden = true; $('writer').style.height = ''; $('writer').style.top = ''; if (sheetKind === 'video') renderSheet() }
+$('w-text').addEventListener('input', () => { writerSave(); if ($('w-text').value.length < 3) renderWriterBar() })
+// Le clavier de l'iPhone réduit la zone visible : on cale l'écran d'écriture dessus pour que la barre reste au-dessus du clavier
+function fitWriter() { const vv = window.visualViewport, w = $('writer'); if (!vv || w.hidden) return; w.style.height = vv.height + 'px'; w.style.top = vv.offsetTop + 'px' }
+window.visualViewport?.addEventListener('resize', fitWriter); window.visualViewport?.addEventListener('scroll', fitWriter)
+
+/* Dictée : la reconnaissance vocale du navigateur écrit à l'endroit du curseur */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition
+let dict = null
+function toggleDictation(ta, id, btn) {
+  if (dict) { dict.stop(); return }
+  if (!SpeechRec) { ta.focus(); return toast('Utilise le micro 🎙 de ton clavier pour dicter') }
+  const r = new SpeechRec(); r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true
+  const at = ta.selectionStart ?? ta.value.length, head = ta.value.slice(0, at), tail = ta.value.slice(at)
+  const sep = !head || /\s$/.test(head) ? '' : ' '
+  let done = ''
+  const cap = t => !head.trim() || /[.!?\n]\s*$/.test(head) ? t.charAt(0).toUpperCase() + t.slice(1) : t
+  r.onresult = e => {
+    let live = ''
+    for (let i = e.resultIndex; i < e.results.length; i++) { const tr = e.results[i][0].transcript; if (e.results[i].isFinal) done += (done && !/\s$/.test(done) ? ' ' : '') + tr.trim(); else live += tr }
+    const text = cap((done + (live ? (done ? ' ' : '') + live.trim() : '')).trim())
+    ta.value = head + sep + text + tail; const c = (head + sep + text).length; ta.setSelectionRange(c, c)
+    editV(id, 'notes', ta.value); const cnt = $('w-count'); if (cnt && ta.id === 'w-text') cnt.textContent = countLine(ta.value); const sc = $('s-count'); if (sc && ta.id === 's-script') sc.textContent = countLine(ta.value)
+  }
+  const stop = () => { dict = null; btn.classList.remove('on'); if (ta.id === 'w-text') renderWriterBar(); else btn.innerHTML = pixIcon('mic') + 'Dicter'; persist() }
+  r.onend = stop
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Autorise le micro pour dicter, ou utilise le micro 🎙 du clavier') }
+  try { r.start() } catch { return }
+  dict = r; buzz(15); btn.classList.add('on')
+  if (ta.id === 'w-text') renderWriterBar(); else btn.innerHTML = pixIcon('mic') + 'J\'écoute… cliquer pour arrêter'
+}
+
 /* Actions communes */
 let editT = null
 function editV(id, f, val) { const v = vid(id); if (!v) return; v[f] = val; touch(v); clearTimeout(editT); editT = setTimeout(() => { persist(); renderBehind() }, 500) }
@@ -1359,6 +1438,7 @@ const PIX_ICONS = {
   idee: ['.......aa.......', '..a..........a..', '.....YYYYYY.....', '....YHHYYYYY....', '...YHHYYYYYYS...', '.a.YHYYYYYYYS.a.', '...YYYYYYYYYS...', '...YYYYYYYYSS...', '....YYYYYYSS....', '.....YYYYSS.....', '......YYSS......', '.....WLLLLG.....', '.....GGGGGD.....', '.....WLLLLG.....', '......GGDD......', '................'],
   inspi: ['................', '.WWWWWWWWWWWWWW.', '.WBBBBBBBBBYYBL.', '.WBBBBBBBBBYYBL.', '.WbbbWWWbbbbbbL.', '.WbbWWWWWbbbbbL.', '.WbbbbbbbbbbbbL.', '.WbbbbbbbbgggbL.', '.WbbbbgggggggbL.', '.WgggggggvvgggL.', '.WggggggggggggL.', '.LLLLLLLLLLLLLL.', '.LLLLLLLLLLLLLL.', '.GGGGGGGGGGGGGG.', '................', '................'],
   note: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP.r.', '..PPPPPPPPPPPrR.', '..PllllllPPPrR..', '..PPPPPPPPPrR...', '..PllllllPTT....', '..PPPPPPPD......', '..GGGGGGGGGGG...', '................', '................', '................'],
+  mic: ['................', '......LLLL......', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....LLLLLG.....', '..G..GGGGGD..G..', '..G...GGGG...G..', '...G........G...', '....GGGGGGGG....', '.......GG.......', '.......GG.......', '.....DDDDDD.....', '................', '................'],
   photo: ['................', '................', '....LLL.........', '..WWWWWWWWWWWW..', '..WLLLLLLLLLrL..', '..WLLLBBBBLLLG..', '..WLLBbbBBBLLG..', '..WLLBbBBBNLLG..', '..WLLBBBBNNLLG..', '..WLLLBNNNLLLG..', '..LGGGGGGGGGGG..', '................', '................', '................', '................', '................'],
 }
 function pixIcon(name) {
@@ -1429,6 +1509,7 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase()
   if (mod && k === 'k') { e.preventDefault(); $('pal-bg').hidden ? openPalette() : closePalette(); return }
   if (e.key === 'Escape') {
+    if (!$('writer').hidden) return closeWriter()
     if (!$('pal-bg').hidden) return closePalette()
     if (!$('prompter').hidden) return closePrompter()
     if (!$('rec').hidden) return closeRec()
