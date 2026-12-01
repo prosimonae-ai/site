@@ -476,6 +476,22 @@
   .plan-row small { color: var(--muted); font-weight: 500; }
   .set-body { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
   /* Fiche vidéo : blocs blancs sur fond gris, couleurs franches */
+  /* Ajout (idée, inspiration, note), planning, inspiration : même verre sombre que la fiche vidéo */
+  .sheet.vsheet h2 { color: #fff; }
+  .sheet.vsheet .field > label { color: rgba(255,255,255,.6); }
+  .sheet.vsheet .field input, .sheet.vsheet .field textarea, .sheet.vsheet .field select { background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; }
+  .sheet.vsheet .field input:focus, .sheet.vsheet .field textarea:focus, .sheet.vsheet .field select:focus { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.12); }
+  .sheet.vsheet input::placeholder, .sheet.vsheet textarea::placeholder { color: rgba(255,255,255,.35); }
+  .sheet.vsheet .add-kind button { background: rgba(255,255,255,.07); color: rgba(255,255,255,.7); }
+  .sheet.vsheet .add-kind button.on { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.55); color: #fff; }
+  .sheet.vsheet .big-btn { background: var(--rec); color: #fff; box-shadow: 0 10px 26px rgba(255,59,48,.3); }
+  .sheet.vsheet .big-btn.soft { background: rgba(255,255,255,.1); box-shadow: none; }
+  .sheet.vsheet .big-btn.ok { background: var(--s5); box-shadow: 0 10px 26px rgba(22,184,118,.3); }
+  .sheet.vsheet .plan-row { border-bottom-color: rgba(255,255,255,.08); color: #fff; }
+  .sheet.vsheet .plan-row small { color: rgba(255,255,255,.5); }
+  .sheet.vsheet .preview-note { background: rgba(255,240,168,.12); color: #fff; }
+  .sheet.vsheet .preview-img { background: rgba(255,255,255,.06); }
+  .sheet.vsheet .danger { color: #ff6b63; }
   /* Fiche vidéo : tout en noir, comme la barre du bas */
   /* Les fenêtres blanches gardent des contrôles clairs */
   .sheet:not(.vsheet), .pal, .rpanel, .side, .st-side, body[data-view="studio"] main { color-scheme: light; }
@@ -1782,7 +1798,7 @@ let addKind = 'idee', addVideo = null
 function openAdd(kind, videoId) { addKind = kind || (view === 'carnet' ? 'inspi' : 'idee'); addVideo = videoId || null; openSheet('add') }
 function openSheet(kind, id) {
   sheetKind = kind; openId = kind === 'video' || kind === 'ref' ? id : null
-  $('sheet').classList.toggle('vsheet', kind === 'video')
+  $('sheet').classList.add('vsheet') // toutes les fenêtres en verre sombre, comme la fiche vidéo
   renderSheet()
   const sh = $('sheet'); sh.classList.add('show'); $('sheet-bg').classList.add('show'); sh.scrollTop = 0
   if (!document.body.classList.contains('locked')) { document.body.dataset.scroll = window.scrollY; document.body.style.top = -window.scrollY + 'px'; document.body.classList.add('locked') }
@@ -1792,7 +1808,7 @@ function closeSheet(keepLock) {
   if (writerId) closeWriter(true)
   if (sheetKind === 'video') dropEmptyVideo(openId)
   sheetKind = null; openId = null
-  $('sheet').classList.remove('show', 'vsheet'); $('sheet-bg').classList.remove('show')
+  $('sheet').classList.remove('show'); $('sheet-bg').classList.remove('show')
   if (!keepLock) { const y = +(document.body.dataset.scroll || 0); document.body.classList.remove('locked'); document.body.style.top = ''; window.scrollTo(0, y) }
   document.activeElement && document.activeElement.blur && document.activeElement.blur(); render()
 }
