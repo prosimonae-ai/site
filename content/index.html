@@ -378,6 +378,30 @@
   .plan-row span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .plan-row small { color: var(--muted); font-weight: 500; }
   .set-body { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+  /* Fiche vidéo : blocs blancs sur fond gris, couleurs franches */
+  .sheet.vsheet { background: #f3f4f7; }
+  .vs-title { width: 100%; border: 0; outline: 0; background: none; font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -.025em; line-height: 1.1; padding: 4px 2px 0; }
+  .vs-title::placeholder { color: var(--faint); }
+  .vs-card { background: #fff; border-radius: 18px; padding: 14px 16px; margin-top: 12px; box-shadow: 0 1px 2px rgba(20,20,30,.04); }
+  .vs-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .vs-h b { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #4a4a55; }
+  .vs-h span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .stage-pick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px -18px 0; padding: 2px 18px 4px; }
+  .stage-pick::-webkit-scrollbar { display: none; }
+  .sp-chip { flex: 0 0 auto; padding: 9px 13px; border-radius: 12px; font-weight: 700; font-size: 14px; border: 0; background: color-mix(in srgb, var(--c) 16%, #fff); color: color-mix(in srgb, var(--c) 65%, #141416); }
+  .sp-chip.on { background: var(--c); color: var(--fg); box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 40%, transparent); }
+  .pf-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pf-chip { padding: 8px 13px; border-radius: 12px; font-weight: 700; font-size: 14px; background: #fff; color: color-mix(in srgb, var(--c) 80%, #141416); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 30%, #fff); }
+  .pf-chip.on { background: var(--c); color: #fff; box-shadow: none; }
+  .hook-in { width: 100%; border: 0; outline: 0; background: none; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.4; padding: 4px 0 4px 14px; border-left: 3px solid var(--rec); color: #26262b; }
+  .hook-in::placeholder { color: var(--faint); font-style: italic; }
+  .vs-card .script-card { background: #f6f6f9; }
+  .info-row { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .info-row:first-of-type { border-top: 0; padding-top: 2px; }
+  .info-row .flabel { color: #4a4a55; }
+  .info-row input[type=date] { background: #f6f6f9; border: 0; border-radius: 12px; padding: 11px 12px; font-size: 16px; outline: 0; width: 100%; }
+  .ref-add { aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--soft2); color: var(--muted); font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
+  .vs-del { display: block; margin: 18px auto 4px; color: var(--muted); font-size: 14px; font-weight: 600; padding: 10px; }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + 16px); transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
@@ -510,6 +534,7 @@
     .prog-grid > * { margin: 0 !important; }
     .p-stats { grid-column: span 12; } .p-stats.card-w { background: none; border: 0; padding: 0; } .p-cal { grid-column: span 8; } .p-day { grid-column: span 4; }
     .p-day .day-detail .dd-h { margin-top: 0; }
+    .stage-pick { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
     .cday { aspect-ratio: auto; min-height: 104px; align-items: stretch; justify-content: flex-start; padding: 6px; border-radius: 14px; gap: 4px; }
     .cday .dn { align-self: flex-start; font-size: 13px; }
     .cday:hover { border-color: var(--soft2); }
@@ -1342,23 +1367,24 @@ function checklistHtml(v) {
     <form class="add-step" data-vid="${v.id}" onsubmit="addStep(event,'${v.id}')"><input placeholder="Ajouter une étape…" autocomplete="off"><button class="btn" type="submit">Ajouter</button></form></div>`
 }
 function stageBlock(v) {
-  return `<div class="field"><span class="flabel">Étape</span><div class="chips">${STAGES.map((st, i) => `<button class="chip${v.stage === i ? ' on' : ''}" onclick="setVStage('${v.id}',${i})"><i style="background:${st.color}"></i>${st.name}</button>`).join('')}</div>${v.stage === LIVE && v.publishedAt ? `<p class="hint">En ligne depuis le ${fmtDate(v.publishedAt)} 🎉</p>` : ''}</div>`
+  return `<div class="stage-pick">${STAGES.map((st, i) => `<button class="sp-chip${v.stage === i ? ' on' : ''}" style="--c:${st.hex};--fg:${i === 0 ? '#141416' : '#fff'}" onclick="setVStage('${v.id}',${i})">${st.name}</button>`).join('')}</div>${v.stage === LIVE && v.publishedAt ? `<p class="hint" style="margin-top:6px">En ligne depuis le ${fmtDate(v.publishedAt)} 🎉</p>` : ''}`
 }
+const PLATFORM_COL = { YouTube: '#ff0033', TikTok: '#111114', Instagram: '#d62976', LinkedIn: '#0a66c2' }
 const platsOf = v => Array.isArray(v.platforms) ? v.platforms : v.platform ? [v.platform] : []
 const platLabel = v => platsOf(v).join(' · ')
 function detailsBlock(v) {
-  const fmt = FORMATS.map(x => `<button class="chip${x === v.format ? ' on' : ''}" onclick="setField('${v.id}','format','${x}')">${esc(x)}</button>`).join('')
-  const pl = PLATFORMS.map(x => `<button class="chip${platsOf(v).includes(x) ? ' on' : ''}" onclick="togglePlatform('${v.id}','${x}')">${esc(x)}</button>`).join('')
-  return `<div class="field"><span class="flabel">Plateformes</span><div class="chips">${pl}</div></div>
-    <div class="field"><span class="flabel">Format</span><div class="chips">${fmt}</div></div>
-    <div class="field"><label for="due-${v.id}">Date de publication visée</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)"></div>`
+  const fmt = FORMATS.map(x => `<button class="${x === v.format ? 'on' : ''}" onclick="setField('${v.id}','format','${x}')">${esc(x)}</button>`).join('')
+  const pl = PLATFORMS.map(x => `<button class="pf-chip${platsOf(v).includes(x) ? ' on' : ''}" style="--c:${PLATFORM_COL[x]}" onclick="togglePlatform('${v.id}','${x}')">${esc(x)}</button>`).join('')
+  return `<div class="info-row"><span class="flabel">Plateformes</span><div class="pf-pick">${pl}</div></div>
+    <div class="info-row"><span class="flabel">Format</span><div class="seg" style="flex-wrap:wrap">${fmt}</div></div>
+    <div class="info-row"><label class="flabel" for="due-${v.id}">Date de publication</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)"></div>`
 }
 function togglePlatform(id, x) { const v = vid(id); if (!v) return; const l = platsOf(v); v.platforms = l.includes(x) ? l.filter(y => y !== x) : PLATFORMS.filter(y => y === x || l.includes(y)); delete v.platform; touch(v); persist(); refreshOpen(); renderBehind() }
 function refsBlock(v) {
   const rs = refsOf(v.id), others = refs().filter(r => !r.videoId)
-  return `${rs.length ? `<div class="ref-thumbs">${rs.map(r => { const img = r.img || PREVIEWS[r.id]; return `<button onclick="openRef('${r.id}')" title="${esc(r.title || r.note || '')}" class="${r.kind === 'note' && !img ? 'note-th' : ''}">${img ? `<img src="${esc(img)}" alt="">` : r.kind === 'note' ? esc((r.note || '').slice(0, 60)) : '🔗'}</button>` }).join('')}</div>` : ''}
+  return `<div class="ref-thumbs">${rs.map(r => { const img = r.img || PREVIEWS[r.id]; return `<button onclick="openRef('${r.id}')" title="${esc(r.title || r.note || '')}" class="${r.kind === 'note' && !img ? 'note-th' : ''}">${img ? `<img src="${esc(img)}" alt="">` : r.kind === 'note' ? esc((r.note || '').slice(0, 60)) : '🔗'}</button>` }).join('')}<button class="ref-add" onclick="openAdd('inspi','${v.id}')" aria-label="Ajouter une inspiration">＋</button></div>
     <div class="drop-zone desk-only" ondragover="event.preventDefault();this.classList.add('dropping')" ondragleave="this.classList.remove('dropping')" ondrop="this.classList.remove('dropping');if(handleDrop(event,{videoId:'${v.id}'}))event.preventDefault()">Glisse ici des images ou des liens</div>
-    <div class="row-btns" style="margin-top:8px"><button class="btn" onclick="openAdd('inspi','${v.id}')">＋ Inspiration</button><button class="btn" onclick="openAdd('note','${v.id}')">＋ Note</button>${others.length ? `<select class="btn" style="border:0;max-width:100%" onchange="if(this.value){linkRef(this.value,'${v.id}')}"><option value="">Lier depuis le carnet…</option>${others.slice(0, 60).map(r => `<option value="${r.id}">${esc((r.title || r.note || domain(r.url) || 'Sans titre').slice(0, 50))}</option>`).join('')}</select>` : ''}</div>`
+    <div class="row-btns" style="margin-top:10px"><button class="btn" onclick="openAdd('note','${v.id}')">＋ Note</button>${others.length ? `<select class="btn" style="border:0;max-width:100%" onchange="if(this.value){linkRef(this.value,'${v.id}')}"><option value="">Lier depuis le carnet…</option>${others.slice(0, 60).map(r => `<option value="${r.id}">${esc((r.title || r.note || domain(r.url) || 'Sans titre').slice(0, 50))}</option>`).join('')}</select>` : ''}</div>`
 }
 /* Studio d'écriture (ordinateur) */
 function renderStudio(full) {
@@ -1380,8 +1406,8 @@ function renderStudioSide() {
   const v = vid(studioId); if (!v) return
   const side = $('st-side'); if (side.contains(document.activeElement) && typing(document.activeElement)) return
   side.innerHTML = `<div style="margin-top:4px">${stageBlock(v)}</div>
-    <div class="label"><span>Références · ${refsOf(v.id).length}</span></div>${refsBlock(v)}
-    <div class="label"><span>Détails</span></div>${detailsBlock(v)}
+    <div class="label"><span>Inspirations · ${refsOf(v.id).length}</span></div>${refsBlock(v)}
+    <div class="label"><span>Infos</span></div>${detailsBlock(v)}
     <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
 const countLine = t => { const n = words(t); return n ? `${plural(n, 'mot')} · ${speakTime(n)}` : '' }
@@ -1389,13 +1415,14 @@ const autoH = el => { if (!el) return; el.style.height = 'auto'; el.style.height
 function useTemplate(id, k) { const v = vid(id); v.notes = TEMPLATES[k]; touch(v); persist(); renderStudio(true); const s = $('s-script'), p = s.value.indexOf('\n') + 1; s.focus(); s.setSelectionRange(p, p) }
 /* Feuille vidéo (mobile) */
 function videoSheetHtml(v) {
-  return `<input class="title-in" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
-    <div style="margin-top:14px">${stageBlock(v)}</div>
-    <div class="field"><label for="f-hook">Accroche (les 3 premières secondes)</label><input id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
-    <div class="field"><span class="flabel">Script</span><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span><span class="sc-m">${countLine(v.notes)} · toucher pour modifier</span>` : `<span class="sc-e">${pixIcon('mic')}Touche pour écrire ou dicter ton script</span>`}</button>${v.notes.trim() ? `<button class="btn" style="align-self:flex-start;margin-top:4px" onclick="openPrompter('${v.id}')">Prompteur</button>` : ''}</div>
-    <div class="field"><span class="flabel">Inspirations · ${refsOf(v.id).length}</span>${refsBlock(v)}</div>
-    ${detailsBlock(v)}
-    <button class="danger" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
+  const n = refsOf(v.id).length
+  return `<input class="vs-title" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
+    ${stageBlock(v)}
+    <div class="vs-card"><div class="vs-h"><b>Accroche</b><span>3 premières secondes</span></div><input class="hook-in" id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
+    <div class="vs-card"><div class="vs-h"><b>Script</b><span>${countLine(v.notes)}</span></div><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span><span class="sc-m">Toucher pour modifier</span>` : `<span class="sc-e">${pixIcon('mic')}Touche pour écrire ou dicter ton script</span>`}</button>${v.notes.trim() ? `<button class="btn" style="margin-top:10px" onclick="openPrompter('${v.id}')">Prompteur</button>` : ''}</div>
+    <div class="vs-card"><div class="vs-h"><b>Inspirations</b><span>${n || ''}</span></div>${refsBlock(v)}</div>
+    <div class="vs-card"><div class="vs-h"><b>Infos</b></div>${detailsBlock(v)}</div>
+    <button class="vs-del" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
 }
 /* ═════════ Écriture du script (mobile) : le panneau de la vidéo s'agrandit et devient l'éditeur ═════════ */
 let writerId = null, writerScroll = 0
@@ -1499,6 +1526,7 @@ let addKind = 'idee', addVideo = null
 function openAdd(kind, videoId) { addKind = kind || (view === 'carnet' ? 'inspi' : 'idee'); addVideo = videoId || null; openSheet('add') }
 function openSheet(kind, id) {
   sheetKind = kind; openId = kind === 'video' || kind === 'ref' ? id : null
+  $('sheet').classList.toggle('vsheet', kind === 'video')
   renderSheet()
   const sh = $('sheet'); sh.classList.add('show'); $('sheet-bg').classList.add('show'); sh.scrollTop = 0
   if (!document.body.classList.contains('locked')) { document.body.dataset.scroll = window.scrollY; document.body.style.top = -window.scrollY + 'px'; document.body.classList.add('locked') }
@@ -1508,7 +1536,7 @@ function closeSheet(keepLock) {
   if (writerId) closeWriter(true)
   if (sheetKind === 'video') dropEmptyVideo(openId)
   sheetKind = null; openId = null
-  $('sheet').classList.remove('show'); $('sheet-bg').classList.remove('show')
+  $('sheet').classList.remove('show', 'vsheet'); $('sheet-bg').classList.remove('show')
   if (!keepLock) { const y = +(document.body.dataset.scroll || 0); document.body.classList.remove('locked'); document.body.style.top = ''; window.scrollTo(0, y) }
   document.activeElement && document.activeElement.blur && document.activeElement.blur(); render()
 }
