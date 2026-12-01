@@ -129,6 +129,11 @@
   .desk-only { display: none !important; }
   #sky { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
+  /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
+  main { position: relative; z-index: 1; }
+  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(250,250,252,.68); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); transition: opacity .35s ease; }
+  body.sky-dark #sky-veil { background: rgba(250,250,252,.8); }
+  body[data-view="home"] #sky-veil { opacity: 0; }
   #v-home.dark h1, #v-home.dark .brand { color: #fff; }
   #v-home.dark .ctx { background: rgba(0,0,0,.32); }
   #v-home.dark .resume, #v-home.dark .geo-ask { color: rgba(255,255,255,.85); background: rgba(0,0,0,.28); }
@@ -457,7 +462,7 @@
     .pal .foot.desk-only { display: flex !important; }
     .app { display: grid; grid-template-columns: var(--sbw) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
     .app.collapsed { --sbw: 76px; }
-    #sky { left: var(--sbw); width: auto; }
+    #sky, #sky-veil { left: var(--sbw); width: auto; }
     .side { z-index: 5; }
     .side { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); background: #fff; overflow: hidden; }
     .side .brand { padding: 6px 10px 18px; white-space: nowrap; font-family: var(--display); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
@@ -603,8 +608,10 @@
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
-<body>
+<body data-view="home">
 <div class="app" id="app">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="sky-veil" aria-hidden="true"></div>
 
 <!-- ═══ BARRE LATÉRALE (ordinateur) ═══ -->
 <aside class="side" id="side">
@@ -631,7 +638,6 @@
 <main>
 <!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
 <section class="view active" id="v-home">
-  <canvas id="sky" aria-hidden="true"></canvas>
   <div class="hero-simple">
     <div id="ctx"></div>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
@@ -840,7 +846,7 @@ function go(v) {
   if (v === 'settings' && view !== 'settings') prevView = view === 'studio' ? 'videos' : view
   if (v !== 'studio') studioId = null
   if (v !== 'carnet') closePanel(true)
-  view = v
+  view = v; document.body.dataset.view = v
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
   document.querySelectorAll('#side-nav button, #tabbar button[data-v], .side .foot button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
   if (v !== 'home') { $('v-home').classList.remove('dark'); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff') }
@@ -1014,7 +1020,7 @@ const Sky = {
   fx(m) { return m.includes('pluie') ? 'pluie' : m.includes('neige') ? 'neige' : m.includes('orage') ? 'orage' : null },
   dark(m) { return m.startsWith('nuit') || m === 'orage' },
   set(mode) {
-    $('v-home').classList.toggle('dark', this.dark(mode))
+    $('v-home').classList.toggle('dark', this.dark(mode)); document.body.classList.toggle('sky-dark', this.dark(mode))
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.dark(mode) ? '#10183a' : '#ffffff')
     if (mode === this.mode && this.raf) return
     this.mode = mode; this.resize(); this.seed(); this.start()
@@ -1041,7 +1047,7 @@ const Sky = {
     cancelAnimationFrame(this.raf)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const loop = ts => {
-      if (view !== 'home' || document.hidden) { this.raf = 0; return }
+      if (document.hidden) { this.raf = 0; return }
       const dt = Math.min(3, (ts - (this.last || ts)) / 16.7); this.last = ts; this.t += dt
       this.draw(dt); this.raf = still ? 0 : requestAnimationFrame(loop)
     }
@@ -1146,8 +1152,8 @@ const Sky = {
     if (!this.dark(m)) { const f = X.createLinearGradient(0, H * .72, 0, H); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(255,255,255,.92)'); X.fillStyle = f; X.fillRect(0, H * .72, W, H * .28) }
   },
 }
-window.addEventListener('resize', () => { if (view === 'home' && Sky.mode) { Sky.resize(); Sky.seed() } })
-document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && Sky.mode) Sky.start() })
+window.addEventListener('resize', () => { if (Sky.mode) { Sky.resize(); Sky.seed() } })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Sky.mode) Sky.start() })
 function renderHome() {
   refreshCtx()
   const c = prefs.geo && prefs.ctx && now() - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
