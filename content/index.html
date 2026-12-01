@@ -156,7 +156,7 @@
   /* ── Cartes vidéos ── */
   .vcard { width: 100%; text-align: left; display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 8px; position: relative; transition: transform .12s, border-color .15s, box-shadow .15s; }
   .vcard:active { transform: scale(.98); }
-  .vcard .t { font-weight: 700; font-size: 16px; line-height: 1.25; padding-right: 24px; }
+  .vcard .t { font-weight: 700; font-size: 16px; line-height: 1.25; padding-right: 30px; }
   .vcard .h { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.35; }
   .vcard .m { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); font-weight: 500; flex-wrap: wrap; }
   .vcard .bar { flex: 1; min-width: 50px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; }
@@ -401,6 +401,9 @@
   .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .cal-legend b { width: 12px; height: 12px; border-radius: 4px; background: #ffc2bb; display: inline-block; }
   .day-detail .dd-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 2px 10px; }
+  .dd-item { position: relative; }
+  .dd-un { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; background: rgba(20,20,22,.07); color: #4a4a55; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 2; }
+  .dd-un:active { background: rgba(20,20,22,.15); }
   .day-detail .dd-h b { font-family: var(--display); font-size: 18px; text-transform: capitalize; }
   .plan-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 4px; border-bottom: 1px solid var(--line); font-weight: 600; }
   .plan-row span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1368,11 +1371,12 @@ function dayDetailHtml() {
   const k = calSel, { due, pub } = dayItems(k), n = activeDays().get(k) || 0
   const label = new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return `<div class="day-detail"><div class="dd-h"><b>${label}</b></div>
-    ${pub.map(card).join('')}${due.map(card).join('')}
+    ${pub.map(card).join('')}${due.map(v => `<div class="dd-item">${card(v)}<button class="dd-un" onclick="unplan('${v.id}')" aria-label="Retirer du planning">✕</button></div>`).join('')}
     <button class="add-card" onclick="planOn('${k}')">＋ Prévoir une vidéo</button></div>`
 }
 function planOn(k) { planDay = k; openSheet('plan') }
 function planPick(id) { const v = vid(id); if (!v) return; v.due = planDay; touch(v); persist(); closeSheet(); calSel = planDay; toast(`« ${v.title || 'Vidéo'} » prévue le ${fmtDate(new Date(planDay + 'T12:00').getTime())}`) }
+function unplan(id) { const v = vid(id); if (!v) return; v.due = ''; touch(v); persist(); render(); refreshOpen(); toast("Retirée du planning") }
 function planNew() { const v = newV(''); v.due = planDay; persist(); closeSheet(true); openVideo(v.id, true) }
 function renderProgress() {
   const box = (cls, inner) => `<div class="${cls}${isDesk() ? ' card-w' : ''}">${inner}</div>`
@@ -1428,7 +1432,7 @@ function detailsBlock(v) {
   const pl = PLATFORMS.map(x => `<button class="pf-chip${platsOf(v).includes(x) ? ' on' : ''}" style="--c:${PLATFORM_COL[x]}" onclick="togglePlatform('${v.id}','${x}')">${esc(x)}</button>`).join('')
   return `<div class="info-row"><span class="flabel">Plateformes</span><div class="pf-pick">${pl}</div></div>
     <div class="info-row"><span class="flabel">Format</span><div class="seg" style="flex-wrap:wrap">${fmt}</div></div>
-    <div class="info-row"><label class="flabel" for="due-${v.id}">Date de publication</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)"></div>`
+    <div class="info-row"><label class="flabel" for="due-${v.id}">Date de publication</label><input id="due-${v.id}" type="date" value="${esc(v.due)}" onchange="setField('${v.id}','due',this.value)">${v.due ? `<button class="btn" style="align-self:flex-start" onclick="unplan('${v.id}')">Retirer la date</button>` : ''}</div>`
 }
 function togglePlatform(id, x) { const v = vid(id); if (!v) return; const l = platsOf(v); v.platforms = l.includes(x) ? l.filter(y => y !== x) : PLATFORMS.filter(y => y === x || l.includes(y)); delete v.platform; touch(v); persist(); refreshOpen(); renderBehind() }
 function refsBlock(v) {
