@@ -92,6 +92,19 @@
   .p-stats .st-live { --c: #2f6fe0; --t: #e3edff; }
   .p-stats .pix { width: 32px; height: 32px; margin-bottom: 2px; }
   .p-stats .st-fire:not(.on) .pix { filter: grayscale(1); opacity: .5; }
+  /* Flamme pixel : elle s'allume en arrivant sur Progrès, puis crépite en boucle */
+  .fire-anim { position: relative; width: 32px; height: 32px; margin-bottom: 2px; transform-origin: 50% 90%; animation: ignite .7s steps(6) .25s backwards; }
+  .fire-anim .pix { position: absolute; inset: 0; margin: 0; }
+  .fire-anim .pix:nth-of-type(1) { animation: flickA .5s steps(1) infinite; }
+  .fire-anim .pix:nth-of-type(2) { animation: flickB .5s steps(1) infinite; }
+  @keyframes flickA { 0% { visibility: visible; } 50% { visibility: hidden; } }
+  @keyframes flickB { 0% { visibility: hidden; } 50% { visibility: visible; } }
+  @keyframes ignite { 0% { transform: scale(.2, 0); } 50% { transform: scale(1.15, 1.35); } 75% { transform: scale(.92, .9); } 100% { transform: none; } }
+  .fire-anim i { position: absolute; width: 4px; height: 4px; left: 14px; top: 6px; background: #ffe066; opacity: 0; }
+  .st-fire.on .fire-anim i { animation: spark 1.5s steps(6) infinite; }
+  .st-fire.on .fire-anim i:nth-of-type(2) { left: 8px; background: #ff8a1f; animation-delay: .5s; }
+  .st-fire.on .fire-anim i:nth-of-type(3) { left: 21px; animation-delay: 1s; }
+  @keyframes spark { 0% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
   .p-stats .stat b { font-size: 40px; color: #141416; line-height: 1; }
   .p-stats .stat b small { font-size: 18px; color: var(--c); font-weight: 800; }
   .p-stats .stat span { font-size: 13px; font-weight: 700; color: var(--c); line-height: 1.2; }
@@ -890,7 +903,7 @@ function ringSvg(p, color) {
 }
 function statsHtml() {
   const st = streak(), pw = publishedThisWeek(), g = S.settings.weeklyGoal || 1, live = videos().filter(v => v.stage === LIVE).length, done = pw >= g
-  return `<div class="stat st-fire${st ? ' on' : ''}">${pixIcon('fire')}<b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
+  return `<div class="stat st-fire${st ? ' on' : ''}"><span class="fire-anim">${pixIcon('fire')}${pixIcon('fire2')}<i></i><i></i><i></i></span><b>${st}</b><span>${st > 1 ? 'jours' : 'jour'} d'affilée</span></div>
     <div class="stat st-week${done ? ' on' : ''}">${pixIcon('cal')}<b>${pw}<small>/${g}</small></b><span>${done ? 'objectif atteint' : 'cette semaine'}</span></div>
     <div class="stat st-live">${pixIcon('live')}<b>${live}</b><span>${live > 1 ? 'vidéos' : 'vidéo'} en ligne</span></div>`
 }
@@ -1653,6 +1666,7 @@ const PIX_ICONS = {
   inspi: ['................', '.WWWWWWWWWWWWWW.', '.WBBBBBBBBBYYBL.', '.WBBBBBBBBBYYBL.', '.WbbbWWWbbbbbbL.', '.WbbWWWWWbbbbbL.', '.WbbbbbbbbbbbbL.', '.WbbbbbbbbgggbL.', '.WbbbbgggggggbL.', '.WgggggggvvgggL.', '.WggggggggggggL.', '.LLLLLLLLLLLLLL.', '.LLLLLLLLLLLLLL.', '.GGGGGGGGGGGGGG.', '................', '................'],
   note: ['................', '..PPPPPPPPPF....', '..PlllllllPFF...', '..PPPPPPPPPPP...', '..PllllllllPP...', '..PPPPPPPPPPP...', '..PllllllPPPP.r.', '..PPPPPPPPPPPrR.', '..PllllllPPPrR..', '..PPPPPPPPPrR...', '..PllllllPTT....', '..PPPPPPPD......', '..GGGGGGGGGGG...', '................', '................', '................'],
   fire: ['................', '.......r........', '......rr........', '......rrr.......', '.....rrOr...r...', '.....rOOrr.rr...', '....rrOOOrrrr...', '....rOOYOOrrr...', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
+  fire2: ['................', '........r.......', '........rr......', '.......rrr......', '...r...rOrr.....', '...rr.rrOOr.....', '...rrrrOOOrr....', '...rrrOOYOOr....', '...rrOYYYOOrr...', '...rOOYYYYOOr...', '...rOYYHHYYOr...', '...rOYHHHHYOr...', '...rOOYHHYOOr...', '....rOOYYOOr....', '.....rrrrrr.....', '................'],
   cal: ['................', '................', '................', '..rrrrrrrrrrrr..', '..rrrrrrrrrrrr..', '..RRRRRRRRRRRR..', '..WWWWWWWWWWWW..', '..WGGWWGGWWGGW..', '..WGGWWGGWWGGW..', '..WWWWWWWWWWWW..', '..WGGWWrrWWGGW..', '..WGGWWrrWWGGW..', '..WWWWWWWWWWWW..', '................', '................', '................'],
   live: ['................', '................', '...bbbbbbbbbb...', '..bBBBBBBBBBBb..', '..BBBBWBBBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWWWBBBB..', '..BBBBWWWBBBBB..', '..BBBBWWBBBBBB..', '..BBBBWBBBBBBB..', '..NBBBBBBBBBBN..', '...NNNNNNNNNN...', '................', '.....NNNNNN.....', '................'],
   mic: ['................', '......LLLL......', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....WLLLLG.....', '.....LLLLLG.....', '..G..GGGGGD..G..', '..G...GGGG...G..', '...G........G...', '....GGGGGGGG....', '.......GG.......', '.......GG.......', '.....DDDDDD.....', '................', '................'],
