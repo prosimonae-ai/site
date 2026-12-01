@@ -1,0 +1,6 @@
+# Fichiers qui n'ont pas besoin d'être en ligne : chaque mise en ligne en est plus légère
+home-app/
+.github/
+._*
+**/._*
+*.bak
