@@ -1186,6 +1186,52 @@ const SC_SPR = {
   parasol: ['..ooooo..', '.ooKooKo.', 'oKooKooKo', '....t....', '....t....', '....t....'],
   barriere: ['f.f.f.f.f', 'fffffffff', 'f.f.f.f.f'],
 }
+const HOUSE = [
+  '........................................CCCC..............',
+  '.......................................CCCCCC.............',
+  '........................................cccC..............',
+  '............................FqF.........cccC..............',
+  '..........................FqQRRRF.......cccC..............',
+  '........................FQQQQQQQQQF.....cccC..............',
+  '......................FqqRQRRRQRRRQRF...cccC..............',
+  '....................FqQRRRQRRRQRRRQRRRF.cccC..............',
+  '..................FQQQQQQQQQFFQQQQQQQQQQFccC..............',
+  '................FqqRQRRRQRRFxwFRQRRRQRRRQRFC..............',
+  '..............FqQRRRQRRRQRRFwwFRQRRRQRRRQRRRF.............',
+  '............FQQQQQQQQQQQQQQQFFQQQQQQQQQQQQQQQQF...........',
+  '..........FqqRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRF.........',
+  '........FqQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRF.......',
+  '......FQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQF.....',
+  '....FqqRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRF...',
+  '..FqQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRQRRRF.',
+  '..FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..',
+  '...UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU...',
+  '....WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWVVVV....',
+  '....WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWVVVV....',
+  '....UUnnnFFFFFFFFFnnnUUUUUUUUUUUUUUUUnnnFFFFFFFFFnnnVV....',
+  '....WWnNnFowwFwwoFnNnWWWFFFFFFFFFFWWWnNnFowwFwwoFnNnVV....',
+  '....WWnnnFowwFxwoFnnnWWWFddddddddFWWWnnnFowwFxwoFnnnVV....',
+  '....UUnNnFwwwFwwwFnNnUCUFdxwFFwwdFUCUnNnFwwwFwwwFnNnVV....',
+  '....WWnnnFFFFFFFFFnnnWkWFdwwFFwwdFWkWnnnFFFFFFFFFnnnVV....',
+  '....WWnNnFwxwFwwwFnNnWkWFdwwFFwwdFWkWnNnFwxwFwwwFnNnVV....',
+  '....UUnnnFwwwFwwwFnnnUUUFddddddddFUUUnnnFwwwFwwwFnnnVV....',
+  '....WWnNnFwwwFwwwFnNnWWWFdeeeeeedFWWWnNnFwwwFwwwFnNnVV....',
+  '....WWnnnFFFFFFFFFnnnWWWFdeeeeeedFWWWnnnFFFFFFFFFnnnVV....',
+  'mmr.UUUUpgygpgpgygpUUUUUFdeeeeeedFUUUUUpgygpgpgygpVVVV....',
+  'mmm.WWWhhhggbbbbbbbWWWWWFdeeeeekdFWWWWWbbbbbbbhhhggVVV....',
+  'mmm.WWhhhhggvbbbbbbWWWWWFdeeeeeedFWWWWWbbbbbbhhhhggvVV....',
+  '.t..UgpgggggvvUUUUUUUUUUFdeeeeeedFUUUUUUUUUUgpgggggvvhhgv.',
+  '.t..WgggggpgvvWWWWWWWWWWFdeeeeeedFWWWWWWWWWWgggygggvvhhgv.',
+  '.t..ggggygggvvvSSSSSSSSSFddddddddFSSSSSSSSSggggggpgvggpgvv',
+  '.t..ggggggggvvv........ssssssssssss........ggggggggvggggvv',
+  '.t..ggggggggvvv.......SSSSSSSSSSSSSS.......ggggggggvggggvv',
+]
+const HOUSE_COL = {
+  R: [201, 74, 59], Q: [160, 56, 48], q: [226, 108, 86], F: [252, 248, 240], W: [246, 234, 212], U: [232, 216, 190], V: [214, 196, 170],
+  c: [170, 120, 100], C: [128, 88, 74], n: [86, 166, 126], N: [62, 134, 100], b: [130, 86, 58], p: [255, 120, 150], y: [255, 214, 90],
+  g: [79, 185, 133], v: [47, 125, 88], h: [127, 209, 164], d: [150, 92, 56], e: [124, 74, 44], s: [200, 200, 208], S: [165, 165, 178],
+  m: [80, 120, 200], r: [255, 59, 48], t: [110, 80, 60],
+}
 const scHash = (i, k = 1) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x) }
 function sceneOf() {
   const q = new URLSearchParams(location.search).get('lieu'); if (q) return q
@@ -1200,12 +1246,15 @@ function drawScene(place, put, lw, lh, dark, t) {
   const night = c => dark ? [c[0] * .42, c[1] * .48, c[2] * .62] : c
   const lit = [255, 216, 102], win = dark ? lit : [143, 182, 227]
   // dessins agrandis ×2 (un pixel du dessin = 2 pixels du ciel) pour qu'ils se lisent bien
-  const spr = (rows, x0, yb, ov = {}) => rows.forEach((row, r) => [...row].forEach((ch, x) => { if (ch === '.') return; const col = ch === 'w' ? win : ov[ch] || night(SC_COL[ch]); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) put(x0 + x * 2 + a, yb - rows.length * 2 + r * 2 + b, col) }))
+  const glow = { w: win, x: dark ? [255, 238, 170] : [205, 228, 250], o: dark ? [255, 168, 100] : [255, 196, 160], k: dark ? [255, 230, 140] : [214, 178, 96] }
+  const spr = (rows, x0, yb, pal = SC_COL, sc = 2) => rows.forEach((row, r) => [...row].forEach((ch, x) => { if (ch === '.') return; const col = glow[ch] || night(pal[ch]); for (let a = 0; a < sc; a++) for (let b = 0; b < sc; b++) put(x0 + x * sc + a, yb - rows.length * sc + r * sc + b, col) }))
   const ground = place === 'ville' || place === 'sport' ? [[150, 155, 172], [124, 130, 150]] : place === 'plage' ? [[242, 217, 140], [226, 196, 120]] : [[111, 190, 120], [88, 165, 100]]
   for (let y = gy; y < lh; y++) for (let x = 0; x < lw; x++) put(x, y, night(y === gy || (y === gy + 1 && scHash(x, 7) > .7) ? ground[0] : ground[1]))
   if (place === 'maison') {
-    const hx = Math.round(lw * .1); spr(SC_SPR.maison, hx, gy); spr(SC_SPR.rond, hx + 36, gy); spr(SC_SPR.barriere, hx + 54, gy)
-    for (let i = 0; i < 3; i++) { const k = ((t * .012 + i / 3) % 1), y = Math.round(gy - 28 - k * 20), x = Math.round(hx + 23 + Math.sin((k + i) * 6) * 2); if (k < .9) { const sm = night([225, 228, 236]); put(x, y, sm); put(x + 1, y, sm); put(x, y - 1, sm); put(x + 1, y - 1, sm) } }
+    // la maison au premier plan, en grand, posée sur le bas de l'écran
+    const sc = 2, hw = HOUSE[0].length * sc, hx = Math.round((lw - hw) / 2), yb = gy + 12
+    for (let i = 0; i < 4; i++) { const k = ((t * .01 + i / 4) % 1), y = Math.round(yb - HOUSE.length * sc - k * 26), x = Math.round(hx + 41 * sc + Math.sin((k + i) * 5) * 3), sm = night([228, 231, 240]), r = k < .5 ? 1 : 2; if (k < .92) for (let a = 0; a < r + 1; a++) for (let bb = 0; bb < r + 1; bb++) put(x + a, y + bb, sm) }
+    spr(HOUSE, hx, yb, HOUSE_COL, sc)
   } else if (place === 'sport') {
     const sx = Math.round(lw * .08); spr(SC_SPR.sport, sx, gy); spr(SC_SPR.rond, sx + 44, gy)
   } else if (place === 'foret') {
