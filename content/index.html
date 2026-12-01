@@ -333,14 +333,20 @@
   .script-card .sc-m { font-family: var(--mono); font-size: 12px; color: var(--muted); }
   .script-card .sc-e { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 500; }
   /* Écran d'écriture plein écran (mobile) : la barre d'outils reste collée au-dessus du clavier */
-  .writer { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 55; background: #fff; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
-  .writer .w-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .writer { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 55; background: rgba(20,20,22,.35); display: flex; flex-direction: column; }
+  .writer .w-card { flex: 1; min-height: 0; margin-top: calc(env(safe-area-inset-top, 0px) + 12px); background: #fff; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -10px 30px rgba(20,20,22,.15); }
+  .writer .w-card.dragging { transition: none; }
+  .writer .w-top { padding: 4px 18px 8px; touch-action: none; cursor: grab; }
+  .writer .w-top .grip { margin: 4px auto 2px; }
+  .writer .w-head { display: flex; align-items: baseline; gap: 10px; }
   .writer .w-title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .writer textarea { flex: 1; min-height: 0; width: 100%; border: 0; outline: 0; resize: none; padding: 18px 20px; font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26262b; background: none; }
+  .writer textarea { flex: 1; min-height: 0; width: 100%; border: 0; outline: 0; resize: none; padding: 6px 20px 18px; font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26262b; background: none; }
   .writer textarea::placeholder { color: var(--faint); }
-  .writer .w-bar { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fafafb; }
-  .writer .w-bar::-webkit-scrollbar { display: none; }
-  .writer .w-bar .btn, .writer .w-bar .chip { flex: 0 0 auto; }
+  .writer .w-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fafafb; }
+  .writer .w-done { flex: 0 0 auto; padding: 10px 14px; }
+  .writer .w-tools { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .writer .w-tools::-webkit-scrollbar { display: none; }
+  .writer .w-tools .btn, .writer .w-tools .chip { flex: 0 0 auto; }
   .mic.on { background: var(--rec) !important; color: #fff !important; border-color: var(--rec) !important; }
   .mic.on .pix { animation: hop .6s steps(3) infinite; }
   .chip .pix { width: 24px; height: 24px; margin: -4px 0; }
@@ -639,9 +645,11 @@
 
 <!-- ═══ ÉCRITURE DU SCRIPT (mobile) ═══ -->
 <div class="writer" id="writer" hidden>
-  <div class="w-top"><span class="w-title" id="w-title"></span><span class="tc" id="w-count"></span><button class="btn dark" onclick="closeWriter()">Terminé</button></div>
-  <textarea id="w-text" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." autocapitalize="sentences"></textarea>
-  <div class="w-bar" id="w-bar"></div>
+  <div class="w-card" id="w-card">
+    <div class="w-top" id="w-top"><div class="grip" aria-hidden="true"></div><div class="w-head"><span class="w-title" id="w-title"></span><span class="tc" id="w-count"></span></div></div>
+    <textarea id="w-text" placeholder="Écris comme tu parles. Une idée par ligne, c'est plus facile à dire face caméra." autocapitalize="sentences"></textarea>
+    <div class="w-bar"><button class="btn dark w-done" onclick="closeWriter()">✓ Terminé</button><div class="w-tools" id="w-bar"></div></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1417,6 +1425,14 @@ function closeWriter() { if (dict) dict.stop(); if (writerId) { writerSave(); pe
 $('w-text').addEventListener('input', () => { writerSave(); if ($('w-text').value.length < 3) renderWriterBar() })
 // Le clavier de l'iPhone réduit la zone visible : on cale l'écran d'écriture dessus pour que la barre reste au-dessus du clavier
 function fitWriter() { const vv = window.visualViewport, w = $('writer'); if (!vv || w.hidden) return; w.style.height = vv.height + 'px'; w.style.top = vv.offsetTop + 'px' }
+;(() => {
+  const card = $('w-card'), top = $('w-top'); let y0 = null, dy = 0
+  top.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0 }, { passive: true })
+  top.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault(); card.classList.add('dragging'); card.style.transform = `translateY(${dy}px)` }, { passive: false })
+  const end = () => { if (y0 === null) return; card.classList.remove('dragging'); card.style.transform = ''; if (dy > 80) closeWriter(); y0 = null; dy = 0 }
+  top.addEventListener('touchend', end); top.addEventListener('touchcancel', end)
+  $('writer').addEventListener('click', e => { if (e.target.id === 'writer') closeWriter() })
+})()
 window.visualViewport?.addEventListener('resize', fitWriter); window.visualViewport?.addEventListener('scroll', fitWriter)
 
 /* Dictée : la reconnaissance vocale du navigateur écrit à l'endroit du curseur */
