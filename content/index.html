@@ -131,8 +131,14 @@
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
-  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: transparent; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: opacity .35s ease; }
+  #sky-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(8,10,24,.36); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); transition: opacity .35s ease; }
   body[data-view="home"] #sky-veil { opacity: 0; }
+  body[data-view="studio"] #sky-veil { background: rgba(255,255,255,.97); }
+  /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
+  body:not([data-view="home"]):not([data-view="studio"]) main .vhead h1, body:not([data-view="home"]):not([data-view="studio"]) main .cal-head h2, body:not([data-view="home"]):not([data-view="studio"]) main .dd-h b { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+  body:not([data-view="home"]):not([data-view="studio"]) main .vhead .lede, body:not([data-view="home"]):not([data-view="studio"]) main .label, body:not([data-view="home"]):not([data-view="studio"]) main .label button, body:not([data-view="home"]):not([data-view="studio"]) main .bar-top .tc, body:not([data-view="home"]):not([data-view="studio"]) main .cal-wd, body:not([data-view="home"]):not([data-view="studio"]) main .view > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .view > div > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .empty b { color: rgba(255,255,255,.85); }
+  body:not([data-view="home"]):not([data-view="studio"]) main .bar-top .icon-btn, body:not([data-view="home"]):not([data-view="studio"]) main .cal-head .icon-btn { background: rgba(255,255,255,.16); color: #fff; }
+  body:not([data-view="home"]):not([data-view="studio"]) main .add-card { color: #fff; border-color: rgba(255,255,255,.45); }
   #v-home.dark h1, #v-home.dark .brand { color: #fff; }
   #v-home.dark .ctx { background: rgba(0,0,0,.32); }
   #v-home.dark .resume, #v-home.dark .geo-ask { color: rgba(255,255,255,.85); background: rgba(0,0,0,.28); }
