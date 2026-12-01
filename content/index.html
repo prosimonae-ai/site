@@ -1124,7 +1124,6 @@ const Sky = {
     const glow = (x, y, r, c) => { const q = X.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = q; X.fillRect(x - r, y - r, r * 2, r * 2) }
     const sun = b === 'golden' ? { x: lw * .5, y: lh * .6, r: lw * .11 } : { x: lw * .78, y: lh * .13, r: lw * .085 }
     if (b === 'soleil' || b === 'golden') { glow(sun.x * 3, sun.y * 3, sun.r * 3 * (b === 'golden' ? 6 : 4), b === 'golden' ? 'rgba(255,150,80,.6)' : 'rgba(255,236,150,.75)'); glow(sun.x * 3, sun.y * 3, sun.r * 3 * 1.8, 'rgba(255,246,200,.9)') }
-    if (b === 'nuit') glow(sun.x * 3, sun.y * 3, lw * .06 * 9, 'rgba(110,130,210,.35)')
     // 2. calque pixel (transparent)
     D.fill(0); M.fill(0)
     this.clouds.forEach(c => {
@@ -1148,6 +1147,13 @@ const Sky = {
       else { const a = Math.atan2(y - sun.y, x - sun.x) + t * .004; if (Math.abs(Math.sin(a * 4)) > .97 && d > sun.r * 1.15 && d < sun.r * 1.9) set(x, y, P.ray) }
     }
     if (b === 'nuit') {
+      // halo de la lune en anneaux de pixels (paliers nets, pas de dégradé lisse)
+      const hr = lw * .06, HB = [[1.45, 120], [2.0, 72], [2.7, 40], [3.6, 20]], hc = [170, 188, 245]
+      for (let y = Math.max(0, Math.floor(sun.y - hr * 3.6)); y <= Math.min(lh - 1, sun.y + hr * 3.6); y++) for (let x = Math.max(0, Math.floor(sun.x - hr * 3.6)); x <= Math.min(lw - 1, sun.x + hr * 3.6); x++) {
+        const d = Math.hypot(x - sun.x, y - sun.y) / hr; if (d < 1) continue
+        const band = HB.find(([k]) => d < k); if (!band) continue
+        const o = (y * lw + x) * 4; D[o] = hc[0]; D[o + 1] = hc[1]; D[o + 2] = hc[2]; D[o + 3] = band[1]
+      }
       this.stars.forEach(s => { const on = Math.sin(t * .04 * s.sp + s.ph); if (on < -.4) return; const w = [255, 255, 255], dim = [150, 168, 240]; behind(s.x, s.y, s.big ? w : dim); if (s.big && on > .4) { behind(s.x - 1, s.y, dim); behind(s.x + 1, s.y, dim); behind(s.x, s.y - 1, dim); behind(s.x, s.y + 1, dim) } })
       const r = lw * .06; for (let y = Math.floor(sun.y - r); y <= sun.y + r; y++) for (let x = Math.floor(sun.x - r); x <= sun.x + r; x++) { if (x < 0 || y < 0 || x >= lw || y >= lh) continue; if (Math.hypot(x - sun.x, y - sun.y) < r) set(x, y, (Math.abs(x - sun.x - r * .3) < 1.5 && Math.abs(y - sun.y + r * .2) < 1.5) || (Math.abs(x - sun.x + r * .35) < 1 && Math.abs(y - sun.y - r * .35) < 1) ? P.crater : P.moon) }
     }
