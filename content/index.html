@@ -147,15 +147,12 @@
   .deadline .n { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-only { display: none !important; }
   /* Hauteur « grande » du navigateur : le ciel passe sous les barres de Safari et ne se redimensionne pas quand elles se replient */
-  #sky { position: fixed; top: 0; right: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
+  #sky { position: fixed; top: 0; right: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; min-height: 100%; z-index: 0; pointer-events: none; }
   #v-home > *:not(#sky) { position: relative; z-index: 1; }
   /* Le ciel de l'accueil reste en fond partout ; sur les autres pages un voile flou garde le texte lisible */
   main { position: relative; z-index: 1; }
   /* Hors de l'accueil, le ciel lui-même est flouté et assombri (pas de calque par-dessus : Safari colore ses barres d'après les éléments fixes) */
   /* Bandes fixes collées en haut et en bas, aux couleurs du ciel : Safari s'en sert pour teinter sa barre d'état et sa barre d'adresse */
-  .edge { position: fixed; left: 0; right: 0; height: 2px; z-index: 25; pointer-events: none; }
-  #edge-top { top: 0; } #edge-bot { bottom: 0; }
-  body[data-view="studio"] .edge { display: none; }
   #sky { transition: filter .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); will-change: filter, transform; }
   body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64); transform: scale(1.08); }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
@@ -916,7 +913,6 @@
 <body data-view="home">
 <div class="app" id="app">
 <canvas id="sky" aria-hidden="true"></canvas>
-<div class="edge" id="edge-top" aria-hidden="true"></div><div class="edge" id="edge-bot" aria-hidden="true"></div>
 
 <!-- ═══ BARRE LATÉRALE (ordinateur) ═══ -->
 <aside class="side" id="side">
@@ -1583,9 +1579,9 @@ const Sky = {
     if (!this.pal) return
     // même assombrissement que le filtre du ciel hors accueil (brightness .64), pour que les barres se fondent pile dans le ciel
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - k))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
-    const k = view === 'home' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
+    const k = view === 'home' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.botHex || this.pal[this.pal.length - 1], k)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
-    document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top; $('edge-top').style.background = top; $('edge-bot').style.background = bot
+    document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top
   },
   base(m) { return m.startsWith('nuit') ? 'nuit' : SKY_PAL[m] ? m : 'jour' },
   fx(m) { return m.includes('pluie') ? 'pluie' : m.includes('neige') ? 'neige' : m.includes('orage') ? 'orage' : null },
@@ -1763,9 +1759,10 @@ const Sky = {
         this.stKey = key; if (!this.stBuf || this.stBuf.length !== lw * lh * 4) this.stBuf = new Uint8ClampedArray(lw * lh * 4)
         const pal = SKY_PAL[b].sky.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), skyCol = y => { const f = Math.min(1, y / (lh - 1)) * (pal.length - 1), i = Math.min(pal.length - 2, Math.floor(f)), k = f - i; return pal[i].map((v, j) => v + (pal[i + 1][j] - v) * k) }
         drawStreet(this.stBuf, lw, lh, skyCol, smode, fx === 'pluie' || fx === 'orage', st, this.place)
+        { const o = ((lh - 1) * lw + (lw >> 1)) * 4, S0 = this.stBuf, h = S0[o + 3] ? '#' + [S0[o], S0[o + 1], S0[o + 2]].map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : null; if (h !== this.botHex) { this.botHex = h; this.chrome() } }
       }
       const S = this.stBuf; for (let o = 0; o < S.length; o += 4) if (S[o + 3]) { D[o] = S[o]; D[o + 1] = S[o + 1]; D[o + 2] = S[o + 2]; D[o + 3] = 255 }
-    } else drawScene(this.place, front, lw, lh, this.dark(m), t, this.pal)
+    } else { if (this.botHex) { this.botHex = null; this.chrome() } drawScene(this.place, front, lw, lh, this.dark(m), t, this.pal) }
     if (!this.ev && t >= this.nextEv) this.spawn()
     this.stepEvent(dt, front)
     this.LX.putImageData(this.img, 0, 0); X.imageSmoothingEnabled = false; X.drawImage(this.L, 0, 0, W, H)
