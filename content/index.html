@@ -237,10 +237,10 @@
   .ref-thumbs .note-th { background: #fff7d6; font-family: var(--serif); font-size: 11px; line-height: 1.25; padding: 6px; text-align: left; align-items: flex-start; overflow: hidden; }
 
   /* ── Barre d'onglets iOS ── */
-  .tabbar { position: fixed; left: 12px; right: 12px; max-width: 520px; margin: 0 auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; padding: 0 6px; border-radius: 24px; background: rgba(255,255,255,.72); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 30px rgba(20,20,30,.14), inset 0 0 0 1px rgba(255,255,255,.6); display: flex; align-items: center; z-index: 30; touch-action: none; }
-  .tabbar button { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .tabbar { position: fixed; left: 12px; right: 12px; max-width: 520px; margin: 0 auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; padding: 0 6px; border-radius: 24px; background: rgba(18,18,22,.82); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08); display: flex; align-items: center; z-index: 30; touch-action: none; }
+  .tabbar button { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.55); }
   .tabbar svg { width: 24px; height: 24px; }
-  .tabbar button.on { color: var(--ink); }
+  .tabbar button.on { color: #fff; }
   .tabbar button.on svg { color: var(--rec); }
   /* L'icône de l'onglet ouvert s'anime en boucle, chacune à sa façon */
   .tabbar button svg { transform-origin: 50% 60%; }
