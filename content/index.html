@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0e1531">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Content">
@@ -24,7 +25,7 @@
     --body: 'DM Sans', -apple-system, system-ui, sans-serif;
     --serif: 'Newsreader', Georgia, serif;
     --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-    color-scheme: light;
+    color-scheme: dark; /* Safari peint ses barres (haut et bas) en sombre pour une page sombre */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { min-height: 100%; }
@@ -466,6 +467,8 @@
   .set-body { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
   /* Fiche vidéo : blocs blancs sur fond gris, couleurs franches */
   /* Fiche vidéo : tout en noir, comme la barre du bas */
+  /* Les fenêtres blanches gardent des contrôles clairs */
+  .sheet:not(.vsheet), .pal, .rpanel, .side, .st-side, body[data-view="studio"] main { color-scheme: light; }
   .sheet.vsheet { background: rgba(10,10,18,.7); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -20px 60px rgba(0,0,0,.45); }
   body:has(.sheet.vsheet.show) .sheet-bg.show { background: rgba(0,0,0,.55); }
   .sheet.vsheet .grip::after { background: rgba(255,255,255,.25); }
