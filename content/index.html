@@ -396,6 +396,19 @@
   .vs-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
   .vs-h b { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #4a4a55; }
   .vs-h span { font-size: 12px; color: var(--muted); }
+  .stage-now { display: flex; justify-content: center; margin-top: 12px; }
+  .stage-badge { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 16px; border-radius: 20px; background: var(--c); color: var(--fg); font-weight: 800; font-size: 16px; box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 40%, transparent); }
+  .stage-badge small { font-weight: 600; font-size: 12px; opacity: .8; }
+  .stepper6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 16px; }
+  .st6 { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0; min-width: 0; }
+  .st6 i { position: relative; z-index: 1; width: 14px; height: 14px; border-radius: 50%; background: #d9dbe3; margin-top: 3px; }
+  .st6::before { content: ''; position: absolute; top: 8px; right: 50%; width: 100%; height: 3px; background: #d9dbe3; border-radius: 2px; }
+  .st6:first-child::before { display: none; }
+  .st6.past i, .st6.now i { background: var(--c); }
+  .st6.past::before, .st6.now::before { background: var(--c); }
+  .st6.now i { width: 20px; height: 20px; margin-top: 0; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 25%, transparent); }
+  .st6 span { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .st6.now span { color: var(--ink); font-weight: 800; }
   .stage-pick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px -18px 0; padding: 2px 18px 4px; }
   .stage-pick::-webkit-scrollbar { display: none; }
   .sp-chip { flex: 0 0 auto; padding: 9px 13px; border-radius: 12px; font-weight: 700; font-size: 14px; border: 0; background: color-mix(in srgb, var(--c) 16%, #fff); color: color-mix(in srgb, var(--c) 65%, #141416); }
@@ -1377,7 +1390,10 @@ function checklistHtml(v) {
     <form class="add-step" data-vid="${v.id}" onsubmit="addStep(event,'${v.id}')"><input placeholder="Ajouter une étape…" autocomplete="off"><button class="btn" type="submit">Ajouter</button></form></div>`
 }
 function stageBlock(v) {
-  return `<div class="stage-pick">${STAGES.map((st, i) => `<button class="sp-chip${v.stage === i ? ' on' : ''}" style="--c:${st.hex};--fg:${i === 0 ? '#141416' : '#fff'}" onclick="setVStage('${v.id}',${i})">${st.name}</button>`).join('')}</div>${v.stage === LIVE && v.publishedAt ? `<p class="hint" style="margin-top:6px">En ligne depuis le ${fmtDate(v.publishedAt)} 🎉</p>` : ''}`
+  const cur = STAGES[v.stage]
+  const steps = STAGES.map((st, i) => { const st8 = i < v.stage ? 'past' : i === v.stage ? 'now' : 'next'; return `<button class="st6 ${st8}" style="--c:${st.hex}" onclick="setVStage('${v.id}',${i})" aria-label="${st.name}"><i></i><span>${i === 4 ? 'Publi.' : st.name}</span></button>` }).join('')
+  return `<div class="stage-now"><span class="stage-badge" style="--c:${cur.hex};--fg:${v.stage === 0 ? '#141416' : '#fff'}">${cur.name}<small>${v.stage < LIVE ? `étape ${v.stage + 1} sur ${LIVE}` : v.publishedAt ? 'depuis le ' + fmtDate(v.publishedAt) : ''}</small></span></div>
+    <div class="stepper6">${steps}</div>`
 }
 const PLATFORM_COL = { YouTube: '#ff0033', TikTok: '#111114', Instagram: '#d62976', LinkedIn: '#0a66c2' }
 const platsOf = v => Array.isArray(v.platforms) ? v.platforms : v.platform ? [v.platform] : []
@@ -1429,7 +1445,7 @@ function videoSheetHtml(v) {
   return `<input class="vs-title" id="f-title" placeholder="Titre de la vidéo" value="${esc(v.title)}" autocapitalize="sentences" oninput="editV('${v.id}','title',this.value)">
     ${stageBlock(v)}
     <div class="vs-card"><div class="vs-h"><b>Accroche</b><span>3 premières secondes</span></div><input class="hook-in" id="f-hook" value="${esc(v.hook)}" placeholder="« Personne ne parle de ça, mais… »" oninput="editV('${v.id}','hook',this.value)"></div>
-    <div class="vs-card"><div class="vs-h"><b>Script</b><span>${countLine(v.notes)}</span></div><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span>` : `<span class="sc-e">${pixIcon('mic')}Touche pour écrire ou dicter ton script</span>`}</button></div>
+    <div class="vs-card"><div class="vs-h"><b>Script</b><span>${countLine(v.notes)}</span></div><button class="script-card" onclick="openWriter('${v.id}')">${v.notes.trim() ? `<span class="sc-x">${esc(v.notes.slice(0, 240))}</span>` : `<span class="sc-e">Touche pour écrire ton script</span>`}</button></div>
     <div class="vs-card"><div class="vs-h"><b>Inspirations</b><span>${n || ''}</span></div>${refsBlock(v)}</div>
     <div class="vs-card"><div class="vs-h"><b>Infos</b></div>${detailsBlock(v)}</div>
     <button class="vs-del" onclick="delVideo('${v.id}')">Supprimer cette vidéo</button>`
