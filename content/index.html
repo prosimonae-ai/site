@@ -254,8 +254,22 @@
   .grip::after { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
   .add-kind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 16px; }
   .add-kind button { border-radius: 16px; background: var(--soft); padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; border: 2px solid transparent; }
-  .add-kind button span { font-size: 24px; }
+  .add-kind button .pix { width: 36px; height: 36px; }
   .add-kind button.on { border-color: var(--ink); background: #fff; }
+  .add-kind button.on .pix { animation: hop .5s steps(4) 1; }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
+  .pix { display: inline-block; image-rendering: pixelated; flex-shrink: 0; }
+  .btn .pix { width: 20px; height: 20px; }
+  /* Animation d'enregistrement : l'icône surgit, des pixels jaillissent, puis elle s'envole */
+  .pop { position: fixed; inset: 0; z-index: 120; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .pop .ico { position: relative; width: 96px; height: 96px; animation: popIn .32s steps(4) both, popUp .5s .78s steps(6) forwards; }
+  .pop .ico .pix { width: 96px; height: 96px; }
+  .pop .ico::before { content: ''; position: absolute; inset: -26px; background: radial-gradient(circle, rgba(255,214,90,.55) 0 30%, transparent 62%); animation: glow .9s steps(3) both; z-index: -1; }
+  .pop .sp { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; background: var(--c); animation: burst .7s .16s steps(6) both; }
+  @keyframes popIn { 0% { transform: scale(0); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes popUp { to { transform: translateY(-120px) scale(.6); opacity: 0; } }
+  @keyframes glow { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes burst { 0% { transform: translate(0, 0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
 
   /* ── Palette ⌘K ── */
   .pal-bg { position: fixed; inset: 0; z-index: 90; background: rgba(20,20,22,.4); display: flex; align-items: flex-start; justify-content: center; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
@@ -1110,7 +1124,7 @@ function addImageRefs(files, extra = {}) {
     uploadImage(f).then(url => { const x = S.refs.find(y => y.id === r.id); if (!x) return; x.img = url; delete x.uploading; touch(x); persist(); render(); refreshOpen() })
       .catch(() => { S.refs = S.refs.filter(y => y.id !== r.id); render(); refreshOpen(); toast('L\'image n\'a pas pu être envoyée. Vérifie ta connexion.') })
   })
-  toast(imgs.length > 1 ? `${imgs.length} images ajoutées 🖼️` : 'Image ajoutée au carnet 🖼️')
+  toast(imgs.length > 1 ? `${imgs.length} images ajoutées` : 'Image ajoutée au carnet')
 }
 function addNoteRef(text, extra = {}) {
   const r = { id: uid(), kind: 'note', url: '', title: '', note: text, img: '', videoId: extra.videoId || null, createdAt: now(), updatedAt: now() }
@@ -1137,7 +1151,7 @@ document.addEventListener('paste', e => {
 })
 let fileExtra = {}
 function pickImages(extra = {}) { fileExtra = extra; $('file-in').click() }
-$('file-in').addEventListener('change', e => { addImageRefs(e.target.files, fileExtra); e.target.value = ''; if (sheetKind === 'add') closeSheet() })
+$('file-in').addEventListener('change', e => { if (e.target.files.length) celebrate('inspi'); addImageRefs(e.target.files, fileExtra); e.target.value = ''; if (sheetKind === 'add') closeSheet() })
 
 /* Fiche d'une inspiration : panneau latéral (ordinateur) ou feuille (mobile) */
 function openRef(id) {
@@ -1319,27 +1333,49 @@ function renderSheet() {
   else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
   else if (sheetKind === 'add') {
     const v = addVideo && vid(addVideo)
-    const kinds = [['idee', '💡', 'Idée'], ['inspi', '🖼️', 'Inspiration'], ['note', '📝', 'Note']]
+    const kinds = [['idee', 'Idée'], ['inspi', 'Inspiration'], ['note', 'Note']]
     const vOpt = `<div class="field"><label for="a-video">Liée à la vidéo</label><select id="a-video"><option value="">Aucune</option>${videos().filter(x => x.stage < LIVE).map(x => `<option value="${x.id}">${esc(x.title || 'Sans titre')}</option>`).join('')}</select></div>`
     body.innerHTML = `<h2 style="margin-bottom:12px">Ajouter${v ? ` à « ${esc(v.title || 'la vidéo')} »` : ''}</h2>
-      ${v ? '' : `<div class="add-kind">${kinds.map(([k, e, l]) => `<button class="${addKind === k ? 'on' : ''}" onclick="setAddKind('${k}')"><span>${e}</span>${l}</button>`).join('')}</div>`}
+      ${v ? '' : `<div class="add-kind">${kinds.map(([k, l]) => `<button class="${addKind === k ? 'on' : ''}" onclick="setAddKind('${k}')">${pixIcon(k)}${l}</button>`).join('')}</div>`}
       ${addKind === 'idee' ? `<div class="field"><label for="a-main">Ton idée en une phrase</label><input id="a-main" placeholder="Ex. 3 erreurs que je faisais au début" autocapitalize="sentences" onkeydown="if(event.key==='Enter')saveAdd()"></div>
           <div class="field"><label for="a-hook">Accroche (facultatif)</label><input id="a-hook" placeholder="« Personne ne parle de ça, mais… »" onkeydown="if(event.key==='Enter')saveAdd()"></div>
           <div class="actions"><button class="big-btn" onclick="saveAdd()">Enregistrer l'idée</button></div>`
       : addKind === 'inspi' ? `<div class="field"><label for="a-main">Lien (vidéo, post, article, Pinterest…)</label><input id="a-main" type="url" inputmode="url" placeholder="Colle un lien" autocapitalize="none" onkeydown="if(event.key==='Enter')saveAdd()"></div>
-          <div style="margin:-4px 0 16px"><button class="btn" onclick="pickImages({ videoId: addVideo || $('a-video')?.value || null })">📷 Photo ou capture d'écran</button></div>
+          <div style="margin:-4px 0 16px"><button class="btn" onclick="pickImages({ videoId: addVideo || $('a-video')?.value || null })">${pixIcon('photo')}Photo ou capture d'écran</button></div>
           <div class="field"><label for="a-note">Pourquoi elle t'inspire (facultatif)</label><input id="a-note" placeholder="Le cadrage, l'accroche, la lumière…"></div>
           ${v ? '' : vOpt}<div class="actions"><button class="big-btn" onclick="saveAdd()">Ajouter le lien</button></div>`
       : `<div class="field"><label for="a-main">Ta note</label><textarea id="a-main" placeholder="Une phrase entendue, une scène vue, une idée de plan…" style="min-height:160px;font-family:var(--serif);font-size:18px"></textarea></div>
           ${v ? '' : vOpt}<div class="actions"><button class="big-btn" onclick="saveAdd()">Enregistrer la note</button></div>`}`
   }
 }
+/* Icônes en pixel art (grilles 12 × 12), même esprit que le ciel de l'accueil */
+const PIX_COL = { y: '#ffc21a', Y: '#ffe27a', w: '#ffffff', k: '#2b2f3a', g: '#8d96a6', b: '#8fc1f2', s: '#ffd43b', v: '#16b876', V: '#0e8f5b', p: '#fff1b8', l: '#d4a92a', c: '#b8bec9', B: '#2f86ff', r: '#ff3b30' }
+const PIX_ICONS = {
+  idee: ['....kkkk....', '...kyyyyk...', '..kyYwyyyk..', '..kYwyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kggk....', '....kcck....', '....kggk....', '.....kk.....'],
+  inspi: ['kkkkkkkkkkkk', 'kbbbbbbbbbbk', 'kbbbbbbbssbk', 'kbbbbbbbssbk', 'kbbbbbbbbbbk', 'kbbbvbbbbbbk', 'kbbvvvbbbvbk', 'kbvvvvvbvvvk', 'kvvvvvvvvvvk', 'kVVVVVVVVVVk', 'kkkkkkkkkkkk', '............'],
+  note: ['.kkkkkkkkk..', '.kpppppppk..', '.kpllllllk..', '.kpppppppkk.', '.kplllllkrk.', '.kpppppkrk..', '.kpllllkrk..', '.kppppkrkk..', '.kplllkkk...', '.kppppppk...', '.kkkkkkkk...', '............'],
+  photo: ['............', '...kkk......', '.kkkkkkkkkk.', '.kccccccrck.', '.kcckkkkcck.', '.kckBBBBkck.', '.kckBwBBkck.', '.kckBBBBkck.', '.kcckkkkcck.', '.kcccccccck.', '.kkkkkkkkkk.', '............'],
+}
+function pixIcon(name) {
+  const rows = PIX_ICONS[name]; let r = ''
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PIX_COL[ch]}"/>` }))
+  return `<svg class="pix" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`
+}
+function celebrate(name) {
+  buzz([10, 30, 10])
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = document.createElement('div'); el.className = 'pop'
+  const cols = ['#ffc21a', '#ff3b30', '#2f86ff', '#16b876', '#ffffff', '#8b6cff']
+  const sparks = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2, d = 70 + (i % 3) * 18; return `<i class="sp" style="--c:${cols[i % cols.length]};--dx:${Math.round(Math.cos(a) * d / 4) * 4}px;--dy:${Math.round(Math.sin(a) * d / 4) * 4}px"></i>` }).join('')
+  el.innerHTML = `<div class="ico">${pixIcon(name)}${sparks}</div>`
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1400)
+}
 function setAddKind(k) { addKind = k; renderSheet(); setTimeout(() => $('a-main')?.focus(), 30) }
 function saveAdd() {
   const main = ($('a-main')?.value || '').trim(), vId = addVideo || $('a-video')?.value || null
-  if (addKind === 'idee') { if (!main) return $('a-main').focus(); const v = newV(main); v.hook = ($('a-hook').value || '').trim(); stepsOf(v)[0].done = true; logAct('idea', v); persist(); closeSheet(); toast('Idée notée 💡'); return }
-  if (addKind === 'inspi') { if (!main) { $('a-main').focus(); return toast('Colle un lien, ou choisis une photo') } closeSheet(); addLinkRef(main, { note: ($('a-note')?.value || '').trim(), videoId: vId }); toast('Inspiration ajoutée 🔗'); return }
-  if (!main) return $('a-main').focus(); closeSheet(); addNoteRef(main, { videoId: vId }); toast('Note enregistrée 📝')
+  if (addKind === 'idee') { if (!main) return $('a-main').focus(); const v = newV(main); v.hook = ($('a-hook').value || '').trim(); stepsOf(v)[0].done = true; logAct('idea', v); persist(); closeSheet(); celebrate('idee'); toast('Idée notée'); return }
+  if (addKind === 'inspi') { if (!main) { $('a-main').focus(); return toast('Colle un lien, ou choisis une photo') } closeSheet(); addLinkRef(main, { note: ($('a-note')?.value || '').trim(), videoId: vId }); celebrate('inspi'); toast('Inspiration ajoutée'); return }
+  if (!main) return $('a-main').focus(); closeSheet(); addNoteRef(main, { videoId: vId }); celebrate('note'); toast('Note enregistrée')
 }
 // Glisser la feuille vers le bas pour la fermer (mobile)
 ;(() => {
