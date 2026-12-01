@@ -726,7 +726,12 @@
     main .vcard .thumbs img { background: rgba(255,255,255,.1); }
     main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
     /* Accueil figé : rien ne glisse, seuls les boutons réagissent */
-    #v-home.active { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
+    /* Accueil : le ciel et la page sont dans le flux (pas en position fixe), à la hauteur maximale de l'écran.
+       Safari laisse alors voir le contenu sous ses barres comme sur un site normal, au lieu de les peindre en uni */
+    body[data-view="home"] { height: 100lvh; overflow: hidden; touch-action: none; }
+    body[data-view="home"] #sky { position: absolute; }
+    body[data-view="home"] .edge { display: none; }
+    #v-home.active { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
     #v-home .hero-simple { flex: 1; min-height: 0; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
