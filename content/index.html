@@ -156,13 +156,11 @@
   body[data-view="studio"] .edge { display: none; }
   #sky { transition: filter .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); will-change: filter, transform; }
   body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64); transform: scale(1.08); }
-  body[data-view="studio"] #sky { visibility: hidden; }
-  body[data-view="studio"] main { background: #fff; }
   /* Sur le voile sombre : titres et textes posés sur le fond en blanc */
-  body:not([data-view="home"]):not([data-view="studio"]) main .vhead h1, body:not([data-view="home"]):not([data-view="studio"]) main .cal-head h2, body:not([data-view="home"]):not([data-view="studio"]) main .dd-h b { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
-  body:not([data-view="home"]):not([data-view="studio"]) main .vhead .lede, body:not([data-view="home"]):not([data-view="studio"]) main .label, body:not([data-view="home"]):not([data-view="studio"]) main .label button, body:not([data-view="home"]):not([data-view="studio"]) main .bar-top .tc, body:not([data-view="home"]):not([data-view="studio"]) main .cal-wd, body:not([data-view="home"]):not([data-view="studio"]) main .view > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .view > div > .empty, body:not([data-view="home"]):not([data-view="studio"]) main .empty b { color: rgba(255,255,255,.85); }
-  body:not([data-view="home"]):not([data-view="studio"]) main .bar-top .icon-btn, body:not([data-view="home"]):not([data-view="studio"]) main .cal-head .icon-btn { background: rgba(255,255,255,.16); color: #fff; }
-  body:not([data-view="home"]):not([data-view="studio"]) main .add-card { color: #fff; border-color: rgba(255,255,255,.45); }
+  body:not([data-view="home"]) main .vhead h1, body:not([data-view="home"]) main .cal-head h2, body:not([data-view="home"]) main .dd-h b { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+  body:not([data-view="home"]) main .vhead .lede, body:not([data-view="home"]) main .label, body:not([data-view="home"]) main .label button, body:not([data-view="home"]) main .bar-top .tc, body:not([data-view="home"]) main .cal-wd, body:not([data-view="home"]) main .view > .empty, body:not([data-view="home"]) main .view > div > .empty, body:not([data-view="home"]) main .empty b { color: rgba(255,255,255,.85); }
+  body:not([data-view="home"]) main .bar-top .icon-btn, body:not([data-view="home"]) main .cal-head .icon-btn { background: rgba(255,255,255,.16); color: #fff; }
+  body:not([data-view="home"]) main .add-card { color: #fff; border-color: rgba(255,255,255,.45); }
   #v-home.dark h1, #v-home.dark .brand { color: #fff; }
   #v-home.dark .ctx { background: rgba(0,0,0,.32); }
   #v-home.dark .resume, #v-home.dark .geo-ask { color: rgba(255,255,255,.85); background: rgba(0,0,0,.28); }
@@ -503,7 +501,7 @@
   .sheet.vsheet .danger { color: #ff6b63; }
   /* Fiche vidéo : tout en noir, comme la barre du bas */
   /* Les fenêtres blanches gardent des contrôles clairs */
-  .sheet:not(.vsheet), .pal, .rpanel, .side, .st-side, body[data-view="studio"] main { color-scheme: light; }
+  .sheet:not(.vsheet) { color-scheme: light; }
   .sheet.vsheet { background: rgba(10,10,18,.7); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -20px 60px rgba(0,0,0,.45); }
   body:has(.sheet.vsheet.show) .sheet-bg.show { background: rgba(0,0,0,.55); }
   .sheet.vsheet .grip::after { background: rgba(255,255,255,.25); }
@@ -729,57 +727,186 @@
     .vhead h1 { font-size: 46px; letter-spacing: -.035em; }
     .vhead .lede { margin: 10px auto 0; max-width: 32ch; }
     .bar-top { margin-top: 18px; }
-    /* Vidéos sur le ciel : onglets en verre, cartes en verre sombre, avancement en blocs pixel */
-    main .chips .chip { background: rgba(255,255,255,.14); color: #fff; border: 0; padding: 10px 14px; font-weight: 700; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    main .chips .chip em { color: inherit; opacity: .75; background: rgba(255,255,255,.16); padding: 1px 7px; border-radius: var(--r-s); }
-    main .chips .chip.on { background: #fff; color: #141416; }
-    main .chips .stage-tab.on { background: var(--c); color: var(--fg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-    main .chips .stage-tab.on i { background: var(--fg) !important; opacity: .6; }
-    main .chips .stage-tab.on em { background: rgba(0,0,0,.14); }
-    main .vcard { background: rgba(14,16,30,.5); color: #fff; border: 1px solid rgba(255,255,255,.12); padding: 16px 16px 14px; margin-bottom: 10px; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-    main .vcard .t { font-size: 18px; letter-spacing: -.01em; }
-    main .vcard .h { color: rgba(255,255,255,.75); font-family: var(--serif); font-style: italic; font-size: 15px; margin-top: 6px; }
-    main .vcard .segs { display: flex; gap: 3px; margin-top: 14px; }
-    main .vcard .segs i { flex: 1; height: 6px; background: rgba(255,255,255,.16); }
-    main .vcard .segs i.on { background: var(--c); }
-    main .vcard .segs i.cur { background: var(--c); opacity: .5; animation: segBlink 1.2s steps(2) infinite; }
-    @keyframes segBlink { 50% { opacity: .2; } }
-    main .vcard .m { color: rgba(255,255,255,.7); margin-top: 10px; }
-    main .vcard .bar { display: none; }
-    main .vcard .pill { background: var(--c); color: var(--fg); }
-    main .vcard .pill i { display: none; }
-    main .vcard .due { background: rgba(255,255,255,.12); padding: 3px 8px; border-radius: var(--r-s); color: #fff; }
-    main .vcard.late .due { background: rgba(255,59,48,.85); color: #fff; }
-    main .vcard .thumbs img { background: rgba(255,255,255,.1); }
-    main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
-    /* Progrès, calendrier, réglages et recherche : même verre sombre que les cartes Vidéos */
-    main .p-stats .stat { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-    main .p-stats .stat b { color: #fff; }
-    main .p-stats .stat span { color: color-mix(in srgb, var(--c) 55%, #fff); }
-    main .p-cal { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: var(--r-l); padding: 14px 12px 12px; }
-    main .cal-head h2 { text-shadow: none; }
-    main .cday { background: rgba(255,255,255,.07); color: #fff; }
-    main .cday.l1 { background: rgba(255,59,48,.28); } main .cday.l2 { background: rgba(255,59,48,.5); } main .cday.l3 { background: rgba(255,59,48,.78); }
-    main .cday.today .dn { background: #fff; color: #141416; }
-    main .cday.sel { border-color: #fff; }
-    main .cday.out { opacity: .3; }
-    main .panel { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
-    main .goal-row .txt small, main .panel .hint, main .view > .hint { color: rgba(255,255,255,.6); }
-    main .stepper { background: rgba(255,255,255,.12); }
-    main .stepper button { color: #fff; }
-    main .btn { background: rgba(255,255,255,.12); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    main .btn.dark { background: #fff; color: #141416; }
-    .pal-bg { background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-    .pal { background: rgba(14,15,28,.86); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); color-scheme: dark; }
-    .pal .in { border-bottom-color: rgba(255,255,255,.1); }
-    .pal .in input { color: #fff; } .pal .in input::placeholder { color: rgba(255,255,255,.4); }
-    .pal li.on { background: rgba(255,255,255,.1); }
-    .pal li .ic { background: rgba(255,255,255,.1); }
-    .pal li .tx span, .pal .sec { color: rgba(255,255,255,.55); }
-    .pal .btn { background: rgba(255,255,255,.12); color: #fff; }
     /* Accueil figé : rien ne glisse, seuls les boutons réagissent */
     #v-home.active { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
     #v-home .hero-simple { flex: 1; min-height: 0; }
+  }
+
+  /* ══ Verre sombre partout (téléphone ET ordinateur) : cartes, onglets, Progrès, Paramètres, recherche ══ */
+  /* Vidéos sur le ciel : onglets en verre, cartes en verre sombre, avancement en blocs pixel */
+  main .chips .chip { background: rgba(255,255,255,.14); color: #fff; border: 0; padding: 10px 14px; font-weight: 700; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  main .chips .chip em { color: inherit; opacity: .75; background: rgba(255,255,255,.16); padding: 1px 7px; border-radius: var(--r-s); }
+  main .chips .chip.on { background: #fff; color: #141416; }
+  main .chips .stage-tab.on { background: var(--c); color: var(--fg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  main .chips .stage-tab.on i { background: var(--fg) !important; opacity: .6; }
+  main .chips .stage-tab.on em { background: rgba(0,0,0,.14); }
+  main .vcard { background: rgba(14,16,30,.5); color: #fff; border: 1px solid rgba(255,255,255,.12); padding: 16px 16px 14px; margin-bottom: 10px; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  main .vcard .t { font-size: 18px; letter-spacing: -.01em; }
+  main .vcard .h { color: rgba(255,255,255,.75); font-family: var(--serif); font-style: italic; font-size: 15px; margin-top: 6px; }
+  main .vcard .segs { display: flex; gap: 3px; margin-top: 14px; }
+  main .vcard .segs i { flex: 1; height: 6px; background: rgba(255,255,255,.16); }
+  main .vcard .segs i.on { background: var(--c); }
+  main .vcard .segs i.cur { background: var(--c); opacity: .5; animation: segBlink 1.2s steps(2) infinite; }
+  @keyframes segBlink { 50% { opacity: .2; } }
+  main .vcard .m { color: rgba(255,255,255,.7); margin-top: 10px; }
+  main .vcard .bar { display: none; }
+  main .vcard .pill { background: var(--c); color: var(--fg); }
+  main .vcard .pill i { display: none; }
+  main .vcard .due { background: rgba(255,255,255,.12); padding: 3px 8px; border-radius: var(--r-s); color: #fff; }
+  main .vcard.late .due { background: rgba(255,59,48,.85); color: #fff; }
+  main .vcard .thumbs img { background: rgba(255,255,255,.1); }
+  main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
+  /* Progrès, calendrier, réglages et recherche : même verre sombre que les cartes Vidéos */
+  main .p-stats .stat { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  main .p-stats .stat b { color: #fff; }
+  main .p-stats .stat span { color: color-mix(in srgb, var(--c) 55%, #fff); }
+  main .p-cal { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: var(--r-l); padding: 14px 12px 12px; }
+  main .cal-head h2 { text-shadow: none; }
+  main .cday { background: rgba(255,255,255,.07); color: #fff; }
+  main .cday.l1 { background: rgba(255,59,48,.28); } main .cday.l2 { background: rgba(255,59,48,.5); } main .cday.l3 { background: rgba(255,59,48,.78); }
+  main .cday.today .dn { background: #fff; color: #141416; }
+  main .cday.sel { border-color: #fff; }
+  main .cday.out { opacity: .3; }
+  main .panel { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
+  main .goal-row .txt small, main .panel .hint, main .view > .hint { color: rgba(255,255,255,.6); }
+  main .stepper { background: rgba(255,255,255,.12); }
+  main .stepper button { color: #fff; }
+  main .btn { background: rgba(255,255,255,.12); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  main .btn.dark { background: #fff; color: #141416; }
+  .pal-bg { background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .pal { background: rgba(14,15,28,.86); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); color-scheme: dark; }
+  .pal .in { border-bottom-color: rgba(255,255,255,.1); }
+  .pal .in input { color: #fff; } .pal .in input::placeholder { color: rgba(255,255,255,.4); }
+  .pal li.on { background: rgba(255,255,255,.1); }
+  .pal li .ic { background: rgba(255,255,255,.1); }
+  .pal li .tx span, .pal .sec { color: rgba(255,255,255,.55); }
+  .pal .btn { background: rgba(255,255,255,.12); color: #fff; }
+  main .rcard { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
+  main .rcard .rc-d { color: rgba(255,255,255,.55); }
+  main .rcard img { background: rgba(255,255,255,.06); }
+  main .rcard.note { background: rgba(255,226,140,.16); }
+  main .rcard.on { border-color: #fff; }
+  main .rlist .rrow { border-bottom-color: rgba(255,255,255,.08); color: #fff; } main .rlist .rrow:hover { background: rgba(255,255,255,.06); } main .rlist .rrow .bd span { color: rgba(255,255,255,.55); } main .rlist .rrow .th { background: rgba(255,255,255,.08); }
+  main .seg { background: rgba(255,255,255,.1); } main .seg button { color: rgba(255,255,255,.65); } main .seg button.on { background: #fff; color: #141416; }
+  main .drop-hint, main .drop-zone { border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.6); }
+  main .empty, main .empty b { color: rgba(255,255,255,.8); }
+
+  /* ══ Ordinateur : barre latérale, tableau, liste, carnet, studio dans le même verre ══ */
+  @media (min-width: 900px) {
+    body { background: #0e1124; }
+    .side { background: rgba(10,12,26,.62); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border-right-color: rgba(255,255,255,.08); color: #fff; }
+    .side .search { background: rgba(255,255,255,.08); color: rgba(255,255,255,.6); }
+    .side kbd, .side .search kbd { background: rgba(255,255,255,.1); border-color: transparent; color: rgba(255,255,255,.6); }
+    .side nav button, .side .new button, .side .foot button { color: rgba(255,255,255,.7); }
+    .side nav button:hover, .side .new button:hover, .side .foot button:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .side nav button.on, .side .foot button.on { background: rgba(255,255,255,.16); color: #fff; }
+    .side .new { border-top-color: rgba(255,255,255,.08); }
+    .side .tc { color: rgba(255,255,255,.5); }
+    .card-w { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
+    .col { background: rgba(14,16,30,.38); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.08); }
+    .col.over { background: rgba(47,134,255,.2); }
+    .col h3 { color: #fff; } .col h3 em { color: rgba(255,255,255,.5); }
+    main .vcard:hover { border-color: rgba(255,255,255,.45); }
+    .vtable { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); color: #fff; }
+    .vtable th { color: rgba(255,255,255,.55); border-bottom-color: rgba(255,255,255,.1); }
+    .vtable td { border-bottom-color: rgba(255,255,255,.06); }
+    .vtable tbody tr:hover { background: rgba(255,255,255,.06); }
+    .vtable td.t span { color: rgba(255,255,255,.55); }
+    .vtable .prog { background: rgba(255,255,255,.12); }
+    .vtable .pill { background: rgba(255,255,255,.1); color: #fff; }
+    .rpanel, .st-side { border-left-color: rgba(255,255,255,.08); }
+    .rpanel .rp-top, .st-side .label { color: rgba(255,255,255,.75); }
+    .st-paper { background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: var(--r-l); padding: 30px 40px; }
+    .st-main .crumbs { color: rgba(255,255,255,.6); }
+    .st-title { color: #fff; caret-color: #fff; }
+    .st-hook { color: rgba(255,255,255,.82); }
+    .st-script { color: #f1eff8; caret-color: #fff; }
+    .st-title::placeholder, .st-hook::placeholder, .st-script::placeholder { color: rgba(255,255,255,.35); }
+    .st-tools .count { color: rgba(255,255,255,.5); }
+    .st-side .vs-del { color: #ff6b63; background: rgba(255,59,48,.16); }
+    .rpanel .vs-del { color: #ff6b63; background: rgba(255,59,48,.16); }
+    .st-side h2 { color: #fff; }
+    .rpanel h2 { color: #fff; }
+    .st-side .field > label { color: rgba(255,255,255,.6); }
+    .rpanel .field > label { color: rgba(255,255,255,.6); }
+    .st-side .field input, .st-side .field textarea, .st-side .field select { background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; }
+    .rpanel .field input, .rpanel .field textarea, .rpanel .field select { background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; }
+    .st-side .field input:focus, .st-side .field textarea:focus, .st-side .field select:focus { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.12); }
+    .rpanel .field input:focus, .rpanel .field textarea:focus, .rpanel .field select:focus { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.12); }
+    .st-side input::placeholder, .st-side textarea::placeholder { color: rgba(255,255,255,.35); }
+    .rpanel input::placeholder, .rpanel textarea::placeholder { color: rgba(255,255,255,.35); }
+    .st-side .add-kind button { background: rgba(255,255,255,.07); color: rgba(255,255,255,.7); }
+    .rpanel .add-kind button { background: rgba(255,255,255,.07); color: rgba(255,255,255,.7); }
+    .st-side .add-kind button.on { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.55); color: #fff; }
+    .rpanel .add-kind button.on { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.55); color: #fff; }
+    .st-side .big-btn { background: var(--rec); color: #fff; box-shadow: 0 10px 26px rgba(255,59,48,.3); }
+    .rpanel .big-btn { background: var(--rec); color: #fff; box-shadow: 0 10px 26px rgba(255,59,48,.3); }
+    .st-side .big-btn.soft { background: rgba(255,255,255,.1); box-shadow: none; }
+    .rpanel .big-btn.soft { background: rgba(255,255,255,.1); box-shadow: none; }
+    .st-side .big-btn.ok { background: var(--s5); box-shadow: 0 10px 26px rgba(22,184,118,.3); }
+    .rpanel .big-btn.ok { background: var(--s5); box-shadow: 0 10px 26px rgba(22,184,118,.3); }
+    .st-side .plan-row { border-bottom-color: rgba(255,255,255,.08); color: #fff; }
+    .rpanel .plan-row { border-bottom-color: rgba(255,255,255,.08); color: #fff; }
+    .st-side .plan-row small { color: rgba(255,255,255,.5); }
+    .rpanel .plan-row small { color: rgba(255,255,255,.5); }
+    .st-side .preview-note { background: rgba(255,240,168,.12); color: #fff; }
+    .rpanel .preview-note { background: rgba(255,240,168,.12); color: #fff; }
+    .st-side .preview-img { background: rgba(255,255,255,.06); }
+    .rpanel .preview-img { background: rgba(255,255,255,.06); }
+    .st-side .danger { color: #ff6b63; }
+    .rpanel .danger { color: #ff6b63; }
+    .st-side { background: rgba(10,10,18,.7); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -20px 60px rgba(0,0,0,.45); }
+    .rpanel { background: rgba(10,10,18,.7); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -20px 60px rgba(0,0,0,.45); }
+    .st-side .vs-title { color: #fff; caret-color: #fff; }
+    .rpanel .vs-title { color: #fff; caret-color: #fff; }
+    .st-side .vs-card { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+    .rpanel .vs-card { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+    .st-side .vs-h b, .st-side .info-row .flabel { color: rgba(255,255,255,.7); }
+    .rpanel .vs-h b, .rpanel .info-row .flabel { color: rgba(255,255,255,.7); }
+    .st-side .vs-h span, .st-side .hint { color: rgba(255,255,255,.5); }
+    .rpanel .vs-h span, .rpanel .hint { color: rgba(255,255,255,.5); }
+    .st-side .hook-in { color: #fff; }
+    .rpanel .hook-in { color: #fff; }
+    .st-side .vs-card .script-card, .st-side .script-card { background: rgba(255,255,255,.07); color: #fff; }
+    .rpanel .vs-card .script-card, .rpanel .script-card { background: rgba(255,255,255,.07); color: #fff; }
+    .st-side .script-card:active { border-color: rgba(255,255,255,.5); }
+    .rpanel .script-card:active { border-color: rgba(255,255,255,.5); }
+    .st-side .script-card .sc-e, .st-side .script-card .sc-m { color: rgba(255,255,255,.55); }
+    .rpanel .script-card .sc-e, .rpanel .script-card .sc-m { color: rgba(255,255,255,.55); }
+    .st-side .st6 i, .st-side .st6::before { background: rgba(255,255,255,.18); }
+    .rpanel .st6 i, .rpanel .st6::before { background: rgba(255,255,255,.18); }
+    .st-side .st6.past i, .st-side .st6.now i, .st-side .st6.past::before, .st-side .st6.now::before { background: var(--c); }
+    .rpanel .st6.past i, .rpanel .st6.now i, .rpanel .st6.past::before, .rpanel .st6.now::before { background: var(--c); }
+    .st-side .st6 span { color: rgba(255,255,255,.6); }
+    .rpanel .st6 span { color: rgba(255,255,255,.6); }
+    .st-side .info-row { border-top-color: rgba(255,255,255,.08); }
+    .rpanel .info-row { border-top-color: rgba(255,255,255,.08); }
+    .st-side .info-row input[type=date] { background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; }
+    .rpanel .info-row input[type=date] { background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; }
+    .st-side .seg { background: rgba(255,255,255,.08); }
+    .rpanel .seg { background: rgba(255,255,255,.08); }
+    .st-side .seg button { color: rgba(255,255,255,.6); }
+    .rpanel .seg button { color: rgba(255,255,255,.6); }
+    .st-side .seg button.on { background: #fff; color: #141416; }
+    .rpanel .seg button.on { background: #fff; color: #141416; }
+    .st-side .pf-chip { background: rgba(255,255,255,.06); color: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent); }
+    .rpanel .pf-chip { background: rgba(255,255,255,.06); color: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent); }
+    .st-side .pf-chip.on { background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+    .rpanel .pf-chip.on { background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+    .st-side .btn { background: rgba(255,255,255,.1); color: #fff; }
+    .rpanel .btn { background: rgba(255,255,255,.1); color: #fff; }
+    .st-side .btn.dark { background: #fff; color: #141416; }
+    .rpanel .btn.dark { background: #fff; color: #141416; }
+    .st-side select.btn option { color: #141416; }
+    .rpanel select.btn option { color: #141416; }
+    .st-side .ref-thumbs button { background: rgba(255,255,255,.08); }
+    .rpanel .ref-thumbs button { background: rgba(255,255,255,.08); }
+    .st-side .ref-add { background: transparent; border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.6); }
+    .rpanel .ref-add { background: transparent; border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.6); }
+    .st-side .drop-zone { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.5); }
+    .rpanel .drop-zone { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.5); }
+    .st-side .chip { background: rgba(255,255,255,.1); color: #fff; }
+    .rpanel .chip { background: rgba(255,255,255,.1); color: #fff; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -807,7 +934,7 @@
   <div class="foot">
     <button data-v="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Paramètres</span><kbd>5</kbd></button>
     <button onclick="openHelp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span class="lbl">Raccourcis</span><kbd>?</kbd></button>
-    <button onclick="toggleSide()" title="Replier la barre (⌘\)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg><span class="lbl" id="sync-side">Connexion…</span></button>
+    <button onclick="toggleSide()" title="Replier la barre (⌘\)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg><span class="lbl">Replier</span><span id="sync-side" hidden></span></button>
   </div>
 </aside>
 
@@ -1454,7 +1581,7 @@ const Sky = {
     if (!this.pal) return
     // même assombrissement que le filtre du ciel hors accueil (brightness .64), pour que les barres se fondent pile dans le ciel
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - k))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
-    const k = view === 'home' || view === 'studio' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
+    const k = view === 'home' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
     document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top; $('edge-top').style.background = top; $('edge-bot').style.background = bot
   },
@@ -1672,7 +1799,7 @@ function card(v) {
   const st = STAGES[v.stage], p = v.stage / LIVE, late = isLate(v), th = refsOf(v.id).filter(r => r.img).slice(0, 4)
   return `<button class="vcard${late ? ' late' : ''}" style="--c:${st.color};--fg:${v.stage === 0 ? '#141416' : '#fff'}" data-id="${v.id}" onclick="openVideo('${v.id}')" draggable="${isDesk()}" ondragstart="dragV(event,'${v.id}')" ondragend="this.classList.remove('dragging')">${S.settings.focusId === v.id && v.stage < LIVE ? '<span class="pin" title="Vidéo en focus">📌</span>' : ''}<div class="t">${esc(v.title || 'Vidéo sans titre')}</div>${v.hook ? `<div class="h">« ${esc(v.hook)} »</div>` : ''}
     ${th.length ? `<div class="thumbs">${th.map(r => `<img src="${esc(r.img)}" alt="" loading="lazy">`).join('')}</div>` : ''}
-    <div class="segs mob-only">${STAGES.slice(0, LIVE).map((_, i) => `<i class="${i < v.stage || v.stage === LIVE ? 'on' : i === v.stage ? 'cur' : ''}"></i>`).join('')}</div><div class="m"><span class="pill"><i style="background:${st.color}"></i>${st.name}</span>${v.stage < LIVE ? `<span class="bar"><i style="width:${Math.round(p * 100)}%;background:${st.color}"></i></span>` : `<span>${fmtDate(v.publishedAt || v.updatedAt)}</span>`}${v.due && v.stage < LIVE ? `<span class="due">${late ? 'en retard · ' : ''}${fmtDate(dueTime(v))}</span>` : ''}</div></button>`
+    <div class="segs">${STAGES.slice(0, LIVE).map((_, i) => `<i class="${i < v.stage || v.stage === LIVE ? 'on' : i === v.stage ? 'cur' : ''}"></i>`).join('')}</div><div class="m"><span class="pill"><i style="background:${st.color}"></i>${st.name}</span>${v.stage < LIVE ? `<span class="bar"><i style="width:${Math.round(p * 100)}%;background:${st.color}"></i></span>` : `<span>${fmtDate(v.publishedAt || v.updatedAt)}</span>`}${v.due && v.stage < LIVE ? `<span class="due">${late ? 'en retard · ' : ''}${fmtDate(dueTime(v))}</span>` : ''}</div></button>`
 }
 const sortVids = l => l.sort((a, b) => dueTime(a) - dueTime(b) || b.updatedAt - a.updatedAt)
 function renderVideos() {
@@ -1938,7 +2065,7 @@ function renderStudio(full) {
   const v = vid(studioId); if (!v) return go('videos')
   const main = $('st-main')
   if (full || !main.contains(document.activeElement)) {
-    main.innerHTML = `<div class="crumbs"><button class="btn" onclick="go('videos')">← Vidéos</button><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span><span class="sp"></span><span id="s-saved" class="tc">${sync.online ? '● enregistré' : '○ hors ligne'}</span><button class="btn" onclick="openPrompter('${v.id}')" title="⌘⇧P">Prompteur</button></div>
+    main.innerHTML = `<div class="crumbs"><button class="btn" onclick="go('videos')">← Vidéos</button><span class="pill"><i style="background:${STAGES[v.stage].color}"></i>${STAGES[v.stage].name}</span><span class="sp"></span><span id="s-saved" class="tc" hidden></span><button class="btn" onclick="openPrompter('${v.id}')" title="⌘⇧P">Prompteur</button></div>
       <div class="st-paper">
         <textarea class="st-title" id="s-title" rows="1" placeholder="Titre de la vidéo" oninput="editV('${v.id}','title',this.value);autoH(this)">${esc(v.title)}</textarea>
         <input class="st-hook" id="s-hook" value="${esc(v.hook)}" placeholder="L'accroche des 3 premières secondes…" oninput="editV('${v.id}','hook',this.value)">
