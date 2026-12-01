@@ -172,6 +172,8 @@
   #v-home.dark .icon-btn { background: rgba(255,255,255,.14); color: #fff; }
   .hero-simple { min-height: calc(100vh - var(--tab-h) - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding: 20px 0; }
   .hero-simple h1 { font-size: 34px; max-width: 16ch; text-shadow: 0 1px 16px rgba(255,255,255,.7); }
+  #ctx { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .geo-chip { cursor: pointer; background: rgba(255,255,255,.22) !important; }
   .ctx { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: var(--r-l); background: rgba(16,20,36,.32); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); font-size: 13px; font-weight: 600; color: #fff; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .geo-ask { font-size: 13px; color: #3d3d46; padding: 8px 14px; border-radius: var(--r-m); background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .geo-ask:hover { background: var(--soft); }
@@ -1040,6 +1042,7 @@ async function refreshCtx(force) {
   finally { ctxBusy = false }
 }
 async function enableGeo() { prefs.geo = true; savePrefs(); toast('Je regarde où tu es…'); await refreshCtx(true); if (prefs.ctx && !prefs.home) setTimeout(() => toast('Astuce : dans Progrès, enregistre ce lieu comme « chez moi »'), 2400) }
+function askGeoHome() { prefs.geoAsked = true; savePrefs(); enableGeo() }
 function disableGeo() { prefs.geo = false; delete prefs.ctx; savePrefs(); render() }
 async function setHome() { try { const pos = (prefs.ctx && now() - prefs.ctx.at < 5 * 60e3) ? prefs.ctx : await locate(); prefs.home = { lat: pos.lat, lon: pos.lon }; savePrefs(); toast('C\'est noté, ici c\'est chez toi 🏠'); render() } catch { toast('Impossible de te localiser') } }
 function clearHome() { delete prefs.home; savePrefs(); render() }
@@ -1134,13 +1137,24 @@ const rr = (a, b) => a + Math.random() * (b - a)
 
 const Sky = {
   mode: null, period: 'matin', raf: 0, last: 0, t: 0, flash: 0, ev: null, nextEv: 0,
-  periodOf(h) { return h < 5 ? 'nuit' : h < 8 ? 'aube' : h < 12 ? 'matin' : h < 17 ? 'aprem' : h < 20 ? 'soir' : 'nuit' },
+  // Lever et coucher du soleil : ceux de la météo locale si on les a, sinon une estimation selon la saison (France)
+  sunTimes(d) {
+    const c = prefs.ctx, hr = t => { const x = new Date(t); return x.getHours() + x.getMinutes() / 60 }
+    if (c && c.sunrise && c.sunset && new Date(c.sunrise).toDateString() === d.toDateString()) return [hr(c.sunrise), hr(c.sunset)]
+    const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), len = 12 + 3.9 * Math.sin(2 * Math.PI * (doy - 80) / 365)
+    const jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset(), dst = d.getTimezoneOffset() < jan, noon = 12.75 + (dst ? 1 : 0)
+    return [noon - len / 2, noon + len / 2]
+  },
+  periodOf(h) {
+    const [up, down] = this.sunTimes(new Date())
+    return h < up - .5 ? 'nuit' : h < up + 1 ? 'aube' : h < 12 ? 'matin' : h < down - 1 ? 'aprem' : h < down + .5 ? 'soir' : 'nuit'
+  },
   pick() {
-    const q = new URLSearchParams(location.search), hq = q.get('heure'), h = hq !== null && hq !== '' ? +hq : new Date().getHours()
+    const q = new URLSearchParams(location.search), hq = q.get('heure'), n0 = new Date(), h = hq !== null && hq !== '' ? +hq : n0.getHours() + n0.getMinutes() / 60
     this.period = this.periodOf(h)
     if (q.get('ciel')) return q.get('ciel')
     const t = now(), c = prefs.geo && prefs.ctx && t - prefs.ctx.at < 3 * 36e5 ? prefs.ctx : null
-    const night = hq === null && c && c.isDay !== null && c.isDay !== undefined ? c.isDay === 0 : (h < 7 || h >= 20)
+    const night = hq === null && c && c.isDay !== null && c.isDay !== undefined ? c.isDay === 0 : this.period === 'nuit'
     const kind = c && c.code !== null ? WEATHER(c.code)[1] : null
     if (kind === 'storm') return night ? 'nuit-orage' : 'orage'
     if (kind === 'rain') return night ? 'nuit-pluie' : 'pluie'
@@ -1313,7 +1327,7 @@ function renderHome() {
   const date = new Date().toLocaleDateString('fr-FR', isDesk() ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' })
   const parts = [date]; if (c && c.code !== null && c.temp !== null) parts.push(`${WEATHER(c.code)[0]} ${c.temp}°`); if (c && c.city) parts.push(c.city)
   if (c && prefs.home && distKm(prefs.home, c) < 0.3) parts.push('🏠')
-  $('ctx').innerHTML = `<span class="ctx">${esc(parts.join(' · '))}</span>`
+  $('ctx').innerHTML = `<span class="ctx">${esc(parts.join(' · '))}</span>${!prefs.geo && !prefs.geoAsked ? `<button class="ctx geo-chip" onclick="askGeoHome()">📍 Météo d'ici</button>` : ''}`
   Sky.set(Sky.pick())
   const f = focusVideo()
   $('resume').innerHTML = f ? `<button class="resume" onclick="openVideo('${f.id}')">Reprendre <b>${esc(f.title || 'ta vidéo')}</b> →</button>` : ''
