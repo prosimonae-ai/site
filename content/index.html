@@ -804,7 +804,7 @@
 
 <!-- ═══ BARRE D'ONGLETS (mobile) ═══ -->
 <nav class="tabbar" id="tabbar">
-  <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Aujourd'hui</button>
+  <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Accueil</button>
   <button data-v="videos" onclick="go('videos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg>Vidéos</button>
   <button class="plus" onclick="openAdd()" aria-label="Ajouter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-v="carnet" onclick="go('carnet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Carnet</button>
@@ -961,16 +961,19 @@ function go(v) {
   if (v === 'settings' && view !== 'settings') prevView = view === 'studio' ? 'videos' : view
   if (v !== 'studio') studioId = null
   if (v !== 'carnet') closePanel(true)
+  const from = view
   view = v; document.body.dataset.view = v
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v))
   document.querySelectorAll('#side-nav button, #tabbar button[data-v], .side .foot button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
   if (v !== 'home') $('v-home').classList.remove('dark')
   Sky.chrome()
-  window.scrollTo(0, 0); render(); cascade($('v-' + v))
+  window.scrollTo(0, 0); render(); cascade($('v-' + v), from === 'home' || from === v)
 }
-function cascade(sec) {
+// Réglages et recherche (en haut) ne s'animent qu'en arrivant depuis l'accueil, pas entre Vidéos, Carnet et Progrès
+function cascade(sec, withTop) {
   if (!sec) return
-  sec.querySelectorAll('.bar-top, .vhead, .chips, .hero-simple > *, [id$="-body"] > *').forEach((e, i) => { e.classList.remove('rise'); void e.offsetWidth; e.style.animationDelay = Math.min(i, 9) * 45 + 'ms'; e.classList.add('rise') })
+  sec.querySelectorAll('.bar-top').forEach(e => { e.classList.remove('rise'); if (withTop) { void e.offsetWidth; e.style.animationDelay = '0ms'; e.classList.add('rise') } })
+  sec.querySelectorAll('.vhead, .chips, .hero-simple > *, [id$="-body"] > *').forEach((e, i) => { e.classList.remove('rise'); void e.offsetWidth; e.style.animationDelay = Math.min(i, 9) * 45 + 'ms'; e.classList.add('rise') })
 }
 function toggleSide() { $('app').classList.toggle('collapsed'); prefs.side = $('app').classList.contains('collapsed') ? 'collapsed' : ''; savePrefs() }
 if (prefs.side === 'collapsed') $('app').classList.add('collapsed')
