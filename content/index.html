@@ -728,7 +728,16 @@
     main .vcard .thumbs img { background: rgba(255,255,255,.1); }
     main .dd-un { background: rgba(255,255,255,.16); color: #fff; }
     /* Accueil figé : rien ne glisse, seuls les boutons réagissent */
-    #v-home.active { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
+    /* Téléphone : le ciel est le fond de la page elle-même (aucun élément fixe), et c'est <main> qui défile par-dessus.
+       Safari dessine alors le ciel sous ses barres au lieu de les peindre d'une couleur unie. */
+    html { min-height: 100lvh; background-repeat: no-repeat; background-size: 100% 100lvh; background-position: top center; image-rendering: pixelated; }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: transparent !important; }
+    #sky, .edge { display: none !important; }
+    main { height: 100vh; height: 100lvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; transition: -webkit-backdrop-filter .32s, backdrop-filter .32s; }
+    body:not([data-view="home"]) main { -webkit-backdrop-filter: blur(16px) brightness(.64); backdrop-filter: blur(16px) brightness(.64); }
+    body[data-view="home"] main { overflow: hidden; touch-action: none; }
+    #v-home.active { position: relative; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; display: flex; flex-direction: column; }
     #v-home .hero-simple { flex: 1; min-height: 0; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -978,7 +987,7 @@ function go(v) {
   document.querySelectorAll('#side-nav button, #tabbar button[data-v], .side .foot button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'studio' ? 'videos' : v)))
   if (v !== 'home') $('v-home').classList.remove('dark')
   Sky.chrome()
-  window.scrollTo(0, 0); render(); cascade($('v-' + v), from === 'home' || from === v)
+  window.scrollTo(0, 0); const mn = document.querySelector('main'); if (mn) mn.scrollTop = 0; render(); cascade($('v-' + v), from === 'home' || from === v)
 }
 // Réglages et recherche (en haut) ne s'animent qu'en arrivant depuis l'accueil, pas entre Vidéos, Carnet et Progrès
 function cascade(sec, withTop) {
@@ -1130,6 +1139,7 @@ const CLOUD_SHAPE = [[0, 0, 7], [6, -3, 6], [12, 0, 7], [6, 2, 6], [-6, 1, 5]]
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16)
 const rr = (a, b) => a + Math.random() * (b - a)
 
+const PHONE_BG = matchMedia('(max-width: 899px)')
 const Sky = {
   mode: null, period: 'matin', raf: 0, last: 0, t: 0, flash: 0, ev: null, nextEv: 0,
   // Lever et coucher du soleil : ceux de la météo locale si on les a, sinon une estimation selon la saison (France)
@@ -1169,7 +1179,7 @@ const Sky = {
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - k))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
     const k = view === 'home' || view === 'studio' ? 0 : .36, top = mix(this.pal[0], k), bot = mix(this.pal[this.pal.length - 1], k)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
-    document.documentElement.style.background = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top; $('edge-top').style.background = top; $('edge-bot').style.background = bot
+    document.documentElement.style.backgroundColor = bot; document.body.style.background = bot; $('sky').style.backgroundColor = top; $('edge-top').style.background = top; $('edge-bot').style.background = bot
   },
   base(m) { return m.startsWith('nuit') ? 'nuit' : SKY_PAL[m] ? m : 'jour' },
   fx(m) { return m.includes('pluie') ? 'pluie' : m.includes('neige') ? 'neige' : m.includes('orage') ? 'orage' : null },
@@ -1180,9 +1190,26 @@ const Sky = {
     if (mode === this.mode && this.raf) return
     this.mode = mode; this.resize(); this.seed(); this.start()
   },
+  // Téléphone : le ciel (basse résolution, rendu pixel) devient l'image de fond de <html>, rafraîchie ~9 fois par seconde
+  toRoot(ts, force) {
+    const R = document.documentElement
+    if (!PHONE_BG.matches) { if (this.rootUrl) { R.style.backgroundImage = ''; URL.revokeObjectURL(this.rootUrl); this.rootUrl = null } return }
+    if (!force && (this.rootBusy || ts - (this.rootT || 0) < 110)) return
+    this.rootT = ts; this.rootBusy = true
+    const S = this.S || (this.S = document.createElement('canvas')); if (S.width !== this.lw || S.height !== this.lh) { S.width = this.lw; S.height = this.lh }
+    const sx = S.getContext('2d'); sx.imageSmoothingEnabled = true; sx.drawImage($('sky'), 0, 0, this.lw, this.lh)
+    S.toBlob(b => {
+      if (!b) { this.rootBusy = false; return }
+      const u = URL.createObjectURL(b), img = new Image()
+      img.onload = () => { R.style.backgroundImage = `url(${u})`; if (this.rootUrl) URL.revokeObjectURL(this.rootUrl); this.rootUrl = u; this.rootBusy = false }
+      img.onerror = () => { URL.revokeObjectURL(u); this.rootBusy = false }
+      img.src = u
+    })
+  },
   resize() {
-    const c = $('sky'), r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1)
-    this.w = r.width || innerWidth; this.h = r.height || innerHeight
+    const c = $('sky'), r = c.getBoundingClientRect(), phone = PHONE_BG.matches, d = phone ? 1 : Math.min(2, window.devicePixelRatio || 1)
+    let lvh = 0; if (phone) { const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;top:0;width:0;height:100lvh;visibility:hidden'; document.body.appendChild(pr); lvh = pr.offsetHeight; pr.remove() }
+    this.w = r.width || innerWidth; this.h = r.height || lvh || innerHeight
     c.width = Math.round(this.w * d); c.height = Math.round(this.h * d); this.x = c.getContext('2d'); this.x.setTransform(d, 0, 0, d, 0, 0)
     this.lw = Math.max(1, Math.ceil(this.w / 3)); this.lh = Math.max(1, Math.ceil(this.h / 3))
     this.L = document.createElement('canvas'); this.L.width = this.lw; this.L.height = this.lh; this.LX = this.L.getContext('2d')
@@ -1204,7 +1231,7 @@ const Sky = {
     const loop = ts => {
       if (document.hidden) { this.raf = 0; return }
       const dt = Math.min(3, (ts - (this.last || ts)) / 16.7); this.last = ts; this.t += dt
-      this.draw(dt); this.raf = still ? 0 : requestAnimationFrame(loop)
+      this.draw(dt); this.toRoot(ts, still); this.raf = still ? 0 : requestAnimationFrame(loop)
     }
     this.last = 0; this.raf = requestAnimationFrame(loop)
   },
