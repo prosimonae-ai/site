@@ -167,6 +167,9 @@
   .sub .bd b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub .bd span { font-size: 12px; color: var(--muted); }
   .sub .am { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+  /* logos en pixel : petite image agrandie sans lissage, dans une tuile claire */
+  .ic .logo { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .ic.has-logo { background: rgba(255,255,255,.92) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
   .tx.virtual .bd span .tag { color: #ffd166; font-weight: 700; }
   .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: var(--r-m); padding: 3px; gap: 2px; }
   .seg button { padding: 9px 14px; border-radius: 13px; font-size: 14px; font-weight: 700; color: var(--muted); }
@@ -225,6 +228,23 @@ function guess(merchant) {
   return null
 }
 const catOf = t => t.category || guess(t.merchant)
+
+/* Logos des services connus, en version pixel : favicon 16×16 agrandi sans lissage */
+const LOGOS = [
+  ['netflix', 'netflix.com'], ['spotify', 'spotify.com'], ['disney', 'disneyplus.com'], ['prime video', 'primevideo.com'], ['amazon', 'amazon.fr'], ['canal', 'canalplus.com'],
+  ['deezer', 'deezer.com'], ['youtube', 'youtube.com'], ['apple music', 'music.apple.com'], ['apple tv', 'tv.apple.com'], ['icloud', 'icloud.com'], ['apple', 'apple.com'],
+  ['free mobile', 'free.fr'], ['free', 'free.fr'], ['sfr', 'sfr.fr'], ['red by', 'red-by-sfr.fr'], ['orange', 'orange.fr'], ['sosh', 'sosh.fr'], ['bouygues', 'bouyguestelecom.fr'], ['b&you', 'bouyguestelecom.fr'],
+  ['basic fit', 'basic-fit.com'], ['basic-fit', 'basic-fit.com'], ['fitness park', 'fitnesspark.fr'], ['on air', 'onair-fitness.fr'], ['keep cool', 'keepcool.fr'],
+  ['chatgpt', 'openai.com'], ['openai', 'openai.com'], ['claude', 'claude.ai'], ['adobe', 'adobe.com'], ['canva', 'canva.com'], ['notion', 'notion.so'], ['figma', 'figma.com'], ['capcut', 'capcut.com'],
+  ['dropbox', 'dropbox.com'], ['google one', 'one.google.com'], ['google', 'google.com'], ['microsoft', 'microsoft.com'], ['xbox', 'xbox.com'], ['playstation', 'playstation.com'], ['nintendo', 'nintendo.com'],
+  ['crunchyroll', 'crunchyroll.com'], ['max', 'max.com'], ['paramount', 'paramountplus.com'], ['twitch', 'twitch.tv'], ['linkedin', 'linkedin.com'], ['duolingo', 'duolingo.com'], ['audible', 'audible.fr'],
+  ['uber', 'uber.com'], ['deliveroo', 'deliveroo.fr'], ['navigo', 'iledefrance-mobilites.fr'], ['edf', 'edf.fr'], ['engie', 'engie.fr'], ['total', 'totalenergies.fr'], ['revolut', 'revolut.com'],
+  ['monoprix', 'monoprix.fr'], ['carrefour', 'carrefour.fr'], ['franprix', 'franprix.fr'], ['lidl', 'lidl.fr'], ['auchan', 'auchan.fr'], ['leclerc', 'e.leclerc'], ['intermarche', 'intermarche.com'], ['picard', 'picard.fr'],
+  ['mcdonald', 'mcdonalds.fr'], ['mcdo', 'mcdonalds.fr'], ['burger king', 'burgerking.fr'], ['kfc', 'kfc.fr'], ['starbucks', 'starbucks.fr'], ['sncf', 'sncf-connect.com'], ['ratp', 'ratp.fr'], ['bolt', 'bolt.eu'],
+  ['zara', 'zara.com'], ['h&m', 'hm.com'], ['uniqlo', 'uniqlo.com'], ['fnac', 'fnac.com'], ['decathlon', 'decathlon.fr'], ['ikea', 'ikea.com'], ['sephora', 'sephora.fr'], ['nike', 'nike.com'], ['action', 'action.com'],
+]
+function logoFor(name) { const m = norm(name); if (!m) return null; const hit = LOGOS.find(([k]) => (' ' + m + ' ').includes(' ' + k + ' ') || m.startsWith(k)); return hit ? hit[1] : null }
+const logoImg = (name, fallback) => { const d = logoFor(name); return d ? `<img class="logo" src="https://www.google.com/s2/favicons?domain=${d}&sz=16" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-logo');this.outerHTML='${fallback.replace(/'/g, "\\'")}'">` : fallback }
 
 /* Abonnements : saisis à la main, ils comptent comme des dépenses à leur date (passées = dépensé, à venir = réservé) */
 const subs = () => S.state.subs || (S.state.subs = [])
@@ -322,7 +342,7 @@ function chartsHtml(D, budgets) {
     <div class="glass rise" style="padding:14px"><div class="stack">${stack}</div><div class="legend">${CATS.filter(([k]) => byCat[k]).sort((a, b) => byCat[b[0]] - byCat[a[0]]).map(([k, n, c]) => `<span><i style="background:${c}"></i>${esc(n)} <b>${Math.round(byCat[k] / tot * 100)} %</b></span>`).join('')}</div></div>
     <div class="label rise"><span>Budget par catégorie</span></div><div class="cats rise">${cats}</div>
     <div class="label rise"><span>Où part ton argent</span></div>
-    <div class="list glass rise">${top.map(([m, o]) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx" style="--c:${c.c}"><span class="ic"><i></i></span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
+    <div class="list glass rise">${top.map(([m, o]) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx" style="--c:${c.c}"><span class="ic${logoFor(m) ? ' has-logo' : ''}">${logoImg(m, '<i></i>')}</span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
 }
 function historyHtml(txs, isNow) {
   const list = filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs
@@ -358,9 +378,9 @@ function renderSettingsPage() {
 }
 let filterCat = null
 function txRow(t) {
-  if (t.virtual) { const c = CAT[t.category] || CAT.abos; return `<button class="tx virtual" style="--c:${c.c}" onclick="openSub('${t.sub}')"><span class="ic"><i></i></span><span class="bd"><b>${esc(t.merchant)}</b><span><span class="tag">Abonnement</span> · ${esc(c.n)}</span></span><span class="am">−${eur(t.amount)}</span></button>` }
+  if (t.virtual) { const c = CAT[t.category] || CAT.abos; return `<button class="tx virtual" style="--c:${c.c}" onclick="openSub('${t.sub}')"><span class="ic${logoFor(t.merchant) ? ' has-logo' : ''}">${logoImg(t.merchant, '<i></i>')}</span><span class="bd"><b>${esc(t.merchant)}</b><span><span class="tag">Abonnement</span> · ${esc(c.n)}</span></span><span class="am">−${eur(t.amount)}</span></button>` }
   const k = catOf(t), c = k ? CAT[k] : null, time = new Date(t.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  return `<button class="tx" style="--c:${c ? c.c : '#ffb020'}" onclick="openTx(${t.id})"><span class="ic"><i></i></span><span class="bd"><b>${esc(t.merchant || 'Dépense')}</b><span>${c ? esc(c.n) : '<span class="todo">À classer</span>'} · ${time}${t.note ? ' · ' + esc(t.note) : ''}</span></span><span class="am">−${eur(t.amount)}</span></button>`
+  return `<button class="tx" style="--c:${c ? c.c : '#ffb020'}" onclick="openTx(${t.id})"><span class="ic${logoFor(t.merchant) ? ' has-logo' : ''}">${logoImg(t.merchant, '<i></i>')}</span><span class="bd"><b>${esc(t.merchant || 'Dépense')}</b><span>${c ? esc(c.n) : '<span class="todo">À classer</span>'} · ${time}${t.note ? ' · ' + esc(t.note) : ''}</span></span><span class="am">−${eur(t.amount)}</span></button>`
 }
 function calendarHtml(txs, sm, today) {
   const y = month.getFullYear(), m = month.getMonth(), first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), total = Math.ceil((off + days) / 7) * 7
@@ -387,7 +407,7 @@ function openDay(d) {
 }
 function subRow(sb) {
   const n = nextDate(sb), c = CAT[sb.cat] || CAT.abos
-  return `<button class="sub" onclick="openSub('${sb.id}')"><span class="ic">${esc((sb.name || '?').slice(0, 1).toUpperCase())}</span><span class="bd"><b>${esc(sb.name)}</b><span>${sb.cycle === 'an' ? 'chaque année' : 'chaque mois'} le ${sb.day}${sb.cycle === 'an' ? ' ' + new Date(2000, +sb.month, 1).toLocaleDateString('fr-FR', { month: 'long' }) : ''}${n ? ' · prochain le ' + n.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</span></span><span class="am">${eur(sb.amount)}</span></button>`
+  return `<button class="sub" onclick="openSub('${sb.id}')"><span class="ic${logoFor(sb.name) ? ' has-logo' : ''}">${logoImg(sb.name, esc((sb.name || '?').slice(0, 1).toUpperCase()))}</span><span class="bd"><b>${esc(sb.name)}</b><span>${sb.cycle === 'an' ? 'chaque année' : 'chaque mois'} le ${sb.day}${sb.cycle === 'an' ? ' ' + new Date(2000, +sb.month, 1).toLocaleDateString('fr-FR', { month: 'long' }) : ''}${n ? ' · prochain le ' + n.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</span></span><span class="am">${eur(sb.amount)}</span></button>`
 }
 function openSubs() { return go('subs') }
 function openSubsSheet() {
