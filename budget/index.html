@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d22">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="robots" content="noindex">
+<title>Budget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;700&family=Silkscreen&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+  /* Budget : même univers que Content — nuit, verre sombre, touches pixel. Téléphone d'abord. */
+  :root {
+    --bg: #0b0d22; --bg2: #1d1640; --glass: rgba(14,16,30,.55); --line: rgba(255,255,255,.1); --fg: #f5f3fb; --muted: rgba(255,255,255,.6); --faint: rgba(255,255,255,.35);
+    --rec: #ff3b30; --ok: #2fd08a; --warn: #ffb020;
+    --display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif; --body: 'DM Sans', -apple-system, system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; --pixel: 'Silkscreen', ui-monospace, monospace;
+    --r-l: 24px; --r-m: 16px; --r-s: 10px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; min-height: 100lvh; background: var(--bg); }
+  body { color: var(--fg); font-family: var(--body); font-size: 16px; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #8fb6e3; outline-offset: 2px; }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; }
+  .app { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .glass { background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .brand { font-family: var(--pixel); font-size: 15px; letter-spacing: .04em; color: #ffd166; }
+  .icon-btn { width: 42px; height: 42px; border-radius: var(--r-m); display: grid; place-items: center; background: rgba(255,255,255,.1); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .month { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 14px; }
+  .month b { font-family: var(--display); font-size: 22px; font-weight: 800; text-transform: capitalize; min-width: 9ch; text-align: center; }
+  .month button { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 18px; }
+  .hero { padding: 20px 18px 18px; text-align: center; }
+  .hero small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .big { font-family: var(--display); font-weight: 800; font-size: 46px; letter-spacing: -.03em; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .left { font-size: 15px; color: var(--muted); }
+  .left b { color: var(--fg); }
+  .left.over b { color: var(--rec); }
+  .blocks { display: flex; gap: 3px; margin: 16px 0 6px; }
+  .blocks i { flex: 1; height: 10px; background: rgba(255,255,255,.12); }
+  .blocks i.on { background: var(--c, var(--ok)); }
+  .blocks i.now { animation: blink 1.2s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .pace { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 22px 4px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cat { padding: 14px 14px 12px; text-align: left; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .cat .n { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat .n i, .dot { width: 10px; height: 10px; background: var(--c); flex-shrink: 0; }
+  .cat .v { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .cat .v b { color: var(--fg); font-size: 16px; }
+  .bar { height: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--c); }
+  .cat.over .bar i { background: var(--rec); }
+  .cat.over .v b { color: #ff7a72; }
+  .day { margin-top: 16px; }
+  .day h3 { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 6px 8px; text-transform: capitalize; display: flex; justify-content: space-between; }
+  .day h3 span { font-family: var(--mono); }
+  .list { overflow: hidden; }
+  .tx { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .tx:first-child { border-top: 0; }
+  .tx .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 24%, transparent); flex-shrink: 0; }
+  .tx .ic i { width: 12px; height: 12px; background: var(--c); }
+  .tx .bd { flex: 1; min-width: 0; }
+  .tx .bd b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx .bd span { font-size: 12px; color: var(--muted); }
+  .tx .bd .todo { color: var(--warn); font-weight: 700; }
+  .tx .am { font-family: var(--mono); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 18px; line-height: 1.5; }
+  .empty b { display: block; color: var(--fg); font-family: var(--display); font-size: 20px; margin-bottom: 6px; }
+  .fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 20; height: 58px; padding: 0 22px; border-radius: 20px; background: var(--rec); color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; box-shadow: 0 12px 30px rgba(255,59,48,.4); }
+  .fab:active { transform: scale(.96); }
+  /* fenêtres */
+  .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 560px; margin: 0 auto; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-l) var(--r-l) 0 0; background: rgba(12,13,28,.82); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 -20px 60px rgba(0,0,0,.45); transform: translateY(100%); visibility: hidden; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s .26s; }
+  .sheet.show { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+  .grip { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 0 auto 14px; }
+  .sheet h2 { font-family: var(--display); font-size: 22px; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label, .flabel { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .field input, .field select { background: rgba(255,255,255,.08); border: 2px solid transparent; border-radius: var(--r-m); padding: 13px 14px; font-size: 17px; outline: 0; width: 100%; }
+  .field input:focus { border-color: rgba(255,255,255,.45); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 10px 14px; border-radius: var(--r-m); background: rgba(255,255,255,.08); font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .chip.on { background: var(--c); color: #141416; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: var(--r-m); background: rgba(255,255,255,.12); font-weight: 700; font-size: 15px; }
+  .btn.full { width: 100%; padding: 15px; }
+  .btn.red { background: var(--rec); color: #fff; }
+  .btn.white { background: #fff; color: #141416; }
+  .btn.ghost { background: none; color: #ff6b63; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .bud-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .bud-row:first-child { border-top: 0; }
+  .bud-row span { flex: 1; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .bud-row input { width: 110px; text-align: right; background: rgba(255,255,255,.08); border: 0; border-radius: 12px; padding: 10px 12px; font-family: var(--mono); font-size: 15px; outline: 0; }
+  .steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; line-height: 1.45; font-size: 15px; }
+  .steps li::before { content: counter(s); font-family: var(--pixel); color: #ffd166; font-size: 14px; padding-top: 2px; }
+  .copy { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px 8px 8px 12px; margin-top: 6px; }
+  .copy code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; word-break: break-all; color: #cfe3ff; }
+  .copy button { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  /* écran du code */
+  .lock { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 16px; }
+  .lock h1 { font-family: var(--pixel); font-weight: 400; font-size: 30px; color: #ffd166; }
+  .lock p { color: var(--muted); max-width: 32ch; line-height: 1.5; }
+  .lock input { width: 220px; text-align: center; font-size: 24px; letter-spacing: .3em; background: rgba(255,255,255,.08); border: 2px solid transparent; border-radius: var(--r-m); padding: 14px; outline: 0; font-family: var(--mono); }
+  .lock input:focus { border-color: rgba(255,255,255,.4); }
+  .err { color: #ff7a72; font-weight: 600; min-height: 1.2em; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); background: #fff; color: #141416; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .rise { animation: rise .34s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(-10px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="app" id="app"></div>
+<button class="fab" id="fab" hidden onclick="openAdd()"><span style="font-size:24px;line-height:1">＋</span>Dépense</button>
+<div class="scrim" id="scrim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div id="sheet-body"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const SB_URL = 'https://vxzjfwjxgewdqvfdsxjm.supabase.co'
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4empmd2p4Z2V3ZHF2ZmRzeGptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MTM1MDcsImV4cCI6MjEwNDM4OTUwN30.IuIcPXXrVozPDDreB-hkY1didQoboV0pEuH8-8GaWLo'
+const db = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const eur = n => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} } }
+
+/* Catégories et reconnaissance automatique des commerçants */
+const CATS = [
+  ['courses', 'Courses', '#2fd08a'], ['restos', 'Restos & cafés', '#ff8a3d'], ['transport', 'Transport', '#4da3ff'], ['shopping', 'Shopping', '#ff5fa2'],
+  ['loisirs', 'Loisirs', '#b18cff'], ['abos', 'Abonnements', '#ffd166'], ['sante', 'Santé', '#5ee0e0'], ['autre', 'Autre', '#9aa0b8'],
+]
+const CAT = Object.fromEntries(CATS.map(([k, n, c]) => [k, { n, c }]))
+const KEYWORDS = {
+  courses: ['monoprix', 'carrefour', 'franprix', 'lidl', 'auchan', 'leclerc', 'intermarche', 'intermarché', 'casino', 'picard', 'aldi', 'g20', 'naturalia', 'biocoop', 'super u', 'hyper u', 'netto', 'grand frais', 'marche', 'marché'],
+  restos: ['mcdo', 'mcdonald', 'burger', 'kfc', 'uber eats', 'ubereats', 'deliveroo', 'resto', 'restaurant', 'cafe', 'café', 'starbucks', 'boulangerie', 'paul', 'brasserie', 'bar ', 'pizza', 'sushi', 'kebab', 'subway', 'five guys', 'columbus'],
+  transport: ['sncf', 'ratp', 'navigo', 'uber', 'bolt', 'heetch', 'blablacar', 'total', 'esso', 'shell', 'bp ', 'parking', 'lime', 'velib', 'vélib', 'tier', 'dott', 'air france', 'easyjet', 'ouigo', 'transavia', 'péage', 'peage'],
+  shopping: ['amazon', 'zara', 'h&m', 'uniqlo', 'fnac', 'decathlon', 'ikea', 'darty', 'sephora', 'nike', 'adidas', 'apple store', 'boulanger', 'leroy', 'action', 'primark', 'vinted', 'zalando', 'shein'],
+  loisirs: ['cinema', 'cinéma', 'ugc', 'pathe', 'pathé', 'mk2', 'steam', 'playstation', 'nintendo', 'concert', 'ticketmaster', 'fnac spectacles', 'musee', 'musée', 'bowling', 'escape'],
+  abos: ['netflix', 'spotify', 'disney', 'canal', 'deezer', 'youtube', 'apple.com', 'icloud', 'prime video', 'free mobile', 'sfr', 'orange', 'bouygues', 'chatgpt', 'openai', 'adobe', 'basic fit', 'basic-fit', 'fitness park', 'salle'],
+  sante: ['pharmacie', 'pharma', 'docteur', 'medecin', 'médecin', 'doctolib', 'dentiste', 'optique', 'opticien', 'laboratoire'],
+}
+const norm = m => (m || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim()
+function guess(merchant) {
+  const m = norm(merchant), r = S.state.rules || {}
+  if (r[m]) return r[m]
+  for (const [k, words] of Object.entries(KEYWORDS)) if (words.some(w => m.includes(norm(w)))) return k
+  return null
+}
+const catOf = t => t.category || guess(t.merchant)
+
+/* État */
+let code = store.get('budget-code'), S = { tx: [], state: {}, key: null }, month = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })()
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400) }
+async function rpc(fn, args) { if (!db) throw new Error('hors_ligne'); const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message || 'erreur'); return data }
+
+async function boot() {
+  if (!db) return renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.')
+  if (!code) { let setup = true; try { setup = await rpc('budget_is_setup') } catch { return renderLock('La base n\'est pas encore prête : le script supabase.sql doit être lancé dans Supabase.') } return renderLock(null, !setup) }
+  try { await load(); render() } catch (e) { if (/code_invalide/.test(e.message)) { store.set('budget-code', null); code = null; renderLock('Code incorrect.') } else renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.') }
+}
+async function load() { const d = await rpc('budget_load', { p_code: code }); S = { tx: (d.tx || []).map(t => ({ ...t, amount: +t.amount })), state: d.state || {}, key: d.key }; S.state.budgets ||= {}; S.state.rules ||= {} }
+const saveState = () => rpc('budget_save_state', { p_code: code, p_state: S.state }).catch(() => toast('Pas enregistré : vérifie ta connexion'))
+
+/* Écran du code */
+function renderLock(err, first) {
+  $('fab').hidden = true
+  $('app').innerHTML = `<div class="lock rise"><h1>BUDGET</h1>${first ? `<p>Choisis un code pour protéger ton budget. Il te sera demandé une fois sur chaque appareil.</p>` : `<p>Entre ton code pour ouvrir ton budget.</p>`}
+    <input id="code" type="password" inputmode="numeric" autocomplete="${first ? 'new-password' : 'current-password'}" placeholder="••••" aria-label="Code" onkeydown="if(event.key==='Enter')unlock(${first ? 'true' : 'false'})">
+    <button class="btn white" style="min-width:220px" onclick="unlock(${first ? 'true' : 'false'})">${first ? 'Créer mon budget' : 'Ouvrir'}</button><div class="err" id="err">${esc(err || '')}</div></div>`
+  setTimeout(() => $('code')?.focus(), 50)
+}
+async function unlock(first) {
+  const c = ($('code').value || '').trim(); if (c.length < 4) { $('err').textContent = 'Au moins 4 caractères.'; return }
+  try { if (first) await rpc('budget_init', { p_code: c }); code = c; await load(); store.set('budget-code', c); render(); if (first) setTimeout(openSetup, 400) }
+  catch (e) { code = null; $('err').textContent = /code_invalide/.test(e.message) ? 'Code incorrect.' : /deja_configure/.test(e.message) ? 'Un code existe déjà : entre-le.' : 'Connexion impossible.' }
+}
+
+/* Écran principal */
+const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth() }
+function render() {
+  $('fab').hidden = false
+  const txs = S.tx.filter(inMonth), spent = txs.reduce((a, t) => a + t.amount, 0)
+  const budgets = S.state.budgets, total = +S.state.total || Object.values(budgets).reduce((a, b) => a + (+b || 0), 0)
+  const now = new Date(), isNow = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth()
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(), today = isNow ? now.getDate() : days
+  const left = total - spent, frac = total ? Math.min(1, spent / total) : 0, timeFrac = today / days
+  const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(frac * 20) ? 'on' : ''}${isNow && i === Math.min(19, Math.floor(timeFrac * 20)) ? ' now' : ''}"></i>`).join('')
+  const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
+  const todo = txs.filter(t => !catOf(t)).length
+  const cats = CATS.filter(([k]) => byCat[k] || +budgets[k]).map(([k, n, c]) => { const b = +budgets[k] || 0, s2 = byCat[k] || 0; return `<button class="cat glass${b && s2 > b ? ' over' : ''}" style="--c:${c}" onclick="filterCat='${k}';render()"><span class="n"><i></i>${esc(n)}</span><span class="v"><b>${eur(s2)}</b>${b ? ` / ${eur(b)}` : ''}</span>${b ? `<span class="bar"><i style="width:${Math.min(100, s2 / b * 100)}%"></i></span>` : ''}</button>` }).join('')
+  const list = (filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs)
+  const groups = {}; list.forEach(t => { const k = new Date(t.at).toDateString(); (groups[k] ||= []).push(t) })
+  const color = total ? (left < 0 ? 'var(--rec)' : spent / total > timeFrac + .1 ? 'var(--warn)' : 'var(--ok)') : 'var(--ok)'
+  $('app').innerHTML = `
+    <div class="top rise"><span class="brand">BUDGET</span><button class="icon-btn" onclick="openSettings()" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="month rise"><button onclick="shiftMonth(-1)" aria-label="Mois précédent">‹</button><b>${month.toLocaleDateString('fr-FR', { month: 'long', year: isNow || month.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</b><button onclick="shiftMonth(1)" aria-label="Mois suivant">›</button></div>
+    <div class="hero glass rise" style="--c:${color}"><small>Dépensé</small><div class="big">${eur(spent)}</div>
+      ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div><div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days} · ${left > 0 && days - today > 0 ? `${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
+      : `<div class="left">Fixe ton budget du mois dans les réglages ⚙︎</div>`}</div>
+    ${cats ? `<div class="label rise"><span>Par catégorie</span>${filterCat ? `<button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff">tout voir</button>` : ''}</div><div class="cats rise">${cats}</div>` : ''}
+    <div class="label rise"><span>${filterCat ? esc(CAT[filterCat].n) : 'Dépenses'}${todo && !filterCat ? ` · <span style="color:var(--warn)">${todo} à classer</span>` : ''}</span></div>
+    ${Object.keys(groups).length ? Object.entries(groups).map(([k, ts]) => `<div class="day rise"><h3>${new Date(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<span>${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></h3><div class="list glass">${ts.map(txRow).join('')}</div></div>`).join('')
+      : `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Tu peux aussi en ajouter une avec ＋.' : ''}</div>`}`
+}
+let filterCat = null
+function txRow(t) {
+  const k = catOf(t), c = k ? CAT[k] : null, time = new Date(t.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  return `<button class="tx" style="--c:${c ? c.c : '#ffb020'}" onclick="openTx(${t.id})"><span class="ic"><i></i></span><span class="bd"><b>${esc(t.merchant || 'Dépense')}</b><span>${c ? esc(c.n) : '<span class="todo">À classer</span>'} · ${time}${t.note ? ' · ' + esc(t.note) : ''}</span></span><span class="am">−${eur(t.amount)}</span></button>`
+}
+function shiftMonth(d) { month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
+
+/* Fenêtres */
+function openSheet(html) { $('sheet-body').innerHTML = html; $('sheet').classList.add('show'); $('scrim').classList.add('show'); $('sheet').scrollTop = 0 }
+function closeSheet() { $('sheet').classList.remove('show'); $('scrim').classList.remove('show') }
+const catChips = (sel, fn) => `<div class="chips">${CATS.map(([k, n, c]) => `<button class="chip${sel === k ? ' on' : ''}" style="--c:${c}" onclick="${fn}('${k}')"><span class="dot" style="--c:${c}"></span>${esc(n)}</button>`).join('')}</div>`
+
+let editId = null
+function openTx(id) {
+  const t = S.tx.find(x => x.id === id); if (!t) return; editId = id
+  openSheet(`<h2>${esc(t.merchant || 'Dépense')}</h2>
+    <p class="hint" style="margin-bottom:16px">${eur(t.amount)} · ${new Date(t.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${t.card ? ' · ' + esc(t.card) : ''}</p>
+    <div class="field"><span class="flabel">Catégorie</span>${catChips(catOf(t), 'pickCat')}</div>
+    <div class="field"><label for="t-note">Note</label><input id="t-note" value="${esc(t.note)}" placeholder="Ex. anniversaire de Lola" onchange="editNote(this.value)"></div>
+    <div class="field"><label for="t-amount">Montant</label><input id="t-amount" inputmode="decimal" value="${String(t.amount).replace('.', ',')}" onchange="editAmount(this.value)"></div>
+    <button class="btn ghost full" onclick="delTx()">Supprimer cette dépense</button>`)
+}
+async function pushTx(t, extra = {}) { await rpc('budget_edit', { p_code: code, p_id: t.id, p_category: t.category, p_note: t.note, p_amount: t.amount, p_merchant: t.merchant, p_deleted: !!extra.deleted }) }
+async function pickCat(k) {
+  const t = S.tx.find(x => x.id === editId); if (!t) return
+  t.category = k; const m = norm(t.merchant); if (m) { S.state.rules[m] = k; saveState() }
+  closeSheet(); render(); try { await pushTx(t); toast(`${t.merchant || 'Dépense'} → ${CAT[k].n}${m ? ' (retenu pour la suite)' : ''}`) } catch { toast('Pas enregistré : vérifie ta connexion') }
+}
+async function editNote(v) { const t = S.tx.find(x => x.id === editId); if (!t) return; t.note = v.trim(); render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
+async function editAmount(v) { const t = S.tx.find(x => x.id === editId), n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); if (!t || !(n > 0)) return; t.amount = n; render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
+async function delTx() { const t = S.tx.find(x => x.id === editId); if (!t) return; S.tx = S.tx.filter(x => x !== t); closeSheet(); render(); try { await pushTx(t, { deleted: true }); toast('Dépense supprimée') } catch { toast('Pas supprimée : vérifie ta connexion') } }
+
+let addCat = null
+function openAdd() {
+  addCat = null
+  openSheet(`<h2>Nouvelle dépense</h2>
+    <div class="field"><label for="a-amount">Montant (€)</label><input id="a-amount" inputmode="decimal" placeholder="12,50"></div>
+    <div class="field"><label for="a-merchant">Où ?</label><input id="a-merchant" placeholder="Monoprix, boulangerie…" oninput="if(!addCat){const g=guess(this.value);document.querySelectorAll('#a-cats .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===g))}"></div>
+    <div class="field" id="a-cats"><span class="flabel">Catégorie</span><div class="chips">${CATS.map(([k, n, c]) => `<button class="chip" data-k="${k}" style="--c:${c}" onclick="addCat='${k}';document.querySelectorAll('#a-cats .chip').forEach(x=>x.classList.toggle('on',x===this))"><span class="dot" style="--c:${c}"></span>${esc(n)}</button>`).join('')}</div></div>
+    <button class="btn red full" onclick="saveAdd()">Ajouter</button>`)
+  setTimeout(() => $('a-amount')?.focus(), 250)
+}
+async function saveAdd() {
+  const n = parseFloat(String($('a-amount').value).replace(',', '.').replace(/[^0-9.]/g, '')), m = $('a-merchant').value.trim()
+  if (!(n > 0)) return $('a-amount').focus()
+  const k = addCat || guess(m)
+  try { const id = await rpc('budget_add_manual', { p_code: code, p_amount: n, p_merchant: m, p_category: k, p_at: new Date().toISOString() }); S.tx.unshift({ id, at: new Date().toISOString(), amount: n, merchant: m, category: k, note: '', source: 'manuel' }); closeSheet(); render(); toast('Dépense ajoutée') }
+  catch { toast('Pas ajoutée : vérifie ta connexion') }
+}
+
+function openSettings() {
+  const b = S.state.budgets
+  openSheet(`<h2>Réglages</h2>
+    <div class="label" style="margin-top:0"><span>Budget du mois</span></div>
+    <div class="glass" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span><input inputmode="decimal" value="${b[k] ? String(b[k]).replace('.', ',') : ''}" placeholder="—" onchange="setBudget('${k}', this.value)" aria-label="Budget ${esc(n)}"></div>`).join('')}
+      <div class="bud-row"><span style="font-weight:800">Total</span><input inputmode="decimal" value="${S.state.total ? String(S.state.total).replace('.', ',') : ''}" placeholder="somme des catégories" onchange="setTotal(this.value)" aria-label="Budget total"></div></div>
+    <p class="hint" style="margin:8px 4px 0">Laisse le total vide pour qu'il soit la somme des catégories.</p>
+    <div class="label"><span>Apple Pay automatique</span></div>
+    <button class="btn full" onclick="openSetup()">Installer le raccourci iPhone</button>
+    <div class="label"><span>Cet appareil</span></div>
+    <button class="btn ghost full" onclick="logout()">Oublier le code sur cet appareil</button>`)
+}
+function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; saveState(); render() }
+function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; saveState(); render() }
+function logout() { store.set('budget-code', null); code = null; closeSheet(); renderLock() }
+
+/* Guide du raccourci : chaque paiement Apple Pay envoyé automatiquement */
+function openSetup() {
+  const url = SB_URL + '/rest/v1/rpc/budget_add'
+  openSheet(`<h2>Apple Pay → Budget</h2>
+    <p class="hint">Une seule fois, environ 3 minutes. Ensuite, chaque paiement avec ton iPhone arrive ici tout seul.</p>
+    <ol class="steps">
+      <li><span>Ouvre l'app <b>Raccourcis</b>, onglet <b>Automatisation</b>, touche <b>＋</b> puis <b>Transaction</b>.</span></li>
+      <li><span>Choisis tes cartes, laisse « Quand je touche » coché, puis choisis <b>Exécuter immédiatement</b>. Touche <b>Suivant</b>, puis <b>Nouvelle automatisation vide</b>.</span></li>
+      <li><span>Ajoute l'action <b>Obtenir le contenu de l'URL</b> et colle cette adresse :<div class="copy"><code id="c-url">${esc(url)}</code><button onclick="copyText('c-url')">Copier</button></div></span></li>
+      <li><span>Touche la flèche de l'action : <b>Méthode</b> → <b>POST</b>. Dans <b>En-têtes</b>, ajoute :<br>• <b>apikey</b> = la clé ci-dessous<br>• <b>Authorization</b> = « Bearer » + espace + la même clé<div class="copy"><code id="c-anon">${esc(SB_KEY)}</code><button onclick="copyText('c-anon')">Copier</button></div></span></li>
+      <li><span>Dans <b>Corps de la requête</b>, choisis <b>JSON</b> et ajoute 4 champs texte :<br>• <b>p_key</b> = ta clé personnelle :<div class="copy"><code id="c-key">${esc(S.key || '')}</code><button onclick="copyText('c-key')">Copier</button></div>• <b>p_amount</b> = la variable <b>Montant</b> (touche le champ, puis « Saisie du raccourci » → Montant)<br>• <b>p_merchant</b> = la variable <b>Commerçant</b><br>• <b>p_card</b> = la variable <b>Carte ou pass</b></span></li>
+      <li><span>Touche <b>OK</b>. Au prochain paiement Apple Pay, la dépense apparaît ici (tire pour recharger si l'app est ouverte).</span></li>
+    </ol>
+    <p class="hint">Ta clé personnelle ne sert qu'à <b>ajouter</b> des dépenses : elle ne permet pas de lire ton budget. Garde-la quand même pour toi.</p>`)
+}
+async function copyText(id) { const t = $(id).textContent; try { await navigator.clipboard.writeText(t); toast('Copié') } catch { const r = document.createRange(); r.selectNodeContents($(id)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Sélectionné : copie-le') } }
+
+/* Rafraîchir quand on revient sur l'app (un paiement vient peut-être d'arriver) */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && code) load().then(render).catch(() => {}) })
+let pullY = null
+addEventListener('touchstart', e => { pullY = scrollY <= 0 && !$('sheet').classList.contains('show') ? e.touches[0].clientY : null }, { passive: true })
+addEventListener('touchend', e => { if (pullY !== null && e.changedTouches[0].clientY - pullY > 110 && code) { toast('Mise à jour…'); load().then(() => { render(); toast('À jour') }).catch(() => toast('Pas de réseau')) } pullY = null }, { passive: true })
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet() })
+
+/* Fond : nuit pixel avec étoiles qui scintillent (léger, 10 images/s) */
+;(function sky() {
+  const c = $('sky'), x = c.getContext('2d'); let W, H, stars = []
+  const size = () => { W = c.width = Math.ceil(innerWidth / 3); H = c.height = Math.ceil(innerHeight / 3); stars = Array.from({ length: Math.round(W * H / 260) }, () => ({ x: Math.random() * W | 0, y: Math.random() * H * .7 | 0, p: Math.random() * 6, s: .5 + Math.random() })) }
+  size(); addEventListener('resize', size)
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const draw = t => {
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#070918'); g.addColorStop(.6, '#12143a'); g.addColorStop(1, '#2a1a4e'); x.fillStyle = g; x.fillRect(0, 0, W, H)
+    stars.forEach(s => { const a = Math.sin(t / 900 * s.s + s.p); if (a > -.2) { x.fillStyle = a > .7 ? '#ffffff' : '#8f9ae8'; x.fillRect(s.x, s.y, 1, 1) } })
+    x.fillStyle = '#f6f1db'; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (i * i + j * j < 18) x.fillRect(W * .82 + i | 0, H * .09 + j | 0, 1, 1)
+  }
+  let last = 0; const loop = t => { if (t - last > 100) { last = t; draw(t) } if (!still && !document.hidden) requestAnimationFrame(loop) }
+  requestAnimationFrame(loop); document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(loop) })
+})()
+
+boot()
+</script>
+</body>
+</html>

@@ -4,3 +4,4 @@ home-app/
 ._*
 **/._*
 *.bak
+*.sql
