@@ -168,8 +168,8 @@
   .sub .bd span { font-size: 12px; color: var(--muted); }
   .sub .am { font-family: var(--mono); font-weight: 700; font-size: 15px; }
   /* logos en pixel : petite image agrandie sans lissage, dans une tuile claire */
-  .ic .logo { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-  .ic.has-logo { background: rgba(255,255,255,.92) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
+  .ic .logo { width: 24px; height: 24px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; border-radius: 3px; }
+  .ic.has-logo { background: rgba(255,255,255,.92) !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); overflow: hidden; }
   .tx.virtual .bd span .tag { color: #ffd166; font-weight: 700; }
   .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: var(--r-m); padding: 3px; gap: 2px; }
   .seg button { padding: 9px 14px; border-radius: 13px; font-size: 14px; font-weight: 700; color: var(--muted); }
@@ -244,7 +244,27 @@ const LOGOS = [
   ['zara', 'zara.com'], ['h&m', 'hm.com'], ['uniqlo', 'uniqlo.com'], ['fnac', 'fnac.com'], ['decathlon', 'decathlon.fr'], ['ikea', 'ikea.com'], ['sephora', 'sephora.fr'], ['nike', 'nike.com'], ['action', 'action.com'],
 ]
 function logoFor(name) { const m = norm(name); if (!m) return null; const hit = LOGOS.find(([k]) => (' ' + m + ' ').includes(' ' + k + ' ') || m.startsWith(k)); return hit ? hit[1] : null }
-const logoImg = (name, fallback) => { const d = logoFor(name); return d ? `<img class="logo" src="https://www.google.com/s2/favicons?domain=${d}&sz=16" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-logo');this.outerHTML='${fallback.replace(/'/g, "\\'")}'">` : fallback }
+// Chaque logo est réduit dans une grille de 12×12 pixels (affichée 2× sans lissage) : même taille et même marge pour tous.
+// Quelques logos sont dessinés à la main en pixel quand l'icône du site rend mal en tout petit.
+const PIX_LOGOS = {
+  'edf.fr': { bg: '#ffffff', rows: ['............', '...OO..OO...', '....OOOO....', '..OOOOOOOO..', '....OOOO....', '...OO..OO...', '............', 'BBB.BB..BBB.', 'B...B.B.B...', 'BB..B.B.BB..', 'B...B.B.B...', 'BBB.BB..B...'], c: { O: '#fe5815', B: '#1057c8' } },
+  'orange.fr': { bg: '#ff7900', rows: ['............', '............', '............', '............', '............', '............', '............', '............', '..WWWWWWW...', '..WWWWWWW...', '............', '............'], c: { W: '#ffffff' } },
+  'canalplus.com': { bg: '#000000', rows: ['............', '............', '..WWWW......', '.WW...W.....', '.W.......W..', '.W......WWW.', '.W.......W..', '.WW...W.....', '..WWWW......', '............', '............', '............'], c: { W: '#ffffff' } },
+}
+const logoCache = {}
+const logoImg = (name, fallback) => { const d = logoFor(name); return d ? `<canvas class="logo" width="12" height="12" data-logo="${d}" data-fb="${esc(fallback)}"></canvas>` : fallback }
+function hydrateLogos(root = document) {
+  root.querySelectorAll('canvas.logo:not([data-done])').forEach(cv => {
+    cv.dataset.done = '1'; const d = cv.dataset.logo, x = cv.getContext('2d'), P = PIX_LOGOS[d]
+    if (P) { x.fillStyle = P.bg; x.fillRect(0, 0, 12, 12); P.rows.forEach((r, y) => [...r].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = P.c[ch]; x.fillRect(i, y, 1, 1) } })); return }
+    const draw = img => { x.clearRect(0, 0, 12, 12); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 12, 12) }
+    const fail = () => { cv.parentNode?.classList.remove('has-logo'); cv.outerHTML = cv.dataset.fb }
+    if (logoCache[d]?.complete && logoCache[d].naturalWidth) return draw(logoCache[d])
+    const img = logoCache[d] || (logoCache[d] = new Image()); if (!img.src) img.src = `https://www.google.com/s2/favicons?domain=${d}&sz=64`
+    img.addEventListener('load', () => img.naturalWidth > 16 ? draw(img) : fail(), { once: true }); img.addEventListener('error', fail, { once: true })
+  })
+}
+new MutationObserver(() => hydrateLogos()).observe(document.documentElement, { childList: true, subtree: true })
 
 /* Abonnements : saisis à la main, ils comptent comme des dépenses à leur date (passées = dépensé, à venir = réservé) */
 const subs = () => S.state.subs || (S.state.subs = [])
