@@ -32,7 +32,9 @@
   #sky { position: fixed; top: 0; right: 0; left: 0; bottom: calc(-1 * env(safe-area-inset-bottom, 0px)); width: 100%; min-height: 100vh; min-height: 100lvh; z-index: 0; pointer-events: none; transition: filter .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); will-change: filter, transform; }
   body:not([data-view="home"]) #sky { filter: blur(16px) brightness(.64); transform: scale(1.08); }
   .ctx { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 20px; background: rgba(16,20,36,.32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; }
-  #ctx { display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  /* date et météo : discrètes, dans le coin en haut à gauche */
+  #ctx { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 16px; display: flex; gap: 6px; z-index: 2; }
+  #ctx .ctx { font-size: 12px; padding: 5px 10px; border-radius: 14px; background: rgba(16,20,36,.28); }
   .geo-chip { background: rgba(255,255,255,.22) !important; }
   /* lisibilité sur un ciel clair (jour, coucher) */
   .label { color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.45); }
