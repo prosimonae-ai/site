@@ -77,6 +77,33 @@
   .tx .am { font-family: var(--mono); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
   .empty { text-align: center; color: var(--muted); padding: 28px 18px; line-height: 1.5; }
   .empty b { display: block; color: var(--fg); font-family: var(--display); font-size: 20px; margin-bottom: 6px; }
+  /* barre du bas, comme dans Content */
+  .tabbar { position: fixed; left: 12px; right: 12px; max-width: 520px; margin: 0 auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; padding: 0 6px; border-radius: 24px; background: rgba(18,18,22,.82); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.08); display: flex; align-items: center; z-index: 30; }
+  .tabbar button { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.55); }
+  .tabbar svg { width: 24px; height: 24px; }
+  .tabbar button.on { color: #fff; }
+  .tabbar button.on svg { color: #ffd166; animation: tabPulse 1.6s ease-in-out infinite; }
+  @keyframes tabPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  .tabbar .plus { flex: 0 0 auto; width: 50px; height: 50px; border-radius: 17px; background: var(--rec); color: #fff; margin: 0 4px; box-shadow: 0 6px 16px rgba(255,59,48,.3); }
+  .tabbar .plus svg { width: 22px; height: 22px; animation: none !important; color: #fff !important; }
+  .tabbar .plus:active { transform: scale(.92); }
+  .vhead { text-align: center; margin: 22px 0 14px; }
+  .vhead h1 { font-family: var(--display); font-weight: 800; font-size: 42px; letter-spacing: -.035em; }
+  .switch { display: flex; justify-content: center; margin: 18px 0 4px; }
+  .mono { font-family: var(--mono); letter-spacing: 0; text-transform: none; font-weight: 500; }
+  .chart { padding: 16px 14px 10px; }
+  .dbars { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+  .dbar { flex: 1; display: flex; align-items: flex-end; height: 100%; }
+  .dbar i { display: block; width: 100%; background: #ff6b63; }
+  .dbar.now i { background: #ffd166; }
+  .dbar.fut { opacity: .25; }
+  .daxis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .stack { display: flex; height: 14px; gap: 2px; }
+  .stack i { display: block; min-width: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 9px; height: 9px; display: inline-block; }
+  .legend b { color: var(--fg); font-family: var(--mono); font-size: 12px; }
   .fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 20; height: 58px; padding: 0 22px; border-radius: 20px; background: var(--rec); color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; box-shadow: 0 12px 30px rgba(255,59,48,.4); }
   .fab:active { transform: scale(.96); }
   /* fenêtres */
@@ -155,7 +182,13 @@
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="app" id="app"></div>
-<button class="fab" id="fab" hidden onclick="openAdd()"><span style="font-size:24px;line-height:1">＋</span>Dépense</button>
+<nav class="tabbar" id="tabbar" hidden>
+  <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+  <button data-v="plan" onclick="go('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Planning</button>
+  <button class="plus" onclick="openAdd()" aria-label="Ajouter une dépense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="subs" onclick="go('subs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Abos</button>
+  <button data-v="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
 <div class="scrim" id="scrim" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div id="sheet-body"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -220,7 +253,7 @@ const saveState = () => rpc('budget_save_state', { p_code: code, p_state: S.stat
 
 /* Écran du code */
 function renderLock(err, first) {
-  $('fab').hidden = true
+  $('tabbar').hidden = true
   $('app').innerHTML = `<div class="lock rise"><h1>BUDGET</h1>${first ? `<p>Choisis un code pour protéger ton budget. Il te sera demandé une fois sur chaque appareil.</p>` : `<p>Entre ton code pour ouvrir ton budget.</p>`}
     <input id="code" type="password" inputmode="numeric" autocomplete="${first ? 'new-password' : 'current-password'}" placeholder="••••" aria-label="Code" onkeydown="if(event.key==='Enter')unlock(${first ? 'true' : 'false'})">
     <button class="btn white" style="min-width:220px" onclick="unlock(${first ? 'true' : 'false'})">${first ? 'Créer mon budget' : 'Ouvrir'}</button><div class="err" id="err">${esc(err || '')}</div></div>`
@@ -234,36 +267,94 @@ async function unlock(first) {
 
 /* Écran principal */
 const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth() }
-function render() {
-  $('fab').hidden = false
-  const nowD = new Date(), todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
-  const sm = subsInMonth(month), subPast = sm.filter(x => x.d < new Date(todayStart.getTime() + 864e5)), subNext = sm.filter(x => x.d >= new Date(todayStart.getTime() + 864e5))
+/* Pages : Accueil (chiffres + graphiques ou historique), Planning (calendrier), Abonnements, Réglages ; ＋ au milieu */
+let view = store.get('budget-view') || 'home', homeMode = store.get('budget-mode') || 'graph'
+function go(v) { view = v; store.set('budget-view', v); render(); scrollTo(0, 0) }
+function setMode(m) { homeMode = m; store.set('budget-mode', m); render() }
+function monthData() {
+  const nowD = new Date(), todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()), tomorrow = new Date(todayStart.getTime() + 864e5)
+  const sm = subsInMonth(month), subPast = sm.filter(x => x.d < tomorrow), subNext = sm.filter(x => x.d >= tomorrow)
   const virt = subPast.map(({ sb, d }) => ({ id: 'sub-' + sb.id, sub: sb.id, at: d.toISOString(), amount: +sb.amount, merchant: sb.name, category: sb.cat || 'abos', note: '', virtual: true }))
-  const txs = [...S.tx.filter(inMonth), ...virt].sort((a, b) => new Date(b.at) - new Date(a.at)), spent = txs.reduce((a, t) => a + t.amount, 0), upcoming = subNext.reduce((a, x) => a + +x.sb.amount, 0)
+  const txs = [...S.tx.filter(inMonth), ...virt].sort((a, b) => new Date(b.at) - new Date(a.at))
+  const isNow = month.getFullYear() === nowD.getFullYear() && month.getMonth() === nowD.getMonth(), days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  return { txs, sm, subNext, todayStart, isNow, days, today: isNow ? nowD.getDate() : days, spent: txs.reduce((a, t) => a + t.amount, 0), upcoming: subNext.reduce((a, x) => a + +x.sb.amount, 0) }
+}
+const monthBar = () => { const now = new Date(); return `<div class="month rise"><button onclick="shiftMonth(-1)" aria-label="Mois précédent">‹</button><b>${month.toLocaleDateString('fr-FR', { month: 'long', year: month.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</b><button onclick="shiftMonth(1)" aria-label="Mois suivant">›</button></div>` }
+const pageHead = title => `<div class="vhead rise"><h1>${title}</h1></div>`
+function render() {
+  $('tabbar').hidden = false
+  document.querySelectorAll('#tabbar [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view))
+  const html = view === 'plan' ? renderPlan() : view === 'subs' ? renderSubsPage() : view === 'settings' ? renderSettingsPage() : renderHome()
+  $('app').innerHTML = html
+}
+function renderHome() {
+  const D = monthData(), { txs, isNow, days, today, spent, upcoming } = D
   const budgets = S.state.budgets, total = +S.state.total || Object.values(budgets).reduce((a, b) => a + (+b || 0), 0)
-  const now = new Date(), isNow = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth()
-  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(), today = isNow ? now.getDate() : days
   const left = total - spent - upcoming, frac = total ? Math.min(1, spent / total) : 0, timeFrac = today / days
   const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(frac * 20) ? 'on' : ''}${isNow && i === Math.min(19, Math.floor(timeFrac * 20)) ? ' now' : ''}"></i>`).join('')
-  const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
-  const todo = txs.filter(t => !catOf(t)).length
-  const cats = CATS.filter(([k]) => byCat[k] || +budgets[k]).map(([k, n, c]) => { const b = +budgets[k] || 0, s2 = byCat[k] || 0; return `<button class="cat glass${b && s2 > b ? ' over' : ''}" style="--c:${c}" onclick="filterCat='${k}';render()"><span class="n"><i></i>${esc(n)}</span><span class="v"><b>${eur(s2)}</b>${b ? ` / ${eur(b)}` : ''}</span>${b ? `<span class="bar"><i style="width:${Math.min(100, s2 / b * 100)}%"></i></span>` : ''}</button>` }).join('')
-  const list = (filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs)
-  const groups = {}; list.forEach(t => { const k = new Date(t.at).toDateString(); (groups[k] ||= []).push(t) })
   const color = total ? (left < 0 ? 'var(--rec)' : spent / total > timeFrac + .1 ? 'var(--warn)' : 'var(--ok)') : 'var(--ok)'
-  $('app').innerHTML = `
-    <div class="top rise"><span class="brand">BUDGET</span><button class="icon-btn" onclick="openSettings()" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
-    <div class="month rise"><button onclick="shiftMonth(-1)" aria-label="Mois précédent">‹</button><b>${month.toLocaleDateString('fr-FR', { month: 'long', year: isNow || month.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</b><button onclick="shiftMonth(1)" aria-label="Mois suivant">›</button></div>
+  const todo = txs.filter(t => !catOf(t)).length
+  return `${pageHead('Budget')}${monthBar()}
     <div class="hero glass rise" style="--c:${color}"><small>Dépensé</small><div class="big">${eur(spent)}</div>
-      ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div>${upcoming ? `<div class="pace" style="margin-top:6px;color:#ffd166">${eur(upcoming)} d'abonnements encore à venir ce mois, déjà réservés</div>` : ''}<div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days} · ${left > 0 && days - today > 0 ? `${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
-      : `<div class="left">Fixe ton budget du mois dans les réglages ⚙︎</div>`}</div>
-    <div class="label rise"><span>Calendrier</span></div>${calendarHtml(txs, sm, isNow ? todayStart : null)}
-    <div class="label rise"><span>Abonnements${subs().length ? ` · ${eur(subs().reduce((a, sb) => a + monthlyCost(sb), 0))} / mois` : ''}</span><button onclick="openSubs()" style="font-size:12px;color:#cfe3ff;font-weight:700">${subs().length ? 'Gérer' : '＋ Ajouter'}</button></div>
-    ${subs().length ? `<div class="list glass rise">${[...subs()].sort((a, b) => (nextDate(a) || 9e15) - (nextDate(b) || 9e15)).slice(0, 4).map(subRow).join('')}</div>` : `<button class="empty glass rise" style="width:100%" onclick="openSubs()"><b>Tes abonnements</b>Netflix, téléphone, salle de sport… Ajoute-les une fois : ils comptent dans ton budget chaque mois, à leur date.</button>`}
-    ${cats ? `<div class="label rise"><span>Par catégorie</span>${filterCat ? `<button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff">tout voir</button>` : ''}</div><div class="cats rise">${cats}</div>` : ''}
-    <div class="label rise"><span>${filterCat ? esc(CAT[filterCat].n) : 'Dépenses'}${todo && !filterCat ? ` · <span style="color:var(--warn)">${todo} à classer</span>` : ''}</span></div>
+      ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div>${upcoming ? `<div class="pace" style="margin-top:6px;color:#ffd166">${eur(upcoming)} d'abonnements encore à venir, déjà réservés</div>` : ''}<div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days}${left > 0 && days - today >= 0 ? ` · ${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
+      : `<div class="left">Fixe ton budget du mois dans <button onclick="go('settings')" style="color:#cfe3ff;font-weight:700">Réglages</button></div>`}</div>
+    <div class="switch rise"><span class="seg"><button class="${homeMode === 'graph' ? 'on' : ''}" onclick="setMode('graph')">Graphiques</button><button class="${homeMode === 'list' ? 'on' : ''}" onclick="setMode('list')">Historique${todo ? ` · <span style="color:var(--warn)">${todo}</span>` : ''}</button></span></div>
+    ${homeMode === 'list' ? historyHtml(txs, isNow) : chartsHtml(D, budgets)}`
+}
+function chartsHtml(D, budgets) {
+  const { txs, days, today, isNow } = D
+  if (!txs.length) return `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Ou touche ＋ en bas.' : ''}</div>`
+  // dépenses par jour (barres pixel)
+  const per = Array(days + 1).fill(0); txs.forEach(t => per[new Date(t.at).getDate()] += t.amount)
+  const max = Math.max(1, ...per), H = 70
+  const bars = Array.from({ length: days }, (_, i) => { const d = i + 1, v = per[d], h = v ? Math.max(3, Math.round(v / max * H / 3) * 3) : 0; return `<span class="dbar${isNow && d === today ? ' now' : ''}${isNow && d > today ? ' fut' : ''}" title="${d} : ${eur(v)}"><i style="height:${h}px"></i></span>` }).join('')
+  const avg = D.spent / Math.max(1, isNow ? today : days)
+  // catégories
+  const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
+  const cats = CATS.filter(([k]) => byCat[k] || +budgets[k]).sort((a, b) => (byCat[b[0]] || 0) - (byCat[a[0]] || 0)).map(([k, n, c]) => { const b = +budgets[k] || 0, s2 = byCat[k] || 0; return `<button class="cat glass${b && s2 > b ? ' over' : ''}" style="--c:${c}" onclick="filterCat='${k}';setMode('list')"><span class="n"><i></i>${esc(n)}</span><span class="v"><b>${eur(s2)}</b>${b ? ` / ${eur(b)}` : ''}</span>${b ? `<span class="bar"><i style="width:${Math.min(100, s2 / b * 100)}%"></i></span>` : ''}</button>` }).join('')
+  // répartition (barre empilée) et commerçants les plus fréquents
+  const tot = D.spent || 1, stack = CATS.filter(([k]) => byCat[k]).map(([k, n, c]) => `<i style="flex:${byCat[k]};background:${c}" title="${esc(n)}"></i>`).join('')
+  const byM = {}; txs.forEach(t => { const m = t.merchant || 'Dépense'; byM[m] = byM[m] || { n: 0, v: 0, k: catOf(t) }; byM[m].n++; byM[m].v += t.amount })
+  const top = Object.entries(byM).sort((a, b) => b[1].v - a[1].v).slice(0, 5)
+  return `<div class="label rise"><span>Par jour</span><span class="mono">moy. ${eur(avg)} / jour</span></div>
+    <div class="glass chart rise"><div class="dbars">${bars}</div><div class="daxis"><span>1</span><span>${Math.round(days / 2)}</span><span>${days}</span></div></div>
+    <div class="label rise"><span>Répartition</span></div>
+    <div class="glass rise" style="padding:14px"><div class="stack">${stack}</div><div class="legend">${CATS.filter(([k]) => byCat[k]).sort((a, b) => byCat[b[0]] - byCat[a[0]]).map(([k, n, c]) => `<span><i style="background:${c}"></i>${esc(n)} <b>${Math.round(byCat[k] / tot * 100)} %</b></span>`).join('')}</div></div>
+    <div class="label rise"><span>Budget par catégorie</span></div><div class="cats rise">${cats}</div>
+    <div class="label rise"><span>Où part ton argent</span></div>
+    <div class="list glass rise">${top.map(([m, o]) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx" style="--c:${c.c}"><span class="ic"><i></i></span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
+}
+function historyHtml(txs, isNow) {
+  const list = filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs
+  const groups = {}; list.forEach(t => { const k = new Date(t.at).toDateString(); (groups[k] ||= []).push(t) })
+  return `${filterCat ? `<div class="label rise"><span>${esc(CAT[filterCat].n)}</span><button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff;font-weight:700">tout voir</button></div>` : ''}
     ${Object.keys(groups).length ? Object.entries(groups).map(([k, ts]) => `<div class="day rise"><h3>${new Date(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<span>${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></h3><div class="list glass">${ts.map(txRow).join('')}</div></div>`).join('')
-      : `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Tu peux aussi en ajouter une avec ＋.' : ''}</div>`}`
+      : `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Ou touche ＋ en bas.' : ''}</div>`}`
+}
+function renderPlan() {
+  const D = monthData(), next = D.subNext.sort((a, b) => a.d - b.d)
+  return `${pageHead('Planning')}${monthBar()}${calendarHtml(D.txs, D.sm, D.isNow ? D.todayStart : null)}
+    <div class="label rise"><span>À venir ce mois${next.length ? ` · ${eur(D.upcoming)}` : ''}</span></div>
+    ${next.length ? `<div class="list glass rise">${next.map(x => subRow(x.sb)).join('')}</div>` : `<div class="empty glass rise" style="padding:20px">${D.sm.length ? 'Tous les abonnements de ce mois sont passés.' : 'Aucun abonnement ce mois-ci.'}</div>`}`
+}
+function renderSubsPage() {
+  const list = [...subs()].sort((a, b) => (nextDate(a) || 9e15) - (nextDate(b) || 9e15))
+  return `${pageHead('Abonnements')}
+    ${list.length ? `<div class="glass hero rise" style="padding:16px"><small>Par mois</small><div class="big" style="font-size:38px">${eur(list.reduce((a, sb) => a + monthlyCost(sb), 0))}</div><div class="left">${list.length} abonnement${list.length > 1 ? 's' : ''}${list.some(sb => sb.cycle === 'an') ? ' · les annuels sont répartis sur 12 mois' : ''}</div></div>
+      <div class="list glass rise" style="margin-top:14px">${list.map(subRow).join('')}</div>` : `<div class="empty glass rise"><b>Tes abonnements</b>Netflix, téléphone, salle de sport… Ajoute-les une fois : ils comptent dans ton budget chaque mois, à leur date, et apparaissent dans le planning.</div>`}
+    <button class="btn red full rise" style="margin-top:14px" onclick="openSub()">＋ Ajouter un abonnement</button>`
+}
+function renderSettingsPage() {
+  const b = S.state.budgets
+  return `${pageHead('Réglages')}
+    <div class="label rise" style="margin-top:4px"><span>Budget du mois</span></div>
+    <div class="glass rise" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span><input inputmode="decimal" value="${b[k] ? String(b[k]).replace('.', ',') : ''}" placeholder="—" onchange="setBudget('${k}', this.value)" aria-label="Budget ${esc(n)}"></div>`).join('')}
+      <div class="bud-row"><span style="font-weight:800">Total</span><input inputmode="decimal" value="${S.state.total ? String(S.state.total).replace('.', ',') : ''}" placeholder="somme" onchange="setTotal(this.value)" aria-label="Budget total"></div></div>
+    <p class="hint rise" style="margin:8px 4px 0">Laisse le total vide pour qu'il soit la somme des catégories.</p>
+    <div class="label rise"><span>Apple Pay automatique</span></div>
+    <button class="btn full rise" onclick="openSetup()">Installer le raccourci iPhone</button>
+    <div class="label rise"><span>Cet appareil</span></div>
+    <button class="btn ghost full rise" onclick="logout()">Oublier le code sur cet appareil</button>`
 }
 let filterCat = null
 function txRow(t) {
@@ -298,7 +389,8 @@ function subRow(sb) {
   const n = nextDate(sb), c = CAT[sb.cat] || CAT.abos
   return `<button class="sub" onclick="openSub('${sb.id}')"><span class="ic">${esc((sb.name || '?').slice(0, 1).toUpperCase())}</span><span class="bd"><b>${esc(sb.name)}</b><span>${sb.cycle === 'an' ? 'chaque année' : 'chaque mois'} le ${sb.day}${sb.cycle === 'an' ? ' ' + new Date(2000, +sb.month, 1).toLocaleDateString('fr-FR', { month: 'long' }) : ''}${n ? ' · prochain le ' + n.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</span></span><span class="am">${eur(sb.amount)}</span></button>`
 }
-function openSubs() {
+function openSubs() { return go('subs') }
+function openSubsSheet() {
   openSheet(`<h2>Abonnements</h2>
     ${subs().length ? `<div class="list glass" style="margin-bottom:14px">${[...subs()].sort((a, b) => (nextDate(a) || 9e15) - (nextDate(b) || 9e15)).map(subRow).join('')}</div>
       <p class="hint" style="margin-bottom:14px">Total : <b style="color:var(--fg)">${eur(subs().reduce((a, sb) => a + monthlyCost(sb), 0))}</b> par mois${subs().some(sb => sb.cycle === 'an') ? ' (les annuels sont répartis sur 12 mois)' : ''}.</p>` : `<p class="hint" style="margin-bottom:14px">Ajoute tes abonnements une fois : ils apparaissent dans le calendrier et comptent dans ton budget chaque mois, à leur date.</p>`}
@@ -326,9 +418,9 @@ function saveSub() {
   if (!f.name.trim()) return $('s-name').focus(); if (!(amount > 0)) return $('s-amount').focus()
   const sb = { id: f.id || 's' + Date.now().toString(36), name: f.name.trim(), amount, day, cycle: f.cycle, month: +f.month, cat: f.cat || 'abos', created: f.created || new Date().toISOString() }
   const list = subs(), i = list.findIndex(x => x.id === sb.id); if (i >= 0) list[i] = sb; else list.push(sb)
-  saveState(); render(); openSubs(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
+  saveState(); closeSheet(); render(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
 }
-function delSub(id) { S.state.subs = subs().filter(x => x.id !== id); saveState(); render(); openSubs(); toast('Abonnement supprimé') }
+function delSub(id) { S.state.subs = subs().filter(x => x.id !== id); saveState(); closeSheet(); render(); toast('Abonnement supprimé') }
 function shiftMonth(d) { month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
 
 /* Fenêtres */
@@ -374,7 +466,8 @@ async function saveAdd() {
   catch { toast('Pas ajoutée : vérifie ta connexion') }
 }
 
-function openSettings() {
+function openSettings() { return go('settings') }
+function openSettingsSheet() {
   const b = S.state.budgets
   openSheet(`<h2>Réglages</h2>
     <div class="label" style="margin-top:0"><span>Budget du mois</span></div>
@@ -388,9 +481,9 @@ function openSettings() {
     <div class="label"><span>Cet appareil</span></div>
     <button class="btn ghost full" onclick="logout()">Oublier le code sur cet appareil</button>`)
 }
-function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; saveState(); render() }
-function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; saveState(); render() }
-function logout() { store.set('budget-code', null); code = null; closeSheet(); renderLock() }
+function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; saveState() }
+function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; saveState() }
+function logout() { store.set('budget-code', null); code = null; closeSheet(); $('tabbar').hidden = true; renderLock() }
 
 /* Guide du raccourci : chaque paiement Apple Pay envoyé automatiquement */
 function openSetup() {
