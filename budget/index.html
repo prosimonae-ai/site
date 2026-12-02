@@ -117,6 +117,34 @@
   .lock input { width: 220px; text-align: center; font-size: 24px; letter-spacing: .3em; background: rgba(255,255,255,.08); border: 2px solid transparent; border-radius: var(--r-m); padding: 14px; outline: 0; font-family: var(--mono); }
   .lock input:focus { border-color: rgba(255,255,255,.4); }
   .err { color: #ff7a72; font-weight: 600; min-height: 1.2em; }
+  /* calendrier du mois */
+  .cal { padding: 14px 12px 12px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-wd { font-size: 10px; font-weight: 800; color: var(--muted); text-align: center; padding-bottom: 4px; letter-spacing: .06em; }
+  .cday { aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 2px solid transparent; min-width: 0; position: relative; }
+  .cday.out { visibility: hidden; }
+  .cday .dn { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cday.today .dn { background: #fff; color: #141416; border-radius: 7px; padding: 0 5px; }
+  .cday.l1 { background: rgba(255,59,48,.2); } .cday.l2 { background: rgba(255,59,48,.38); } .cday.l3 { background: rgba(255,59,48,.6); }
+  .cday .subs { display: flex; gap: 2px; height: 5px; }
+  .cday .subs i { width: 5px; height: 5px; background: #ffd166; }
+  .cday.past .subs i { opacity: .45; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend i { width: 8px; height: 8px; display: inline-block; }
+  /* abonnements */
+  .sub { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .sub:first-child { border-top: 0; }
+  .sub .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,209,102,.18); flex-shrink: 0; font-family: var(--pixel); color: #ffd166; font-size: 13px; }
+  .sub .bd { flex: 1; min-width: 0; }
+  .sub .bd b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub .bd span { font-size: 12px; color: var(--muted); }
+  .sub .am { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+  .tx.virtual .bd span .tag { color: #ffd166; font-weight: 700; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: var(--r-m); padding: 3px; gap: 2px; }
+  .seg button { padding: 9px 14px; border-radius: 13px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .seg button.on { background: #fff; color: #141416; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); background: #fff; color: #141416; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
   .rise { animation: rise .34s cubic-bezier(.2,.8,.2,1) backwards; }
@@ -165,6 +193,18 @@ function guess(merchant) {
 }
 const catOf = t => t.category || guess(t.merchant)
 
+/* Abonnements : saisis à la main, ils comptent comme des dépenses à leur date (passées = dépensé, à venir = réservé) */
+const subs = () => S.state.subs || (S.state.subs = [])
+function subDate(sb, y, m) {
+  if (sb.cycle === 'an' && +sb.month !== m) return null
+  const last = new Date(y, m + 1, 0).getDate(), d = new Date(y, m, Math.min(+sb.day || 1, last), 9)
+  if (sb.created && d < new Date(new Date(sb.created).getFullYear(), new Date(sb.created).getMonth(), 1)) return null
+  return d
+}
+function subsInMonth(mo) { return subs().map(sb => ({ sb, d: subDate(sb, mo.getFullYear(), mo.getMonth()) })).filter(x => x.d) }
+function nextDate(sb) { const n = new Date(); for (let k = 0; k < 14; k++) { const mo = new Date(n.getFullYear(), n.getMonth() + k, 1), d = subDate(sb, mo.getFullYear(), mo.getMonth()); if (d && d >= new Date(n.getFullYear(), n.getMonth(), n.getDate())) return d } return null }
+const monthlyCost = sb => sb.cycle === 'an' ? sb.amount / 12 : +sb.amount
+
 /* État */
 let code = store.get('budget-code'), S = { tx: [], state: {}, key: null }, month = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })()
 const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400) }
@@ -196,11 +236,14 @@ async function unlock(first) {
 const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth() }
 function render() {
   $('fab').hidden = false
-  const txs = S.tx.filter(inMonth), spent = txs.reduce((a, t) => a + t.amount, 0)
+  const nowD = new Date(), todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
+  const sm = subsInMonth(month), subPast = sm.filter(x => x.d < new Date(todayStart.getTime() + 864e5)), subNext = sm.filter(x => x.d >= new Date(todayStart.getTime() + 864e5))
+  const virt = subPast.map(({ sb, d }) => ({ id: 'sub-' + sb.id, sub: sb.id, at: d.toISOString(), amount: +sb.amount, merchant: sb.name, category: sb.cat || 'abos', note: '', virtual: true }))
+  const txs = [...S.tx.filter(inMonth), ...virt].sort((a, b) => new Date(b.at) - new Date(a.at)), spent = txs.reduce((a, t) => a + t.amount, 0), upcoming = subNext.reduce((a, x) => a + +x.sb.amount, 0)
   const budgets = S.state.budgets, total = +S.state.total || Object.values(budgets).reduce((a, b) => a + (+b || 0), 0)
   const now = new Date(), isNow = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth()
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(), today = isNow ? now.getDate() : days
-  const left = total - spent, frac = total ? Math.min(1, spent / total) : 0, timeFrac = today / days
+  const left = total - spent - upcoming, frac = total ? Math.min(1, spent / total) : 0, timeFrac = today / days
   const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(frac * 20) ? 'on' : ''}${isNow && i === Math.min(19, Math.floor(timeFrac * 20)) ? ' now' : ''}"></i>`).join('')
   const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
   const todo = txs.filter(t => !catOf(t)).length
@@ -212,8 +255,11 @@ function render() {
     <div class="top rise"><span class="brand">BUDGET</span><button class="icon-btn" onclick="openSettings()" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="month rise"><button onclick="shiftMonth(-1)" aria-label="Mois précédent">‹</button><b>${month.toLocaleDateString('fr-FR', { month: 'long', year: isNow || month.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</b><button onclick="shiftMonth(1)" aria-label="Mois suivant">›</button></div>
     <div class="hero glass rise" style="--c:${color}"><small>Dépensé</small><div class="big">${eur(spent)}</div>
-      ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div><div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days} · ${left > 0 && days - today > 0 ? `${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
+      ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div>${upcoming ? `<div class="pace" style="margin-top:6px;color:#ffd166">${eur(upcoming)} d'abonnements encore à venir ce mois, déjà réservés</div>` : ''}<div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days} · ${left > 0 && days - today > 0 ? `${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
       : `<div class="left">Fixe ton budget du mois dans les réglages ⚙︎</div>`}</div>
+    <div class="label rise"><span>Calendrier</span></div>${calendarHtml(txs, sm, isNow ? todayStart : null)}
+    <div class="label rise"><span>Abonnements${subs().length ? ` · ${eur(subs().reduce((a, sb) => a + monthlyCost(sb), 0))} / mois` : ''}</span><button onclick="openSubs()" style="font-size:12px;color:#cfe3ff;font-weight:700">${subs().length ? 'Gérer' : '＋ Ajouter'}</button></div>
+    ${subs().length ? `<div class="list glass rise">${[...subs()].sort((a, b) => (nextDate(a) || 9e15) - (nextDate(b) || 9e15)).slice(0, 4).map(subRow).join('')}</div>` : `<button class="empty glass rise" style="width:100%" onclick="openSubs()"><b>Tes abonnements</b>Netflix, téléphone, salle de sport… Ajoute-les une fois : ils comptent dans ton budget chaque mois, à leur date.</button>`}
     ${cats ? `<div class="label rise"><span>Par catégorie</span>${filterCat ? `<button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff">tout voir</button>` : ''}</div><div class="cats rise">${cats}</div>` : ''}
     <div class="label rise"><span>${filterCat ? esc(CAT[filterCat].n) : 'Dépenses'}${todo && !filterCat ? ` · <span style="color:var(--warn)">${todo} à classer</span>` : ''}</span></div>
     ${Object.keys(groups).length ? Object.entries(groups).map(([k, ts]) => `<div class="day rise"><h3>${new Date(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<span>${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></h3><div class="list glass">${ts.map(txRow).join('')}</div></div>`).join('')
@@ -221,9 +267,68 @@ function render() {
 }
 let filterCat = null
 function txRow(t) {
+  if (t.virtual) { const c = CAT[t.category] || CAT.abos; return `<button class="tx virtual" style="--c:${c.c}" onclick="openSub('${t.sub}')"><span class="ic"><i></i></span><span class="bd"><b>${esc(t.merchant)}</b><span><span class="tag">Abonnement</span> · ${esc(c.n)}</span></span><span class="am">−${eur(t.amount)}</span></button>` }
   const k = catOf(t), c = k ? CAT[k] : null, time = new Date(t.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return `<button class="tx" style="--c:${c ? c.c : '#ffb020'}" onclick="openTx(${t.id})"><span class="ic"><i></i></span><span class="bd"><b>${esc(t.merchant || 'Dépense')}</b><span>${c ? esc(c.n) : '<span class="todo">À classer</span>'} · ${time}${t.note ? ' · ' + esc(t.note) : ''}</span></span><span class="am">−${eur(t.amount)}</span></button>`
 }
+function calendarHtml(txs, sm, today) {
+  const y = month.getFullYear(), m = month.getMonth(), first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), total = Math.ceil((off + days) / 7) * 7
+  const perDay = {}; txs.forEach(t => { const d = new Date(t.at).getDate(); perDay[d] = (perDay[d] || 0) + t.amount })
+  const subDay = {}; sm.forEach(({ sb, d }) => { (subDay[d.getDate()] ||= []).push(sb) })
+  const max = Math.max(1, ...Object.values(perDay))
+  let cells = ''
+  for (let i = 0; i < total; i++) {
+    const d = i - off + 1, inM = d >= 1 && d <= days
+    if (!inM) { cells += '<span class="cday out"></span>'; continue }
+    const v = perDay[d] || 0, lv = v ? (v / max > .66 ? 3 : v / max > .33 ? 2 : 1) : 0, isT = today && d === today.getDate(), past = today ? d < today.getDate() : true
+    cells += `<button class="cday${lv ? ' l' + lv : ''}${isT ? ' today' : ''}${past ? ' past' : ''}" onclick="openDay(${d})" aria-label="${d}"><span class="dn">${d}</span><span class="subs">${(subDay[d] || []).slice(0, 3).map(() => '<i></i>').join('')}</span></button>`
+  }
+  return `<div class="cal glass rise"><div class="cal-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(w => `<span class="cal-wd">${w}</span>`).join('')}${cells}</div>
+    <div class="cal-legend"><span><i style="background:rgba(255,59,48,.6)"></i>dépenses du jour</span><span><i style="background:#ffd166"></i>abonnement</span></div></div>`
+}
+function openDay(d) {
+  const day = new Date(month.getFullYear(), month.getMonth(), d), same = x => { const a = new Date(x); return a.getDate() === d && a.getMonth() === day.getMonth() && a.getFullYear() === day.getFullYear() }
+  const ts = S.tx.filter(t => same(t.at)), ss = subsInMonth(month).filter(x => x.d.getDate() === d)
+  openSheet(`<h2 style="text-transform:capitalize">${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+    ${ss.length ? `<div class="label" style="margin-top:0"><span>Abonnements</span></div><div class="list glass">${ss.map(x => subRow(x.sb)).join('')}</div>` : ''}
+    ${ts.length ? `<div class="label"><span>Dépenses · ${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></div><div class="list glass">${ts.map(txRow).join('')}</div>` : ''}
+    ${!ss.length && !ts.length ? `<p class="hint">Rien ce jour-là.</p>` : ''}`)
+}
+function subRow(sb) {
+  const n = nextDate(sb), c = CAT[sb.cat] || CAT.abos
+  return `<button class="sub" onclick="openSub('${sb.id}')"><span class="ic">${esc((sb.name || '?').slice(0, 1).toUpperCase())}</span><span class="bd"><b>${esc(sb.name)}</b><span>${sb.cycle === 'an' ? 'chaque année' : 'chaque mois'} le ${sb.day}${sb.cycle === 'an' ? ' ' + new Date(2000, +sb.month, 1).toLocaleDateString('fr-FR', { month: 'long' }) : ''}${n ? ' · prochain le ' + n.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</span></span><span class="am">${eur(sb.amount)}</span></button>`
+}
+function openSubs() {
+  openSheet(`<h2>Abonnements</h2>
+    ${subs().length ? `<div class="list glass" style="margin-bottom:14px">${[...subs()].sort((a, b) => (nextDate(a) || 9e15) - (nextDate(b) || 9e15)).map(subRow).join('')}</div>
+      <p class="hint" style="margin-bottom:14px">Total : <b style="color:var(--fg)">${eur(subs().reduce((a, sb) => a + monthlyCost(sb), 0))}</b> par mois${subs().some(sb => sb.cycle === 'an') ? ' (les annuels sont répartis sur 12 mois)' : ''}.</p>` : `<p class="hint" style="margin-bottom:14px">Ajoute tes abonnements une fois : ils apparaissent dans le calendrier et comptent dans ton budget chaque mois, à leur date.</p>`}
+    <button class="btn red full" onclick="openSub()">＋ Ajouter un abonnement</button>`)
+}
+let subForm = null
+function openSub(id) {
+  const sb = id ? subs().find(x => x.id === id) : null
+  subForm = sb ? { ...sb } : { id: null, name: '', amount: '', day: new Date().getDate(), cycle: 'mois', month: new Date().getMonth(), cat: 'abos' }
+  const f = subForm
+  openSheet(`<h2>${sb ? esc(sb.name) : 'Nouvel abonnement'}</h2>
+    <div class="field"><label for="s-name">Nom</label><input id="s-name" value="${esc(f.name)}" placeholder="Netflix, forfait mobile, salle…" oninput="subForm.name=this.value"></div>
+    <div class="two"><div class="field"><label for="s-amount">Montant (€)</label><input id="s-amount" inputmode="decimal" value="${f.amount ? String(f.amount).replace('.', ',') : ''}" placeholder="13,49" oninput="subForm.amount=this.value"></div>
+      <div class="field"><label for="s-day">Jour du paiement</label><input id="s-day" inputmode="numeric" value="${f.day}" oninput="subForm.day=this.value"></div></div>
+    <div class="field"><span class="flabel">Fréquence</span><div><span class="seg"><button class="${f.cycle === 'mois' ? 'on' : ''}" onclick="subForm.cycle='mois';this.classList.add('on');this.nextElementSibling.classList.remove('on');document.getElementById('s-mo').hidden=true">Chaque mois</button><button class="${f.cycle === 'an' ? 'on' : ''}" onclick="subForm.cycle='an';this.classList.add('on');this.previousElementSibling.classList.remove('on');document.getElementById('s-mo').hidden=false">Chaque année</button></span></div></div>
+    <div class="field" id="s-mo" ${f.cycle === 'an' ? '' : 'hidden'}><label for="s-month">Mois du paiement</label><select id="s-month" onchange="subForm.month=+this.value">${Array.from({ length: 12 }, (_, i) => `<option value="${i}"${+f.month === i ? ' selected' : ''}>${new Date(2000, i, 1).toLocaleDateString('fr-FR', { month: 'long' })}</option>`).join('')}</select></div>
+    <div class="field"><span class="flabel">Catégorie</span>${catChips(f.cat, 'subCat')}</div>
+    <button class="btn red full" onclick="saveSub()">${sb ? 'Enregistrer' : 'Ajouter'}</button>
+    ${sb ? `<button class="btn ghost full" style="margin-top:8px" onclick="delSub('${sb.id}')">Supprimer cet abonnement</button>` : ''}`)
+  if (!sb) setTimeout(() => $('s-name')?.focus(), 250)
+}
+function subCat(k) { subForm.cat = k; document.querySelectorAll('#sheet .chips .chip').forEach(c => c.classList.toggle('on', c.getAttribute('onclick') === `subCat('${k}')`)) }
+function saveSub() {
+  const f = subForm, amount = parseFloat(String(f.amount).replace(',', '.').replace(/[^0-9.]/g, '')), day = Math.max(1, Math.min(31, parseInt(f.day) || 1))
+  if (!f.name.trim()) return $('s-name').focus(); if (!(amount > 0)) return $('s-amount').focus()
+  const sb = { id: f.id || 's' + Date.now().toString(36), name: f.name.trim(), amount, day, cycle: f.cycle, month: +f.month, cat: f.cat || 'abos', created: f.created || new Date().toISOString() }
+  const list = subs(), i = list.findIndex(x => x.id === sb.id); if (i >= 0) list[i] = sb; else list.push(sb)
+  saveState(); render(); openSubs(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
+}
+function delSub(id) { S.state.subs = subs().filter(x => x.id !== id); saveState(); render(); openSubs(); toast('Abonnement supprimé') }
 function shiftMonth(d) { month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
 
 /* Fenêtres */
@@ -276,6 +381,8 @@ function openSettings() {
     <div class="glass" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span><input inputmode="decimal" value="${b[k] ? String(b[k]).replace('.', ',') : ''}" placeholder="—" onchange="setBudget('${k}', this.value)" aria-label="Budget ${esc(n)}"></div>`).join('')}
       <div class="bud-row"><span style="font-weight:800">Total</span><input inputmode="decimal" value="${S.state.total ? String(S.state.total).replace('.', ',') : ''}" placeholder="somme des catégories" onchange="setTotal(this.value)" aria-label="Budget total"></div></div>
     <p class="hint" style="margin:8px 4px 0">Laisse le total vide pour qu'il soit la somme des catégories.</p>
+    <div class="label"><span>Abonnements</span></div>
+    <button class="btn full" onclick="openSubs()">Gérer mes abonnements</button>
     <div class="label"><span>Apple Pay automatique</span></div>
     <button class="btn full" onclick="openSetup()">Installer le raccourci iPhone</button>
     <div class="label"><span>Cet appareil</span></div>
