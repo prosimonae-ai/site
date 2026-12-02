@@ -291,7 +291,7 @@ function openSetup() {
   openSheet(`<h2>Apple Pay → Budget</h2>
     <p class="hint">Une seule fois, environ 3 minutes. Ensuite, chaque paiement avec ton iPhone arrive ici tout seul.</p>
     <ol class="steps">
-      <li><span>Ouvre l'app <b>Raccourcis</b>, onglet <b>Automatisation</b>, touche <b>＋</b> puis <b>Transaction</b>.</span></li>
+      <li><span>Ouvre l'app <b>Raccourcis</b>, onglet <b>Automatisation</b>, touche <b>＋</b> puis <b>Carte</b> (parfois appelé <b>Transaction</b>, avec l'icône Wallet).</span></li>
       <li><span>Choisis tes cartes, laisse « Quand je touche » coché, puis choisis <b>Exécuter immédiatement</b>. Touche <b>Suivant</b>, puis <b>Nouvelle automatisation vide</b>.</span></li>
       <li><span>Ajoute l'action <b>Obtenir le contenu de l'URL</b> et colle cette adresse :<div class="copy"><code id="c-url">${esc(url)}</code><button onclick="copyText('c-url')">Copier</button></div></span></li>
       <li><span>Touche la flèche de l'action : <b>Méthode</b> → <b>POST</b>. Dans <b>En-têtes</b>, ajoute :<br>• <b>apikey</b> = la clé ci-dessous<br>• <b>Authorization</b> = « Bearer » + espace + la même clé<div class="copy"><code id="c-anon">${esc(SB_KEY)}</code><button onclick="copyText('c-anon')">Copier</button></div></span></li>
