@@ -560,7 +560,7 @@ function dayPick(d) {
 function catBudgets(byCat, budgets) {
   const list = CATS.filter(([k]) => byCat[k] || +budgets[k]).sort((a, b) => (byCat[b[0]] || 0) - (byCat[a[0]] || 0))
   const D0 = monthData(), C = prevCompare(D0)
-  return `<div class="label rise"><span>Budget par catégorie</span><span class="mono">vs ${C.name.slice(0, 4)}.</span></div><div class="glass rise gauges">${list.map(([k, n, c], i) => { const b = +budgets[k] || 0, v = byCat[k] || 0, f = b ? v / b : 0, over = b && v > b, pv = C.P.by[k] || 0, dv = v - pv
+  return `<div class="label rise"><span>Budget par catégorie</span><span class="mono">écart vs ${C.prev.toLocaleDateString('fr-FR', { month: 'short' })}</span></div><div class="glass rise gauges">${list.map(([k, n, c], i) => { const b = +budgets[k] || 0, v = byCat[k] || 0, f = b ? v / b : 0, over = b && v > b, pv = C.P.by[k] || 0, dv = v - pv
     return `<button class="gauge${over ? ' over' : ''}" style="--c:${c};--f:${Math.min(1, f)};animation-delay:${i * 70}ms" onclick="filterCat='${k}';setMode('list')"><span class="g-top"><span class="g-n"><i></i>${esc(n)}</span><span class="g-v">${eur(v)}${b ? `<em> / ${eur(b)}</em>` : ''}</span></span>${b ? `<span class="g-bar"><i style="animation-delay:${i * 70 + 150}ms"></i></span><span class="g-left">${over ? `dépassé de ${eur(v - b)}` : `reste ${eur(b - v)}`}${pv || v ? ` · <span class="${dv > 0 ? 'g-up' : 'g-down'}">${dv > 0 ? '+' : '−'}${eur(Math.abs(dv))}</span>` : ''}</span>` : `<span class="g-left">pas de budget fixé${pv || v ? ` · <span class="${dv > 0 ? 'g-up' : 'g-down'}">${dv > 0 ? '+' : '−'}${eur(Math.abs(dv))}</span>` : ''}</span>`}</button>` }).join('')}</div>`
 }
 // 5. Commerçants : où tu vas le plus, en barres
