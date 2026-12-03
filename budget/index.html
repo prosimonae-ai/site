@@ -503,7 +503,7 @@ function chartsHtml(D, budgets) {
   const total = +S.state.total || Object.values(budgets).reduce((a, b) => a + (+b || 0), 0)
   const per = Array(days + 1).fill(0); txs.forEach(t => per[new Date(t.at).getDate()] += t.amount)
   const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
-  return paceChart(per, days, today, isNow, spent, total) + donutChart(byCat, spent) + dayBars(per, days, today, isNow, total) + catBudgets(byCat, budgets) + topMerchants(txs)
+  return donutChart(byCat, spent) + dayBars(per, days, today, isNow, total) + catBudgets(byCat, budgets) + topMerchants(txs)
 }
 // 1. Ton rythme : courbe cumulée face à la ligne « au rythme prévu », avec la projection de fin de mois
 function paceChart(per, days, today, isNow, spent, total) {
