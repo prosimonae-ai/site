@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Budget">
 <meta name="robots" content="noindex">
 <title>Budget</title>
+<link rel="icon" type="image/png" href="/budget/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/budget/icons/apple-touch-icon.png">
+<link rel="manifest" href="/budget/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;700&family=Silkscreen&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -404,16 +407,18 @@ addEventListener('pagehide', () => pendingUndo?.commit())
 async function rpc(fn, args) { if (!db) throw new Error('hors_ligne'); const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message || 'erreur'); return data }
 
 async function boot() {
-  if (!db) return renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.')
+  if (!db) { if (code && offlineCopy()) { render(); return toast('Hors ligne : dernière version enregistrée') } return renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.') }
   if (!code) { let setup = true; try { setup = await rpc('budget_is_setup') } catch { return renderLock('La base n\'est pas encore prête : le script supabase.sql doit être lancé dans Supabase.') } return renderLock(null, !setup) }
-  try { await load(); render() } catch (e) { if (/code_invalide/.test(e.message)) { store.set('budget-code', null); code = null; renderLock('Code incorrect.') } else renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.') }
+  try { await load(); render() } catch (e) { if (/code_invalide/.test(e.message)) { store.set('budget-code', null); code = null; renderLock('Code incorrect.') } else if (offlineCopy()) { render(); toast('Hors ligne : dernière version enregistrée') } else renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.') }
 }
+function offlineCopy() { try { const c = JSON.parse(store.get('budget-cache')); if (!c || !c.state) return false; S = c; refreshCats(); return true } catch { return false } }
 async function load() {
   const d = await rpc('budget_load', { p_code: code }); S = { tx: (d.tx || []).map(t => ({ ...t, amount: +t.amount })), state: d.state || {}, key: d.key }
   S.state.budgets ||= {}; S.state.rules ||= {}; S.state.cats ||= {}
   // ancienne liste d'abonnements → un abonnement par clé
   if (Array.isArray(S.state.subs)) { const o = {}; S.state.subs.forEach(x => { o[x.id] = x }); S.state.subs = o; saveStateAll() }
   S.state.subs ||= {}; refreshCats()
+  store.set('budget-cache', JSON.stringify(S))  // dernière copie, pour l'ouvrir sans réseau
 }
 const saveStateAll = () => rpc('budget_save_state', { p_code: code, p_state: S.state }).catch(() => toast('Pas enregistré : vérifie ta connexion'))
 // un seul réglage à la fois : deux appareils ne s'écrasent jamais (repli sur l'ancien mode si la base n'est pas à jour)
@@ -767,7 +772,7 @@ function openSettingsSheet() {
 }
 function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; patch(['budgets', k], n > 0 ? n : null, 'Enregistré ✓') }
 function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; patch(['total'], n > 0 ? n : null, 'Enregistré ✓') }
-function logout() { store.set('budget-code', null); code = null; closeSheet(); $('tabbar').hidden = true; renderLock() }
+function logout() { store.set('budget-code', null); store.set('budget-cache', null); code = null; closeSheet(); $('tabbar').hidden = true; renderLock() }
 
 /* Guide du raccourci : chaque paiement Apple Pay envoyé automatiquement */
 function openSetup() {
@@ -1083,6 +1088,8 @@ Sky.set(Sky.pick()); refreshCtx()
 setInterval(() => { if (!document.hidden) { refreshCtx(); const m = Sky.pick(); if (m !== Sky.mode) Sky.set(m) } }, 5 * 60e3)
 
 boot()
+// Installable et utilisable hors ligne
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/budget/sw.js', { scope: '/budget/' }).catch(() => {})
 
 // Pas de zoom avec les doigts (pincement) ni en tapant deux fois
 ;['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
