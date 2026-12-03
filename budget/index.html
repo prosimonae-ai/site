@@ -104,6 +104,53 @@
   .switch { display: flex; justify-content: center; margin: 18px 0 4px; }
   .mono { font-family: var(--mono); letter-spacing: 0; text-transform: none; font-weight: 500; }
   .chart { padding: 16px 14px 10px; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .verdict { font-size: 15px; line-height: 1.4; margin: 0 2px 10px; color: rgba(255,255,255,.85); }
+  .ax { fill: rgba(255,255,255,.5); font: 600 10px var(--mono); }
+  .ax.now { fill: #ffd166; }
+  .ideal { stroke: rgba(255,255,255,.35); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .proj { stroke-width: 2; stroke-dasharray: 2 4; opacity: .7; animation: fadeIn .4s 1s both; }
+  .cum { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 1.1s cubic-bezier(.4,0,.2,1) .15s backwards; }
+  .area { animation: fadeIn .6s .8s backwards; }
+  .now-dot { animation: pop .3s 1.2s both; transform-box: fill-box; transform-origin: center; }
+  .now-ring { animation: ring 1.8s 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: scale(0); } }
+  @keyframes ring { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+  .donut-card { display: flex; align-items: center; gap: 14px; }
+  .donut { width: 46% !important; flex-shrink: 0; }
+  .seg-arc { cursor: pointer; transition: opacity .2s; animation: arcIn .7s cubic-bezier(.2,.8,.2,1) both; transform-origin: 70px 70px; }
+  .seg-arc.dim { opacity: .25; }
+  @keyframes arcIn { from { stroke-dasharray: 0 999; opacity: 0; } }
+  .d-big { fill: #fff; font: 800 15px var(--display); }
+  .d-sub { fill: rgba(255,255,255,.6); font: 600 9px var(--body); }
+  .d-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .d-legend button { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; text-align: left; font-size: 13px; }
+  .d-legend button:active { background: rgba(255,255,255,.08); }
+  .d-legend i { width: 10px; height: 10px; background: var(--c); flex-shrink: 0; }
+  .d-legend span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255,255,255,.85); }
+  .d-legend b { font-family: var(--mono); font-size: 12px; }
+  .dbar2 { cursor: pointer; transform-box: fill-box; transform-origin: bottom; animation: grow .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .d-cap { font-size: 12px; color: rgba(255,255,255,.65); margin: 8px 2px 2px; min-height: 1.4em; }
+  .gauges { padding: 6px 14px; }
+  .gauge { display: block; width: 100%; text-align: left; padding: 11px 0; border-top: 1px solid var(--line); animation: rise .4s cubic-bezier(.2,.8,.2,1) backwards; }
+  .gauge:first-child { border-top: 0; }
+  .g-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .g-n { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .g-n i { width: 10px; height: 10px; background: var(--c); }
+  .g-v { font-family: var(--mono); font-weight: 700; font-size: 14px; }
+  .g-v em { font-style: normal; color: rgba(255,255,255,.5); font-weight: 500; }
+  .g-bar { display: block; height: 10px; margin: 8px 0 5px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .g-bar i { display: block; height: 100%; width: calc(var(--f) * 100%); background: var(--c); transform-origin: left; animation: fill .8s cubic-bezier(.2,.8,.2,1) both; background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.18) 9px 10px); }
+  .gauge.over .g-bar i { background-color: #ff6b63; }
+  .gauge.over .g-left { color: #ff8a82; }
+  @keyframes fill { from { transform: scaleX(0); } }
+  .g-left { display: block; font-size: 12px; color: rgba(255,255,255,.55); }
+  .merch .bd { position: relative; }
+  .m-bar { display: block; height: 4px; margin-top: 6px; background: rgba(255,255,255,.08); }
+  .m-bar i { display: block; height: 100%; width: calc(var(--w) * 100%); background: var(--c); transform-origin: left; animation: fill .7s cubic-bezier(.2,.8,.2,1) both; }
   .dbars { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
   .dbar { flex: 1; display: flex; align-items: flex-end; height: 100%; }
   .dbar i { display: block; width: 100%; background: #ff6b63; }
@@ -216,6 +263,30 @@ const $ = id => document.getElementById(id)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const eur = n => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} } }
+
+/* Vibrations : iPhone (iOS 18+) via l'interrupteur natif de Safari, Android via navigator.vibrate.
+   Chaque moment a son rythme : on ne peut pas changer la force, alors on joue sur le nombre de tics. */
+let hapEl = null, hapUsed = false
+function hapTick() {
+  if (!('ontouchstart' in window)) return
+  try { if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true'); hapEl.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; hapEl.appendChild(i); document.body.appendChild(hapEl) } hapEl.click() } catch {}
+}
+const HAPTICS = { tap: [0], plus: [0, 70], step: [0, 60, 120], success: [0, 110, 190, 250], warn: [0, 160], trash: [0, 300, 360], chart: [0, 45] }
+function haptic(name) {
+  hapUsed = true
+  try { if (JSON.parse(localStorage.getItem('budget-prefs') || '{}').haptics === false) return } catch {}
+  const seq = HAPTICS[name] || HAPTICS.tap
+  try { if (navigator.vibrate) { const v = []; seq.forEach((t, i) => { if (i) v.push(Math.max(0, t - seq[i - 1] - 12)); v.push(12) }); if (navigator.vibrate(v)) return } } catch {}
+  seq.forEach(t => t ? setTimeout(hapTick, t) : hapTick())
+}
+document.addEventListener('click', e => {
+  if (!e.isTrusted || !e.target.closest?.('button, [onclick]') || e.target.closest('label[aria-hidden]')) return
+  hapUsed = false
+  const el = e.target.closest('button, [onclick]')
+  if (el.matches('.plus')) return haptic('plus')
+  if (el.matches('.seg-arc, .dbar2, .d-legend button')) return haptic('chart')
+  setTimeout(() => { if (!hapUsed) haptic('tap') }, 0)
+}, true)
 
 /* Catégories et reconnaissance automatique des commerçants */
 const CATS = [
@@ -355,28 +426,82 @@ function renderHome() {
     <div class="switch rise"><span class="seg"><button class="${homeMode === 'graph' ? 'on' : ''}" onclick="setMode('graph')">Graphiques</button><button class="${homeMode === 'list' ? 'on' : ''}" onclick="setMode('list')">Historique${todo ? ` · <span style="color:var(--warn)">${todo}</span>` : ''}</button></span></div>
     ${homeMode === 'list' ? historyHtml(txs, isNow) : chartsHtml(D, budgets)}`
 }
+/* ═════════ Graphiques : pensés pour se lire en une seconde, et animés à l'ouverture ═════════ */
 function chartsHtml(D, budgets) {
-  const { txs, days, today, isNow } = D
+  const { txs, days, today, isNow, spent } = D
   if (!txs.length) return `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Ou touche ＋ en bas.' : ''}</div>`
-  // dépenses par jour (barres pixel)
+  const total = +S.state.total || Object.values(budgets).reduce((a, b) => a + (+b || 0), 0)
   const per = Array(days + 1).fill(0); txs.forEach(t => per[new Date(t.at).getDate()] += t.amount)
-  const max = Math.max(1, ...per), H = 70
-  const bars = Array.from({ length: days }, (_, i) => { const d = i + 1, v = per[d], h = v ? Math.max(3, Math.round(v / max * H / 3) * 3) : 0; return `<span class="dbar${isNow && d === today ? ' now' : ''}${isNow && d > today ? ' fut' : ''}" title="${d} : ${eur(v)}"><i style="height:${h}px"></i></span>` }).join('')
-  const avg = D.spent / Math.max(1, isNow ? today : days)
-  // catégories
   const byCat = {}; txs.forEach(t => { const k = catOf(t) || 'autre'; byCat[k] = (byCat[k] || 0) + t.amount })
-  const cats = CATS.filter(([k]) => byCat[k] || +budgets[k]).sort((a, b) => (byCat[b[0]] || 0) - (byCat[a[0]] || 0)).map(([k, n, c]) => { const b = +budgets[k] || 0, s2 = byCat[k] || 0; return `<button class="cat glass${b && s2 > b ? ' over' : ''}" style="--c:${c}" onclick="filterCat='${k}';setMode('list')"><span class="n"><i></i>${esc(n)}</span><span class="v"><b>${eur(s2)}</b>${b ? ` / ${eur(b)}` : ''}</span>${b ? `<span class="bar"><i style="width:${Math.min(100, s2 / b * 100)}%"></i></span>` : ''}</button>` }).join('')
-  // répartition (barre empilée) et commerçants les plus fréquents
-  const tot = D.spent || 1, stack = CATS.filter(([k]) => byCat[k]).map(([k, n, c]) => `<i style="flex:${byCat[k]};background:${c}" title="${esc(n)}"></i>`).join('')
+  return paceChart(per, days, today, isNow, spent, total) + donutChart(byCat, spent) + dayBars(per, days, today, isNow, total) + catBudgets(byCat, budgets) + topMerchants(txs)
+}
+// 1. Ton rythme : courbe cumulée face à la ligne « au rythme prévu », avec la projection de fin de mois
+function paceChart(per, days, today, isNow, spent, total) {
+  const W = 320, H = 150, P = { l: 6, r: 8, t: 14, b: 22 }, last = isNow ? today : days
+  let cum = 0; const pts = [[0, 0]]; for (let d = 1; d <= last; d++) { cum += per[d]; pts.push([d, cum]) }
+  // en début de mois la projection n'est pas fiable : on l'affiche à partir du 5e jour, et l'échelle suit le budget et le réel (la projection peut sortir du cadre)
+  const proj = last ? cum / last * days : 0, early = isNow && last < 5, top = Math.max(total || 0, cum * 1.25, early ? 0 : Math.min(proj, (total || cum) * 1.6), 1) * 1.08
+  const X = d => P.l + d / days * (W - P.l - P.r), Y = v => H - P.b - v / top * (H - P.t - P.b)
+  const line = pts.map(([d, v], i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')
+  const area = `${line} L${X(last).toFixed(1)},${Y(0)} L${X(0)},${Y(0)} Z`
+  const ahead = total ? cum - total * last / days : 0, col = !total ? '#4da3ff' : ahead > total * .05 ? '#ff6b63' : ahead > -total * .02 ? '#ffb020' : '#2fd08a'
+  const verdict = early ? (total ? (ahead > 0 ? `Début de mois : déjà <b style="color:#ffc552">${Math.round(cum / total * 100)} %</b> du budget utilisé` : `Début de mois : <b style="color:#5ee6a4">tout va bien</b>, ${eur(total - cum)} encore disponibles`) : `Début de mois : <b>${eur(cum)}</b> dépensés`) : !total ? `À ce rythme : <b>${eur(proj)}</b> sur le mois` : ahead > total * .05 ? `Tu dépenses <b style="color:#ff8a82">plus vite</b> que prévu : ${eur(proj)} à ce rythme` : ahead > -total * .02 ? `Tu es <b style="color:#ffc552">pile dans le rythme</b>` : `Tu es <b style="color:#5ee6a4">en avance sur ton budget</b> : ${eur(total - cum)} de marge`
+  return `<div class="label rise"><span>Ton rythme</span>${isNow && !early ? `<span class="mono">fin de mois ≈ ${eur(proj)}</span>` : ''}</div>
+    <div class="glass chart rise" style="--lc:${col}"><p class="verdict">${verdict}</p>
+    <svg viewBox="0 0 ${W} ${H}" class="pace-svg" role="img" aria-label="Dépenses cumulées du mois">
+      <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      ${total ? `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(days)}" y2="${Y(total)}" class="ideal"/><text x="${X(days) - 2}" y="${Y(total) - 5}" text-anchor="end" class="ax">budget ${eur(total)}</text>` : ''}
+      <clipPath id="pc"><rect x="0" y="0" width="${W}" height="${H - P.b}"/></clipPath>
+      ${isNow && !early && last < days ? `<line x1="${X(last)}" y1="${Y(cum)}" x2="${X(days)}" y2="${Y(proj)}" class="proj" style="stroke:${col}" clip-path="url(#pc)"/>` : ''}
+      <path d="${area}" fill="url(#pg)" class="area"/>
+      <path d="${line}" class="cum" style="stroke:${col}" pathLength="1"/>
+      ${isNow ? `<circle cx="${X(last)}" cy="${Y(cum)}" r="4" fill="${col}" class="now-dot"/><circle cx="${X(last)}" cy="${Y(cum)}" r="4" fill="none" stroke="${col}" class="now-ring"/>` : ''}
+      ${!isNow || last > 5 ? `<text x="${X(1)}" y="${H - 6}" class="ax">1</text>` : ''}<text x="${X(days)}" y="${H - 6}" text-anchor="end" class="ax">${days}</text>${isNow ? `<text x="${Math.max(X(last), 30)}" y="${H - 6}" text-anchor="middle" class="ax now">aujourd'hui</text>` : ''}
+    </svg></div>`
+}
+// 2. Où part ton argent : anneau par catégorie, touche une part pour voir son montant
+function donutChart(byCat, spent) {
+  const parts = CATS.filter(([k]) => byCat[k]).sort((a, b) => byCat[b[0]] - byCat[a[0]]), R = 52, C = 2 * Math.PI * R
+  let off = 0
+  const segs = parts.map(([k, n, c], i) => { const f = byCat[k] / spent, len = Math.max(0, f * C - 2), s2 = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" class="seg-arc" style="animation-delay:${i * 90}ms" onclick="donutPick('${k}')"/>`; off += f * C; return s2 }).join('')
+  return `<div class="label rise"><span>Où part ton argent</span></div>
+    <div class="glass chart rise donut-card"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Répartition par catégorie"><g transform="rotate(-90 70 70)">${segs}</g>
+      <text x="70" y="66" text-anchor="middle" class="d-big" id="d-big">${eur(spent)}</text><text x="70" y="84" text-anchor="middle" class="d-sub" id="d-sub">dépensé</text></svg>
+      <div class="d-legend">${parts.map(([k, n, c]) => `<button onclick="donutPick('${k}')" style="--c:${c}"><i></i><span>${esc(n)}</span><b>${Math.round(byCat[k] / spent * 100)} %</b></button>`).join('')}</div></div>`
+}
+function donutPick(k) {
+  const D = monthData(), v = D.txs.filter(t => (catOf(t) || 'autre') === k).reduce((a, t) => a + t.amount, 0)
+  $('d-big').textContent = eur(v); $('d-sub').textContent = CAT[k].n
+  document.querySelectorAll('.seg-arc').forEach(a => a.classList.toggle('dim', !a.getAttribute('onclick').includes(`'${k}'`)))
+  clearTimeout(donutPick.t); donutPick.t = setTimeout(() => { if (!$('d-big')) return; $('d-big').textContent = eur(D.spent); $('d-sub').textContent = 'dépensé'; document.querySelectorAll('.seg-arc').forEach(a => a.classList.remove('dim')) }, 3500)
+}
+// 3. Jour par jour : une barre par jour, la ligne pointillée = ce que tu peux dépenser par jour
+function dayBars(per, days, today, isNow, total) {
+  const W = 320, H = 120, P = { b: 18, t: 10 }, max = Math.max(1, ...per, total ? total / days * 1.3 : 0), bw = W / days
+  const Y = v => H - P.b - v / max * (H - P.b - P.t), daily = total ? total / days : 0
+  const bars = Array.from({ length: days }, (_, i) => { const d = i + 1, v = per[d], h = v ? Math.max(2, H - P.b - Y(v)) : 0, fut = isNow && d > today, col = fut ? 'rgba(255,255,255,.12)' : daily && v > daily ? '#ff6b63' : '#2fd08a'
+    return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - P.b - (fut ? 3 : h)).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${fut ? 3 : h.toFixed(1)}" fill="${isNow && d === today ? '#ffd166' : col}" class="dbar2" style="animation-delay:${i * 18}ms" onclick="dayPick(${d})"/>` }).join('')
+  return `<div class="label rise"><span>Jour par jour</span>${daily ? `<span class="mono">objectif ${eur(daily)} / jour</span>` : ''}</div>
+    <div class="glass chart rise"><svg viewBox="0 0 ${W} ${H}" class="bars-svg" role="img" aria-label="Dépenses par jour">${bars}
+      ${daily ? `<line x1="0" x2="${W}" y1="${Y(daily)}" y2="${Y(daily)}" class="ideal"/>` : ''}
+      <text x="2" y="${H - 4}" class="ax">1</text><text x="${W / 2}" y="${H - 4}" text-anchor="middle" class="ax">${Math.round(days / 2)}</text><text x="${W - 2}" y="${H - 4}" text-anchor="end" class="ax">${days}</text></svg>
+      <p class="d-cap" id="d-cap">Touche une barre pour voir le jour.${daily ? ' <span style="color:#2fd08a">■</span> sous l\'objectif · <span style="color:#ff6b63">■</span> au-dessus' : ''}</p></div>`
+}
+function dayPick(d) {
+  const day = new Date(month.getFullYear(), month.getMonth(), d), D = monthData(), ts = D.txs.filter(t => new Date(t.at).getDate() === d), v = ts.reduce((a, t) => a + t.amount, 0)
+  $('d-cap').innerHTML = `<b style="text-transform:capitalize">${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</b> · ${eur(v)}${ts.length ? ' · ' + ts.slice(0, 3).map(t => esc(t.merchant || 'Dépense')).join(', ') + (ts.length > 3 ? '…' : '') : ' · rien'}`
+}
+// 4. Budget par catégorie : jauges qui se remplissent, avec ce qu'il reste
+function catBudgets(byCat, budgets) {
+  const list = CATS.filter(([k]) => byCat[k] || +budgets[k]).sort((a, b) => (byCat[b[0]] || 0) - (byCat[a[0]] || 0))
+  return `<div class="label rise"><span>Budget par catégorie</span></div><div class="glass rise gauges">${list.map(([k, n, c], i) => { const b = +budgets[k] || 0, v = byCat[k] || 0, f = b ? v / b : 0, over = b && v > b
+    return `<button class="gauge${over ? ' over' : ''}" style="--c:${c};--f:${Math.min(1, f)};animation-delay:${i * 70}ms" onclick="filterCat='${k}';setMode('list')"><span class="g-top"><span class="g-n"><i></i>${esc(n)}</span><span class="g-v">${eur(v)}${b ? `<em> / ${eur(b)}</em>` : ''}</span></span>${b ? `<span class="g-bar"><i style="animation-delay:${i * 70 + 150}ms"></i></span><span class="g-left">${over ? `dépassé de ${eur(v - b)}` : `reste ${eur(b - v)}`}</span>` : `<span class="g-left">pas de budget fixé</span>`}</button>` }).join('')}</div>`
+}
+// 5. Commerçants : où tu vas le plus, en barres
+function topMerchants(txs) {
   const byM = {}; txs.forEach(t => { const m = t.merchant || 'Dépense'; byM[m] = byM[m] || { n: 0, v: 0, k: catOf(t) }; byM[m].n++; byM[m].v += t.amount })
-  const top = Object.entries(byM).sort((a, b) => b[1].v - a[1].v).slice(0, 5)
-  return `<div class="label rise"><span>Par jour</span><span class="mono">moy. ${eur(avg)} / jour</span></div>
-    <div class="glass chart rise"><div class="dbars">${bars}</div><div class="daxis"><span>1</span><span>${Math.round(days / 2)}</span><span>${days}</span></div></div>
-    <div class="label rise"><span>Répartition</span></div>
-    <div class="glass rise" style="padding:14px"><div class="stack">${stack}</div><div class="legend">${CATS.filter(([k]) => byCat[k]).sort((a, b) => byCat[b[0]] - byCat[a[0]]).map(([k, n, c]) => `<span><i style="background:${c}"></i>${esc(n)} <b>${Math.round(byCat[k] / tot * 100)} %</b></span>`).join('')}</div></div>
-    <div class="label rise"><span>Budget par catégorie</span></div><div class="cats rise">${cats}</div>
-    <div class="label rise"><span>Où part ton argent</span></div>
-    <div class="list glass rise">${top.map(([m, o]) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx" style="--c:${c.c}"><span class="ic${logoFor(m) ? ' has-logo' : ''}">${logoImg(m, '<i></i>')}</span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
+  const top = Object.entries(byM).sort((a, b) => b[1].v - a[1].v).slice(0, 5), max = top[0]?.[1].v || 1
+  return `<div class="label rise"><span>Tes commerçants</span></div><div class="list glass rise">${top.map(([m, o], i) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx merch" style="--c:${c.c};--w:${o.v / max}"><span class="ic${logoFor(m) ? ' has-logo' : ''}">${logoImg(m, '<i></i>')}</span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span><span class="m-bar"><i style="animation-delay:${i * 80 + 200}ms"></i></span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
 }
 function historyHtml(txs, isNow) {
   const list = filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs
@@ -405,6 +530,8 @@ function renderSettingsPage() {
     <div class="glass rise" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span><input inputmode="decimal" value="${b[k] ? String(b[k]).replace('.', ',') : ''}" placeholder="—" onchange="setBudget('${k}', this.value)" aria-label="Budget ${esc(n)}"></div>`).join('')}
       <div class="bud-row"><span style="font-weight:800">Total</span><input inputmode="decimal" value="${S.state.total ? String(S.state.total).replace('.', ',') : ''}" placeholder="somme" onchange="setTotal(this.value)" aria-label="Budget total"></div></div>
     <p class="hint rise" style="margin:8px 4px 0">Laisse le total vide pour qu'il soit la somme des catégories.</p>
+    <div class="label rise"><span>Vibrations</span></div>
+    <div class="glass rise" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="font-weight:600">Retour au toucher</span><span class="seg"><button class="${prefs.haptics !== false ? 'on' : ''}" onclick="prefs.haptics=true;savePrefs();render();haptic('success')">Oui</button><button class="${prefs.haptics === false ? 'on' : ''}" onclick="prefs.haptics=false;savePrefs();render()">Non</button></span></div>
     <div class="label rise"><span>Apple Pay automatique</span></div>
     <button class="btn full rise" onclick="openSetup()">Installer le raccourci iPhone</button>
     <div class="label rise"><span>Cet appareil</span></div>
@@ -472,9 +599,9 @@ function saveSub() {
   if (!f.name.trim()) return $('s-name').focus(); if (!(amount > 0)) return $('s-amount').focus()
   const sb = { id: f.id || 's' + Date.now().toString(36), name: f.name.trim(), amount, day, cycle: f.cycle, month: +f.month, cat: f.cat || 'abos', created: f.created || new Date().toISOString() }
   const list = subs(), i = list.findIndex(x => x.id === sb.id); if (i >= 0) list[i] = sb; else list.push(sb)
-  saveState(); closeSheet(); render(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
+  haptic('success'); saveState(); closeSheet(); render(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
 }
-function delSub(id) { S.state.subs = subs().filter(x => x.id !== id); saveState(); closeSheet(); render(); toast('Abonnement supprimé') }
+function delSub(id) { haptic('trash'); S.state.subs = subs().filter(x => x.id !== id); saveState(); closeSheet(); render(); toast('Abonnement supprimé') }
 function shiftMonth(d) { month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
 
 /* Fenêtres */
@@ -495,12 +622,12 @@ function openTx(id) {
 async function pushTx(t, extra = {}) { await rpc('budget_edit', { p_code: code, p_id: t.id, p_category: t.category, p_note: t.note, p_amount: t.amount, p_merchant: t.merchant, p_deleted: !!extra.deleted }) }
 async function pickCat(k) {
   const t = S.tx.find(x => x.id === editId); if (!t) return
-  t.category = k; const m = norm(t.merchant); if (m) { S.state.rules[m] = k; saveState() }
+  haptic('step'); t.category = k; const m = norm(t.merchant); if (m) { S.state.rules[m] = k; saveState() }
   closeSheet(); render(); try { await pushTx(t); toast(`${t.merchant || 'Dépense'} → ${CAT[k].n}${m ? ' (retenu pour la suite)' : ''}`) } catch { toast('Pas enregistré : vérifie ta connexion') }
 }
 async function editNote(v) { const t = S.tx.find(x => x.id === editId); if (!t) return; t.note = v.trim(); render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
 async function editAmount(v) { const t = S.tx.find(x => x.id === editId), n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); if (!t || !(n > 0)) return; t.amount = n; render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
-async function delTx() { const t = S.tx.find(x => x.id === editId); if (!t) return; S.tx = S.tx.filter(x => x !== t); closeSheet(); render(); try { await pushTx(t, { deleted: true }); toast('Dépense supprimée') } catch { toast('Pas supprimée : vérifie ta connexion') } }
+async function delTx() { const t = S.tx.find(x => x.id === editId); if (!t) return; S.tx = S.tx.filter(x => x !== t); haptic('trash'); closeSheet(); render(); try { await pushTx(t, { deleted: true }); toast('Dépense supprimée') } catch { toast('Pas supprimée : vérifie ta connexion') } }
 
 let addCat = null
 function openAdd() {
@@ -516,7 +643,7 @@ async function saveAdd() {
   const n = parseFloat(String($('a-amount').value).replace(',', '.').replace(/[^0-9.]/g, '')), m = $('a-merchant').value.trim()
   if (!(n > 0)) return $('a-amount').focus()
   const k = addCat || guess(m)
-  try { const id = await rpc('budget_add_manual', { p_code: code, p_amount: n, p_merchant: m, p_category: k, p_at: new Date().toISOString() }); S.tx.unshift({ id, at: new Date().toISOString(), amount: n, merchant: m, category: k, note: '', source: 'manuel' }); closeSheet(); render(); toast('Dépense ajoutée') }
+  try { const id = await rpc('budget_add_manual', { p_code: code, p_amount: n, p_merchant: m, p_category: k, p_at: new Date().toISOString() }); S.tx.unshift({ id, at: new Date().toISOString(), amount: n, merchant: m, category: k, note: '', source: 'manuel' }); closeSheet(); render(); haptic('success'); toast('Dépense ajoutée') }
   catch { toast('Pas ajoutée : vérifie ta connexion') }
 }
 
