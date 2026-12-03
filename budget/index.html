@@ -63,6 +63,10 @@
   .blocks i.on { background: var(--c, var(--ok)); }
   .blocks i.now { animation: blink 1.2s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .35; } }
+  .vs { margin-top: 10px; font-size: 13px; color: rgba(255,255,255,.75); }
+  .vs b { font-family: var(--mono); }
+  .vs.down b { color: #5ee6a4; } .vs.up b { color: #ff8a82; }
+  .vs span { color: rgba(255,255,255,.45); font-family: var(--mono); font-size: 12px; }
   .pace { font-size: 12px; color: var(--muted); font-family: var(--mono); }
   .label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 22px 4px 10px; display: flex; justify-content: space-between; align-items: center; }
   .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -75,6 +79,12 @@
   .bar i { display: block; height: 100%; background: var(--c); }
   .cat.over .bar i { background: var(--rec); }
   .cat.over .v b { color: #ff7a72; }
+  .search { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; padding: 0 14px; border-radius: var(--r-m); background: rgba(14,16,30,.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); }
+  .search svg { width: 18px; height: 18px; color: rgba(255,255,255,.55); flex-shrink: 0; }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 13px 0; font-size: 16px; color: #fff; }
+  .search input::placeholder { color: rgba(255,255,255,.4); }
+  .found { margin-top: 12px; padding: 14px 16px; font-size: 14px; color: rgba(255,255,255,.7); }
+  .found b { font-family: var(--display); font-size: 22px; color: #fff; margin-right: 6px; }
   .day { margin-top: 16px; }
   .day h3 { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 6px 8px; text-transform: capitalize; display: flex; justify-content: space-between; }
   .day h3 span { font-family: var(--mono); }
@@ -148,6 +158,7 @@
   .gauge.over .g-bar i { background-color: #ff6b63; }
   .gauge.over .g-left { color: #ff8a82; }
   @keyframes fill { from { transform: scaleX(0); } }
+  .g-up { color: #ff8a82; font-family: var(--mono); } .g-down { color: #5ee6a4; font-family: var(--mono); }
   .g-left { display: block; font-size: 12px; color: rgba(255,255,255,.55); }
   .merch .bd { position: relative; }
   .m-bar { display: block; height: 4px; margin-top: 6px; background: rgba(255,255,255,.08); }
@@ -186,6 +197,10 @@
   .btn.white { background: #fff; color: #141416; }
   .btn.ghost { background: none; color: #ff6b63; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cat-del { width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.7); font-size: 12px; }
+  .cat-base { font-style: normal; font-size: 12px; color: rgba(255,255,255,.35); }
+  .col-chip { padding: 10px; }
+  .col-chip .dot { width: 16px; height: 16px; }
   .hint { color: var(--muted); font-size: 14px; line-height: 1.5; }
   .bud-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
   .bud-row:first-child { border-top: 0; }
@@ -237,6 +252,9 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); background: #fff; color: #141416; padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.undo { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; }
+  .toast.undo button { background: #141416; color: #fff; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; }
+  #app:not(.anim) :is(.rise, .cum, .area, .now-dot, .proj, .seg-arc, .dbar2, .gauge, .g-bar i, .m-bar i) { animation: none !important; }
   .rise { animation: rise .34s cubic-bezier(.2,.8,.2,1) backwards; }
   @keyframes rise { from { opacity: 0; transform: translateY(-10px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -290,11 +308,18 @@ document.addEventListener('click', e => {
 }, true)
 
 /* Catégories et reconnaissance automatique des commerçants */
-const CATS = [
+const BASE_CATS = [
   ['courses', 'Courses', '#2fd08a'], ['restos', 'Restos & cafés', '#ff8a3d'], ['transport', 'Transport', '#4da3ff'], ['shopping', 'Shopping', '#ff5fa2'],
   ['loisirs', 'Loisirs', '#b18cff'], ['abos', 'Abonnements', '#ffd166'], ['sante', 'Santé', '#5ee0e0'], ['autre', 'Autre', '#9aa0b8'],
 ]
-const CAT = Object.fromEntries(CATS.map(([k, n, c]) => [k, { n, c }]))
+let CATS = BASE_CATS, CAT = Object.fromEntries(CATS.map(([k, n, c]) => [k, { n, c }]))
+// tes catégories à toi s'ajoutent avant « Autre »
+function refreshCats() {
+  const cc = (S.state && S.state.cats) || {}, other = BASE_CATS.find(([k]) => k === 'autre')
+  CATS = [...BASE_CATS.filter(([k]) => k !== 'autre'), ...Object.entries(cc).map(([k, v]) => [k, v.n, v.c]), other]
+  CAT = Object.fromEntries(CATS.map(([k, n, c]) => [k, { n, c }]))
+}
+const CAT_COLORS = ['#2fd08a', '#ff8a3d', '#4da3ff', '#ff5fa2', '#b18cff', '#ffd166', '#5ee0e0', '#ff6b63', '#a3e635', '#f472b6', '#38bdf8', '#c4a484']
 const KEYWORDS = {
   courses: ['monoprix', 'carrefour', 'franprix', 'lidl', 'auchan', 'leclerc', 'intermarche', 'intermarché', 'casino', 'picard', 'aldi', 'g20', 'naturalia', 'biocoop', 'super u', 'hyper u', 'netto', 'grand frais', 'marche', 'marché'],
   restos: ['mcdo', 'mcdonald', 'burger', 'kfc', 'uber eats', 'ubereats', 'deliveroo', 'resto', 'restaurant', 'cafe', 'café', 'starbucks', 'boulangerie', 'paul', 'brasserie', 'bar ', 'pizza', 'sushi', 'kebab', 'subway', 'five guys', 'columbus'],
@@ -307,11 +332,11 @@ const KEYWORDS = {
 const norm = m => (m || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim()
 function guess(merchant) {
   const m = norm(merchant), r = S.state.rules || {}
-  if (r[m]) return r[m]
+  if (r[m] && CAT[r[m]]) return r[m]
   for (const [k, words] of Object.entries(KEYWORDS)) if (words.some(w => m.includes(norm(w)))) return k
   return null
 }
-const catOf = t => t.category || guess(t.merchant)
+const catOf = t => (t.category && CAT[t.category] ? t.category : null) || guess(t.merchant)
 
 /* Logos des services connus, en version pixel : favicon 16×16 agrandi sans lissage */
 const LOGOS = [
@@ -351,7 +376,7 @@ function hydrateLogos(root = document) {
 new MutationObserver(() => hydrateLogos()).observe(document.documentElement, { childList: true, subtree: true })
 
 /* Abonnements : saisis à la main, ils comptent comme des dépenses à leur date (passées = dépensé, à venir = réservé) */
-const subs = () => S.state.subs || (S.state.subs = [])
+const subs = () => Object.values(S.state.subs || (S.state.subs = {}))
 function subDate(sb, y, m) {
   if (sb.cycle === 'an' && +sb.month !== m) return null
   const last = new Date(y, m + 1, 0).getDate(), d = new Date(y, m, Math.min(+sb.day || 1, last), 9)
@@ -364,7 +389,18 @@ const monthlyCost = sb => sb.cycle === 'an' ? sb.amount / 12 : +sb.amount
 
 /* État */
 let code = store.get('budget-code'), S = { tx: [], state: {}, key: null }, month = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })()
-const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400) }
+const toast = msg => { const t = $('toast'); t.classList.remove('undo'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400) }
+// suppression avec « Annuler » : rien n'est effacé pour de vrai pendant 5 secondes
+let pendingUndo = null
+function undoToast(msg, undo, commit) {
+  if (pendingUndo) pendingUndo.commit()
+  const t = $('toast'), job = { commit: () => { if (job.done) return; job.done = true; commit() } }
+  pendingUndo = job
+  t.innerHTML = `<span>${esc(msg)}</span><button>Annuler</button>`; t.classList.add('show', 'undo')
+  t.querySelector('button').onclick = () => { job.done = true; pendingUndo = null; undo(); t.classList.remove('show', 'undo'); haptic('step'); toast('Annulé') }
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.classList.remove('show', 'undo'); job.commit(); if (pendingUndo === job) pendingUndo = null }, 5000)
+}
+addEventListener('pagehide', () => pendingUndo?.commit())
 async function rpc(fn, args) { if (!db) throw new Error('hors_ligne'); const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message || 'erreur'); return data }
 
 async function boot() {
@@ -372,8 +408,19 @@ async function boot() {
   if (!code) { let setup = true; try { setup = await rpc('budget_is_setup') } catch { return renderLock('La base n\'est pas encore prête : le script supabase.sql doit être lancé dans Supabase.') } return renderLock(null, !setup) }
   try { await load(); render() } catch (e) { if (/code_invalide/.test(e.message)) { store.set('budget-code', null); code = null; renderLock('Code incorrect.') } else renderLock('Connexion impossible. Vérifie ton réseau puis recharge la page.') }
 }
-async function load() { const d = await rpc('budget_load', { p_code: code }); S = { tx: (d.tx || []).map(t => ({ ...t, amount: +t.amount })), state: d.state || {}, key: d.key }; S.state.budgets ||= {}; S.state.rules ||= {} }
-const saveState = () => rpc('budget_save_state', { p_code: code, p_state: S.state }).catch(() => toast('Pas enregistré : vérifie ta connexion'))
+async function load() {
+  const d = await rpc('budget_load', { p_code: code }); S = { tx: (d.tx || []).map(t => ({ ...t, amount: +t.amount })), state: d.state || {}, key: d.key }
+  S.state.budgets ||= {}; S.state.rules ||= {}; S.state.cats ||= {}
+  // ancienne liste d'abonnements → un abonnement par clé
+  if (Array.isArray(S.state.subs)) { const o = {}; S.state.subs.forEach(x => { o[x.id] = x }); S.state.subs = o; saveStateAll() }
+  S.state.subs ||= {}; refreshCats()
+}
+const saveStateAll = () => rpc('budget_save_state', { p_code: code, p_state: S.state }).catch(() => toast('Pas enregistré : vérifie ta connexion'))
+// un seul réglage à la fois : deux appareils ne s'écrasent jamais (repli sur l'ancien mode si la base n'est pas à jour)
+async function patch(path, value, okMsg) {
+  try { await rpc('budget_patch', { p_code: code, p_path: path, p_value: value === undefined ? null : value }); if (okMsg) toast(okMsg); return true }
+  catch (e) { if (/budget_patch|schema cache|Could not find/i.test(e.message)) { await saveStateAll(); if (okMsg) toast(okMsg); return true } toast('Pas enregistré : vérifie ta connexion'); return false }
+}
 
 /* Écran du code */
 function renderLock(err, first) {
@@ -393,8 +440,8 @@ async function unlock(first) {
 const inMonth = t => { const d = new Date(t.at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth() }
 /* Pages : Accueil (chiffres + graphiques ou historique), Planning (calendrier), Abonnements, Réglages ; ＋ au milieu */
 let view = store.get('budget-view') || 'home', homeMode = store.get('budget-mode') || 'graph'
-function go(v) { view = v; store.set('budget-view', v); document.body.dataset.view = v; render(); scrollTo(0, 0); if (typeof Sky !== 'undefined') Sky.chrome() }
-function setMode(m) { homeMode = m; store.set('budget-mode', m); render() }
+function go(v) { animNext = true; view = v; store.set('budget-view', v); document.body.dataset.view = v; render(); scrollTo(0, 0); if (typeof Sky !== 'undefined') Sky.chrome() }
+function setMode(m) { animNext = true; homeMode = m; store.set('budget-mode', m); render() }
 function monthData() {
   const nowD = new Date(), todayStart = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()), tomorrow = new Date(todayStart.getTime() + 864e5)
   const sm = subsInMonth(month), subPast = sm.filter(x => x.d < tomorrow), subNext = sm.filter(x => x.d >= tomorrow)
@@ -405,11 +452,26 @@ function monthData() {
 }
 const monthBar = () => { const now = new Date(); return `<div class="month rise"><button onclick="shiftMonth(-1)" aria-label="Mois précédent">‹</button><b>${month.toLocaleDateString('fr-FR', { month: 'long', year: month.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</b><button onclick="shiftMonth(1)" aria-label="Mois suivant">›</button></div>` }
 const pageHead = title => `<div class="vhead rise"><h1>${title}</h1></div>`
+let animNext = true
 function render() {
   $('tabbar').hidden = false; document.body.dataset.view = view
+  $('app').classList.toggle('anim', animNext); animNext = false
   document.querySelectorAll('#tabbar [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view))
   const html = view === 'plan' ? renderPlan() : view === 'subs' ? renderSubsPage() : view === 'settings' ? renderSettingsPage() : renderHome()
   $('app').innerHTML = html
+}
+// total (et par catégorie) d'un mois, jusqu'au même jour que celui d'aujourd'hui pour comparer à armes égales
+function sumsFor(mo, upto) {
+  const y = mo.getFullYear(), m = mo.getMonth(), last = new Date(y, m + 1, 0).getDate(), lim = Math.min(upto || last, last)
+  const by = {}; let tot = 0
+  const add = (k, v) => { by[k] = (by[k] || 0) + v; tot += v }
+  S.tx.forEach(t => { const d = new Date(t.at); if (d.getFullYear() === y && d.getMonth() === m && d.getDate() <= lim) add(catOf(t) || 'autre', t.amount) })
+  subsInMonth(mo).forEach(({ sb, d }) => { if (d.getDate() <= lim) add(sb.cat || 'abos', +sb.amount) })
+  return { tot, by }
+}
+function prevCompare(D) {
+  const prev = new Date(month.getFullYear(), month.getMonth() - 1, 1), P = sumsFor(prev, D.isNow ? D.today : null)
+  return { prev, P, name: prev.toLocaleDateString('fr-FR', { month: 'long' }) }
 }
 function renderHome() {
   const D = monthData(), { txs, isNow, days, today, spent, upcoming } = D
@@ -423,7 +485,9 @@ function renderHome() {
   return `${pageHead('Budget')}<div id="ctx"><span class="ctx">${esc(chip.join(' · '))}</span>${prefs.geo ? '' : `<button class="ctx geo-chip" onclick="enableGeo()">📍 Météo d'ici</button>`}</div>${monthBar()}
     <div class="hero glass rise" style="--c:${color}"><small>Dépensé</small><div class="big">${eur(spent)}</div>
       ${total ? `<div class="left${left < 0 ? ' over' : ''}">${left >= 0 ? `Il te reste <b>${eur(left)}</b> sur ${eur(total)}` : `Tu as dépassé de <b>${eur(-left)}</b>`}</div>${upcoming ? `<div class="pace" style="margin-top:6px;color:#ffd166">${eur(upcoming)} d'abonnements encore à venir, déjà réservés</div>` : ''}<div class="blocks">${blocks}</div><div class="pace">${isNow ? `jour ${today}/${days}${left > 0 && days - today >= 0 ? ` · ${eur(left / (days - today + 1))} par jour jusqu'à la fin du mois` : ''}` : ''}</div>`
-      : `<div class="left">Fixe ton budget du mois dans <button onclick="go('settings')" style="color:#cfe3ff;font-weight:700">Réglages</button></div>`}</div>
+      : `<div class="left">Fixe ton budget du mois dans <button onclick="go('settings')" style="color:#cfe3ff;font-weight:700">Réglages</button></div>`}
+      ${(() => { const C = prevCompare(D); if (!C.P.tot) return ''; const diff = spent - C.P.tot, pct = Math.round(diff / C.P.tot * 100), up = diff > 0
+        return `<div class="vs ${up ? 'up' : 'down'}"><b>${up ? '▲' : '▼'} ${Math.abs(pct)} %</b> par rapport à ${C.name}${D.isNow ? ` à la même date` : ''} <span>(${eur(C.P.tot)})</span></div>` })()}</div>
     <div class="switch rise"><span class="seg"><button class="${homeMode === 'graph' ? 'on' : ''}" onclick="setMode('graph')">Graphiques</button><button class="${homeMode === 'list' ? 'on' : ''}" onclick="setMode('list')">Historique${todo ? ` · <span style="color:var(--warn)">${todo}</span>` : ''}</button></span></div>
     ${homeMode === 'list' ? historyHtml(txs, isNow) : chartsHtml(D, budgets)}`
 }
@@ -495,8 +559,9 @@ function dayPick(d) {
 // 4. Budget par catégorie : jauges qui se remplissent, avec ce qu'il reste
 function catBudgets(byCat, budgets) {
   const list = CATS.filter(([k]) => byCat[k] || +budgets[k]).sort((a, b) => (byCat[b[0]] || 0) - (byCat[a[0]] || 0))
-  return `<div class="label rise"><span>Budget par catégorie</span></div><div class="glass rise gauges">${list.map(([k, n, c], i) => { const b = +budgets[k] || 0, v = byCat[k] || 0, f = b ? v / b : 0, over = b && v > b
-    return `<button class="gauge${over ? ' over' : ''}" style="--c:${c};--f:${Math.min(1, f)};animation-delay:${i * 70}ms" onclick="filterCat='${k}';setMode('list')"><span class="g-top"><span class="g-n"><i></i>${esc(n)}</span><span class="g-v">${eur(v)}${b ? `<em> / ${eur(b)}</em>` : ''}</span></span>${b ? `<span class="g-bar"><i style="animation-delay:${i * 70 + 150}ms"></i></span><span class="g-left">${over ? `dépassé de ${eur(v - b)}` : `reste ${eur(b - v)}`}</span>` : `<span class="g-left">pas de budget fixé</span>`}</button>` }).join('')}</div>`
+  const D0 = monthData(), C = prevCompare(D0)
+  return `<div class="label rise"><span>Budget par catégorie</span><span class="mono">vs ${C.name.slice(0, 4)}.</span></div><div class="glass rise gauges">${list.map(([k, n, c], i) => { const b = +budgets[k] || 0, v = byCat[k] || 0, f = b ? v / b : 0, over = b && v > b, pv = C.P.by[k] || 0, dv = v - pv
+    return `<button class="gauge${over ? ' over' : ''}" style="--c:${c};--f:${Math.min(1, f)};animation-delay:${i * 70}ms" onclick="filterCat='${k}';setMode('list')"><span class="g-top"><span class="g-n"><i></i>${esc(n)}</span><span class="g-v">${eur(v)}${b ? `<em> / ${eur(b)}</em>` : ''}</span></span>${b ? `<span class="g-bar"><i style="animation-delay:${i * 70 + 150}ms"></i></span><span class="g-left">${over ? `dépassé de ${eur(v - b)}` : `reste ${eur(b - v)}`}${pv || v ? ` · <span class="${dv > 0 ? 'g-up' : 'g-down'}">${dv > 0 ? '+' : '−'}${eur(Math.abs(dv))}</span>` : ''}</span>` : `<span class="g-left">pas de budget fixé${pv || v ? ` · <span class="${dv > 0 ? 'g-up' : 'g-down'}">${dv > 0 ? '+' : '−'}${eur(Math.abs(dv))}</span>` : ''}</span>`}</button>` }).join('')}</div>`
 }
 // 5. Commerçants : où tu vas le plus, en barres
 function topMerchants(txs) {
@@ -504,10 +569,22 @@ function topMerchants(txs) {
   const top = Object.entries(byM).sort((a, b) => b[1].v - a[1].v).slice(0, 5), max = top[0]?.[1].v || 1
   return `<div class="label rise"><span>Tes commerçants</span></div><div class="list glass rise">${top.map(([m, o], i) => { const c = CAT[o.k] || CAT.autre; return `<div class="tx merch" style="--c:${c.c};--w:${o.v / max}"><span class="ic${logoFor(m) ? ' has-logo' : ''}">${logoImg(m, '<i></i>')}</span><span class="bd"><b>${esc(m)}</b><span>${o.n} fois · ${esc(c.n)}</span><span class="m-bar"><i style="animation-delay:${i * 80 + 200}ms"></i></span></span><span class="am">${eur(o.v)}</span></div>` }).join('')}</div>`
 }
+let query = ''
+function setQuery(v) { query = v; $('hist').innerHTML = historyListHtml(monthData().txs, monthData().isNow) }
 function historyHtml(txs, isNow) {
+  return `<div class="search rise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" value="${esc(query)}" placeholder="Rechercher : Zara, restos, une note…" autocomplete="off" oninput="setQuery(this.value)"></div><div id="hist">${historyListHtml(txs, isNow)}</div>`
+}
+function historyListHtml(txs, isNow) {
+  const q = norm(query)
+  if (q) {
+    const found = S.tx.filter(t => norm(t.merchant).includes(q) || norm(t.note).includes(q) || norm(CAT[catOf(t)]?.n).includes(q)).sort((a, b) => new Date(b.at) - new Date(a.at))
+    if (!found.length) return `<div class="empty glass"><b>Rien trouvé</b>Aucune dépense ne correspond à « ${esc(query)} ».</div>`
+    const byMonth = {}; found.forEach(t => { const d = new Date(t.at), k = d.getFullYear() + '-' + d.getMonth(); (byMonth[k] ||= []).push(t) })
+    return `<div class="found glass"><b>${eur(found.reduce((a, t) => a + t.amount, 0))}</b> en ${found.length} dépense${found.length > 1 ? 's' : ''}</div>` + Object.values(byMonth).map(ts => `<div class="day"><h3>${new Date(ts[0].at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}<span>${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></h3><div class="list glass">${ts.map(txRow).join('')}</div></div>`).join('')
+  }
   const list = filterCat ? txs.filter(t => (catOf(t) || 'autre') === filterCat) : txs
   const groups = {}; list.forEach(t => { const k = new Date(t.at).toDateString(); (groups[k] ||= []).push(t) })
-  return `${filterCat ? `<div class="label rise"><span>${esc(CAT[filterCat].n)}</span><button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff;font-weight:700">tout voir</button></div>` : ''}
+  return `${filterCat && CAT[filterCat] ? `<div class="label rise"><span>${esc(CAT[filterCat].n)}</span><button onclick="filterCat=null;render()" style="font-size:12px;color:#cfe3ff;font-weight:700">tout voir</button></div>` : ''}
     ${Object.keys(groups).length ? Object.entries(groups).map(([k, ts]) => `<div class="day rise"><h3>${new Date(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<span>${eur(ts.reduce((a, t) => a + t.amount, 0))}</span></h3><div class="list glass">${ts.map(txRow).join('')}</div></div>`).join('')
       : `<div class="empty glass rise"><b>${isNow ? 'Rien pour l\'instant' : 'Aucune dépense ce mois-là'}</b>${isNow ? 'Paie avec Apple Pay : la dépense arrive ici toute seule. Ou touche ＋ en bas.' : ''}</div>`}`
 }
@@ -524,6 +601,24 @@ function renderSubsPage() {
       <div class="list glass rise" style="margin-top:14px">${list.map(subRow).join('')}</div>` : `<div class="empty glass rise"><b>Tes abonnements</b>Netflix, téléphone, salle de sport… Ajoute-les une fois : ils comptent dans ton budget chaque mois, à leur date, et apparaissent dans le planning.</div>`}
     <button class="btn red full rise" style="margin-top:14px" onclick="openSub()">＋ Ajouter un abonnement</button>`
 }
+let catForm = null
+function openCatForm() {
+  catForm = { n: '', c: CAT_COLORS.find(c => !CATS.some(x => x[2] === c)) || CAT_COLORS[0] }
+  openSheet(`<h2>Nouvelle catégorie</h2>
+    <div class="field"><label for="c-name">Nom</label><input id="c-name" placeholder="Animaux, Cadeaux, Voyages…" maxlength="24" oninput="catForm.n=this.value"></div>
+    <div class="field"><span class="flabel">Couleur</span><div class="chips">${CAT_COLORS.map(c => `<button class="chip col-chip${c === catForm.c ? ' on' : ''}" style="--c:${c}" onclick="catForm.c='${c}';document.querySelectorAll('.col-chip').forEach(x=>x.classList.toggle('on',x===this))" aria-label="Couleur"><span class="dot" style="--c:${c}"></span></button>`).join('')}</div></div>
+    <button class="btn red full" onclick="saveCat()">Créer la catégorie</button>`)
+  setTimeout(() => $('c-name')?.focus(), 250)
+}
+function saveCat() {
+  const n = (catForm.n || '').trim(); if (!n) return $('c-name').focus()
+  const id = 'c' + Date.now().toString(36); S.state.cats[id] = { n, c: catForm.c }; refreshCats()
+  patch(['cats', id], S.state.cats[id]); haptic('success'); closeSheet(); render(); toast(`Catégorie « ${n} » créée`)
+}
+function delCat(id) {
+  const old = S.state.cats[id]; delete S.state.cats[id]; refreshCats(); haptic('trash'); render()
+  undoToast(`« ${old.n} » supprimée`, () => { S.state.cats[id] = old; refreshCats(); render() }, () => patch(['cats', id], null))
+}
 function renderSettingsPage() {
   const b = S.state.budgets
   return `${pageHead('Réglages')}
@@ -531,6 +626,9 @@ function renderSettingsPage() {
     <div class="glass rise" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span><input inputmode="decimal" value="${b[k] ? String(b[k]).replace('.', ',') : ''}" placeholder="—" onchange="setBudget('${k}', this.value)" aria-label="Budget ${esc(n)}"></div>`).join('')}
       <div class="bud-row"><span style="font-weight:800">Total</span><input inputmode="decimal" value="${S.state.total ? String(S.state.total).replace('.', ',') : ''}" placeholder="somme" onchange="setTotal(this.value)" aria-label="Budget total"></div></div>
     <p class="hint rise" style="margin:8px 4px 0">Laisse le total vide pour qu'il soit la somme des catégories.</p>
+    <div class="label rise"><span>Catégories</span></div>
+    <div class="glass rise" style="padding:6px 14px">${CATS.map(([k, n, c]) => `<div class="bud-row"><span><i class="dot" style="--c:${c}"></i>${esc(n)}</span>${S.state.cats[k] ? `<button class="cat-del" onclick="delCat('${k}')" aria-label="Supprimer ${esc(n)}">✕</button>` : `<em class="cat-base">de base</em>`}</div>`).join('')}</div>
+    <button class="btn full rise" style="margin-top:10px" onclick="openCatForm()">＋ Nouvelle catégorie</button>
     <div class="label rise"><span>Vibrations</span></div>
     <div class="glass rise" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="font-weight:600">Retour au toucher</span><span class="seg"><button class="${prefs.haptics !== false ? 'on' : ''}" onclick="prefs.haptics=true;savePrefs();render();haptic('success')">Oui</button><button class="${prefs.haptics === false ? 'on' : ''}" onclick="prefs.haptics=false;savePrefs();render()">Non</button></span></div>
     <div class="label rise"><span>Apple Pay automatique</span></div>
@@ -599,11 +697,11 @@ function saveSub() {
   const f = subForm, amount = parseFloat(String(f.amount).replace(',', '.').replace(/[^0-9.]/g, '')), day = Math.max(1, Math.min(31, parseInt(f.day) || 1))
   if (!f.name.trim()) return $('s-name').focus(); if (!(amount > 0)) return $('s-amount').focus()
   const sb = { id: f.id || 's' + Date.now().toString(36), name: f.name.trim(), amount, day, cycle: f.cycle, month: +f.month, cat: f.cat || 'abos', created: f.created || new Date().toISOString() }
-  const list = subs(), i = list.findIndex(x => x.id === sb.id); if (i >= 0) list[i] = sb; else list.push(sb)
-  haptic('success'); saveState(); closeSheet(); render(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
+  const i = S.state.subs[sb.id] ? 1 : -1; S.state.subs[sb.id] = sb; patch(['subs', sb.id], sb)
+  haptic('success'); closeSheet(); render(); toast(i >= 0 ? 'Abonnement modifié' : `${sb.name} ajouté, prochain paiement le ${nextDate(sb)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
 }
-function delSub(id) { haptic('trash'); S.state.subs = subs().filter(x => x.id !== id); saveState(); closeSheet(); render(); toast('Abonnement supprimé') }
-function shiftMonth(d) { month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
+function delSub(id) { haptic('trash'); const old = S.state.subs[id]; delete S.state.subs[id]; closeSheet(); render(); undoToast('Abonnement supprimé', () => { S.state.subs[id] = old; render() }, () => patch(['subs', id], null)) }
+function shiftMonth(d) { animNext = true; month = new Date(month.getFullYear(), month.getMonth() + d, 1); filterCat = null; render() }
 
 /* Fenêtres */
 function openSheet(html) { $('sheet-body').innerHTML = html; $('sheet').classList.add('show'); $('scrim').classList.add('show'); $('sheet').scrollTop = 0 }
@@ -623,12 +721,16 @@ function openTx(id) {
 async function pushTx(t, extra = {}) { await rpc('budget_edit', { p_code: code, p_id: t.id, p_category: t.category, p_note: t.note, p_amount: t.amount, p_merchant: t.merchant, p_deleted: !!extra.deleted }) }
 async function pickCat(k) {
   const t = S.tx.find(x => x.id === editId); if (!t) return
-  haptic('step'); t.category = k; const m = norm(t.merchant); if (m) { S.state.rules[m] = k; saveState() }
+  haptic('step'); t.category = k; const m = norm(t.merchant); if (m) { S.state.rules[m] = k; patch(['rules', m], k) }
   closeSheet(); render(); try { await pushTx(t); toast(`${t.merchant || 'Dépense'} → ${CAT[k].n}${m ? ' (retenu pour la suite)' : ''}`) } catch { toast('Pas enregistré : vérifie ta connexion') }
 }
 async function editNote(v) { const t = S.tx.find(x => x.id === editId); if (!t) return; t.note = v.trim(); render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
 async function editAmount(v) { const t = S.tx.find(x => x.id === editId), n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); if (!t || !(n > 0)) return; t.amount = n; render(); try { await pushTx(t) } catch { toast('Pas enregistré') } }
-async function delTx() { const t = S.tx.find(x => x.id === editId); if (!t) return; S.tx = S.tx.filter(x => x !== t); haptic('trash'); closeSheet(); render(); try { await pushTx(t, { deleted: true }); toast('Dépense supprimée') } catch { toast('Pas supprimée : vérifie ta connexion') } }
+async function delTx() {
+  const t = S.tx.find(x => x.id === editId); if (!t) return
+  const idx = S.tx.indexOf(t); S.tx.splice(idx, 1); haptic('trash'); closeSheet(); render()
+  undoToast('Dépense supprimée', () => { S.tx.splice(idx, 0, t); render() }, () => pushTx(t, { deleted: true }).catch(() => toast('Pas supprimée : vérifie ta connexion')))
+}
 
 let addCat = null
 function openAdd() {
@@ -663,8 +765,8 @@ function openSettingsSheet() {
     <div class="label"><span>Cet appareil</span></div>
     <button class="btn ghost full" onclick="logout()">Oublier le code sur cet appareil</button>`)
 }
-function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; saveState() }
-function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; saveState() }
+function setBudget(k, v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.budgets[k] = n; else delete S.state.budgets[k]; patch(['budgets', k], n > 0 ? n : null, 'Enregistré ✓') }
+function setTotal(v) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) S.state.total = n; else delete S.state.total; patch(['total'], n > 0 ? n : null, 'Enregistré ✓') }
 function logout() { store.set('budget-code', null); code = null; closeSheet(); $('tabbar').hidden = true; renderLock() }
 
 /* Guide du raccourci : chaque paiement Apple Pay envoyé automatiquement */
@@ -686,6 +788,7 @@ async function copyText(id) { const t = $(id).textContent; try { await navigator
 
 /* Rafraîchir quand on revient sur l'app (un paiement vient peut-être d'arriver) */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && code) load().then(render).catch(() => {}) })
+setInterval(() => { if (!document.hidden && code && !$('sheet').classList.contains('show') && document.activeElement?.tagName !== 'INPUT' && !pendingUndo) load().then(render).catch(() => {}) }, 60e3)
 let pullY = null
 addEventListener('touchstart', e => { pullY = scrollY <= 0 && !$('sheet').classList.contains('show') ? e.touches[0].clientY : null }, { passive: true })
 addEventListener('touchend', e => { if (pullY !== null && e.changedTouches[0].clientY - pullY > 110 && code) { toast('Mise à jour…'); load().then(() => { render(); toast('À jour') }).catch(() => toast('Pas de réseau')) } pullY = null }, { passive: true })
@@ -982,7 +1085,7 @@ setInterval(() => { if (!document.hidden) { refreshCtx(); const m = Sky.pick(); 
 boot()
 
 // Pas de zoom avec les doigts (pincement) ni en tapant deux fois
-['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
+;['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault() }, { passive: false })
 </script>
 </body>
