@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d22">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;700&family=Silkscreen&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
+  html { touch-action: manipulation; }
   /* Budget : même univers que Content — nuit, verre sombre, touches pixel. Téléphone d'abord. */
   :root {
     --bg: #0b0d22; --bg2: #1d1640; --glass: rgba(14,16,30,.55); --line: rgba(255,255,255,.1); --fg: #f5f3fb; --muted: rgba(255,255,255,.6); --faint: rgba(255,255,255,.35);
@@ -979,6 +980,10 @@ Sky.set(Sky.pick()); refreshCtx()
 setInterval(() => { if (!document.hidden) { refreshCtx(); const m = Sky.pick(); if (m !== Sky.mode) Sky.set(m) } }, 5 * 60e3)
 
 boot()
+
+// Pas de zoom avec les doigts (pincement) ni en tapant deux fois
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }))
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault() }, { passive: false })
 </script>
 </body>
 </html>
