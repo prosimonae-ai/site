@@ -168,45 +168,6 @@
   #v-home.dark .resume b { color: #fff; }
   #v-home.dark .resume:hover, #v-home.dark .geo-ask:hover { background: rgba(0,0,0,.4); }
   #v-home.dark .icon-btn { background: rgba(255,255,255,.14); color: #fff; }
-  /* collection */
-  #v-home > #album-btn { position: absolute; width: auto; z-index: 5; }
-  .album-btn { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 7px; border-radius: 14px; background: rgba(14,16,30,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; }
-  .album-btn svg { width: 22px; height: 22px; }
-  .album-btn em { font-style: normal; }
-  .cam-flash { position: fixed; inset: 0; z-index: 140; background: #fff; pointer-events: none; animation: camFlash .38s ease-out forwards; }
-  @keyframes camFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
-  .polaroid { position: fixed; z-index: 141; width: 128px; padding: 8px 8px 10px; background: #fffdf7; border-radius: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.4); pointer-events: none; text-align: center; color: #141416; transform: translate(-50%,-50%); }
-  .polaroid img { width: 112px; height: 112px; image-rendering: pixelated; display: block; background: #222; }
-  .polaroid b { display: block; font-size: 13px; margin-top: 6px; }
-  .polaroid span { display: block; font-size: 11px; font-weight: 700; color: #75757f; }
-  .coll-card { font: inherit; border: 0; cursor: pointer; width: 100%; }
-  .coll-card:active { transform: scale(.96); }
-  .coll-pop { width: 100%; max-width: 300px; background: rgba(18,18,28,.94); color: #fff; border-radius: var(--r-l); padding: 22px 18px 16px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); animation: cdelIn .36s cubic-bezier(.2,.9,.3,1.15) both; }
-  .cdel.out .coll-pop { animation: cdelOut .18s ease forwards; }
-  .coll-big { width: 190px; margin: 0 auto; background: #fffdf7; color: #141416; padding: 10px 10px 12px; border-radius: 6px; transform: rotate(-3deg); box-shadow: 0 14px 34px rgba(0,0,0,.45), inset 0 -4px 0 var(--rc); }
-  .coll-big img, .coll-big .q { width: 170px; height: 170px; image-rendering: pixelated; display: block; background: #1b1e33; }
-  .coll-big .q { display: grid; place-items: center; color: rgba(255,255,255,.3); font-family: var(--mono); font-size: 54px; font-weight: 700; }
-  .coll-big b { display: block; margin-top: 8px; font-size: 17px; }
-  .coll-big.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.6); }
-  .coll-rar { margin: 16px 0 12px; color: var(--rc); font-weight: 800; font-size: 14px; letter-spacing: .04em; }
-  .coll-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; text-align: left; }
-  .coll-facts div { background: rgba(255,255,255,.07); border-radius: var(--r-s); padding: 9px 10px; }
-  .coll-facts span { display: block; font-size: 11px; color: rgba(255,255,255,.55); font-weight: 600; }
-  .coll-facts b { display: block; font-size: 13px; margin-top: 2px; }
-  .coll-hint { color: rgba(255,255,255,.7); font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
-  .coll-pop .btn { width: 100%; padding: 13px; background: rgba(255,255,255,.12); color: #fff; }
-  .coll-bar { display: flex; gap: 3px; margin-bottom: 14px; }
-  .coll-bar i { flex: 1; height: 8px; background: rgba(255,255,255,.12); }
-  .coll-bar i.on { background: #ffd166; }
-  .coll-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .coll-card { background: #fffdf7; color: #141416; border-radius: 6px; padding: 6px 6px 8px; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,.25), inset 0 -3px 0 var(--rc); transform: rotate(-1deg); min-width: 0; }
-  .coll-card:nth-child(2n) { transform: rotate(1.2deg); }
-  .coll-card img, .coll-card .q { width: 100%; aspect-ratio: 1; image-rendering: pixelated; display: block; background: #1b1e33; }
-  .coll-card .q { display: grid; place-items: center; color: rgba(255,255,255,.35); font-family: var(--mono); font-size: 26px; font-weight: 700; }
-  .coll-card b { display: block; font-size: 12px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .coll-card span { display: block; font-size: 10px; font-weight: 700; color: var(--rc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .coll-card.off { background: rgba(255,255,255,.08); color: rgba(255,255,255,.5); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rc) 50%, transparent); }
-  .coll-card.off span { color: rgba(255,255,255,.45); font-weight: 600; }
   .hero-simple { min-height: calc(100vh - var(--tab-h) - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding: 20px 0; }
   .hero-simple h1 { font-size: 34px; max-width: 16ch; text-shadow: 0 1px 16px rgba(255,255,255,.7); }
   #ctx { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -979,7 +940,6 @@
 <main>
 <!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
 <section class="view active" id="v-home">
-  <button class="album-btn" id="album-btn" onclick="openCollection()" aria-label="Ma collection"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="2" width="12" height="12" fill="#fff"/><rect x="3" y="3" width="10" height="7" fill="#4da3ff"/><rect x="3" y="7" width="10" height="3" fill="#2fd08a"/><rect x="10" y="4" width="2" height="2" fill="#ffd166"/></svg><em>0</em></button>
   <div class="hero-simple">
     <div id="ctx"></div>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
@@ -1182,85 +1142,6 @@ function hapTick() {
   } catch {}
 }
 /* Chaque moment a sa propre vibration : l'iPhone ne sait faire qu'un « tic », alors on joue sur le nombre et le rythme */
-/* ═════════ Collection : touche un événement du ciel, il est pris en photo et rangé dans ta galerie ═════════ */
-const EVENTS = {
-  birds: ['Oiseaux', 1, 'le jour'], flock: ['Vol en V', 1, 'le matin'], plane: ['Avion', 1, 'le jour'], butterfly: ['Papillon', 1, 'le matin'], shoot: ['Étoile filante', 1, 'la nuit'], nightPlane: ['Avion de nuit', 1, 'la nuit'],
-  hot: ['Montgolfière', 2, 'le jour'], balloon: ['Ballon rouge', 2, 'le jour'], kite: ['Cerf-volant', 2, "l'après-midi"], paper: ['Avion en papier', 2, 'le jour'], heli: ['Hélicoptère', 2, 'souvent'], satellite: ['Satellite', 2, 'la nuit'], bats: ['Chauves-souris', 2, 'la nuit'],
-  paraglider: ['Parapente', 2, "l'après-midi"], drone: ['Drone', 2, 'le jour'], bubbles: ['Bulles de savon', 2, 'le jour'], petals: ['Pétales', 2, 'au printemps'], leaves: ["Feuilles d'automne", 2, 'en automne'], dragonfly: ['Libellule', 2, "l'été"],
-  umbrella: ['Parapluie envolé', 3, 'sous la pluie'], flake: ['Flocon géant', 3, 'sous la neige'], bolt: ['Éclair', 3, "pendant l'orage"], blimp: ['Dirigeable', 3, 'le jour'], banner: ['Banderole', 3, 'le jour'], rainbow: ['Arc-en-ciel', 3, 'après la pluie'],
-  comet: ['Comète', 3, 'la nuit'], owl: ['Hibou', 3, 'la nuit'], lanterns: ['Lanternes', 3, 'au coucher'], fireworks: ["Feu d'artifice", 3, 'le week-end'], fireflies: ['Lucioles', 3, "les nuits d'été"], rocket: ['Fusée', 3, 'la nuit'], meteors: ["Pluie d'étoiles", 3, 'mi-août'], cloudface: ['Nuage rieur', 3, 'le jour'],
-  bees: ['Abeilles', 2, 'au printemps'], swallows: ['Hirondelles', 2, 'au printemps'], seagulls: ['Mouettes', 2, "l'été"], beachBall: ['Ballon de plage', 2, "l'été"], geese: ['Oies sauvages', 2, 'en automne'],
-  ghost: ['Fantôme', 3, 'les nuits d\'octobre'], squirrel: ['Écureuil volant', 3, 'en automne'], catBalloon: ['Chat en ballon', 3, 'le jour'], constellation: ['Constellation', 3, 'la nuit'], penguin: ['Pingouin en ballon', 3, "l'hiver"], gift: ['Cadeau parachuté', 3, 'en décembre'], easterEgg: ['Œuf de Pâques', 3, 'en avril'],
-  goldenBird: ['Oiseau doré', 4, 'le jour'], patrol: ["Patrouille d'avions", 4, 'autour du 14 juillet'], hero: ['Super-héros', 4, "n'importe quand"], nyBalloons: ['Ballons du Nouvel An', 4, 'au Nouvel An'],
-  ufo: ['Ovni', 4, 'la nuit'], aurora: ['Aurore boréale', 4, 'la nuit'], sleigh: ['Traîneau', 4, 'en décembre'], whale: ['Baleine céleste', 4, "n'importe quand"], phoenix: ['Phénix', 4, 'au coucher'], witch: ['Sorcière', 4, 'en octobre'], hearts: ['Cœurs', 4, 'à la Saint-Valentin'],
-}
-const RARITY = { 1: ['Commun', '#9aa4bf'], 2: ['Peu commun', '#4fd18b'], 3: ['Rare', '#4da3ff'], 4: ['Légendaire', '#ffb020'] }
-const ANYWHERE = ['rainbow', 'aurora', 'bolt', 'meteors', 'fireworks', 'fireflies', 'bubbles', 'petals', 'leaves', 'lanterns', 'hearts', 'constellation', 'nyBalloons', 'patrol']
-const coll = () => S.collection || (S.collection = {})
-function evPoints(E) { if (E.list) return E.list.map(o => [o.x, o.y]); if (E.pts) return E.pts; return E.x != null ? [[E.x, E.y]] : [] }
-function tryCatch(e) {
-  if (view !== 'home' || !Sky.ev || Sky.ev.caught) return
-  if (e.target.closest('button, a, input, textarea, .ctx, .sheet, .tabbar')) return
-  const sk = $('sky').getBoundingClientRect(), lx = (e.clientX - sk.left) / 3, ly = (e.clientY - sk.top) / 3, E = Sky.ev
-  const pts = evPoints(E), r = E.type === 'whale' ? 22 : 14
-  let hit = ANYWHERE.includes(E.type) ? [lx, ly] : null
-  if (!hit) for (const [x, y] of pts) if (Math.hypot(x - lx, y - ly) < r) { hit = [x, y]; break }
-  if (!hit) return
-  E.caught = true
-  const img = snapshot(hit[0], hit[1]), c = coll(), prev = c[E.type], info = EVENTS[E.type] || [E.type, 1, '']
-  c[E.type] = { n: (prev?.n || 0) + 1, first: prev?.first || now(), last: now(), img, updatedAt: now() }
-  persist(); haptic(prev ? 'success' : 'party')
-  photoAnim(e.clientX, e.clientY, img, info[0], !prev, RARITY[info[1]], c[E.type].n)
-  setTimeout(() => { if (Sky.ev === E) { Sky.ev = null; Sky.nextEv = Sky.t + rr(5, 14) * 60 } }, 250)
-  renderAlbumBtn()
-}
-// photo : un carré du ciel autour de l'événement, gardé en pixel art (48×48)
-function snapshot(x, y) {
-  try { const src = $('sky'), k = src.width / Sky.lw, sz = 44, c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, (x - sz / 2) * k, (y - sz / 2) * k, sz * k, sz * k, 0, 0, 48, 48); return c.toDataURL('image/png') } catch { return '' }
-}
-function photoAnim(cx, cy, img, name, isNew, rar, n) {
-  const flash = document.createElement('div'); flash.className = 'cam-flash'; document.body.appendChild(flash); setTimeout(() => flash.remove(), 400)
-  const card = document.createElement('div'); card.className = 'polaroid'
-  card.innerHTML = `<img src="${img}" alt=""><b>${esc(name)}</b>${isNew ? `<span style="color:${rar[1]}">Nouveau · ${rar[0]}</span>` : `<span>×${n}</span>`}`
-  card.style.left = cx + 'px'; card.style.top = cy + 'px'; document.body.appendChild(card)
-  const tgt = $('album-btn')?.getBoundingClientRect(), dx = tgt ? tgt.left + tgt.width / 2 - cx : 0, dy = tgt ? tgt.top + tgt.height / 2 - cy : -200
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (still || !card.animate) { setTimeout(() => card.remove(), 1400) }
-  else card.animate([
-    { transform: 'translate(-50%,-50%) scale(.2) rotate(-14deg)', opacity: 0 },
-    { transform: 'translate(-50%,-50%) scale(1.08) rotate(-4deg)', opacity: 1, offset: .18 },
-    { transform: 'translate(-50%,-50%) scale(1) rotate(-5deg)', opacity: 1, offset: .62 },
-    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.12) rotate(8deg)`, opacity: .2 },
-  ], { duration: 1700, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => { card.remove(); const b = $('album-btn'); b?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 300 }) }
-  toast(isNew ? `📸 ${name} ajouté à ta collection !` : `📸 ${name} · ×${n}`)
-}
-function renderAlbumBtn() { const b = $('album-btn'); if (b) b.querySelector('em').textContent = `${Object.keys(coll()).filter(k => EVENTS[k]).length}/${Object.keys(EVENTS).length}` }
-function collectionHtml() {
-  const c = coll(), keys = Object.keys(EVENTS), got = keys.filter(k => c[k]).length
-  const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(got / keys.length * 20) ? 'on' : ''}"></i>`).join('')
-  const order = keys.sort((a, b) => EVENTS[a][1] - EVENTS[b][1])
-  return `<h2 style="margin-bottom:4px">Ma collection</h2><p class="hint" style="margin-bottom:10px">${got} sur ${keys.length} · touche ce qui passe dans le ciel de l'accueil pour le prendre en photo.</p><div class="coll-bar">${blocks}</div>
-    <div class="coll-grid">${order.map(k => { const [n, r, when] = EVENTS[k], it = c[k], rr2 = RARITY[r]; return it ? `<button class="coll-card" style="--rc:${rr2[1]}" onclick="openCollItem('${k}')"><img src="${it.img}" alt=""><b>${esc(n)}</b><span>${rr2[0]}${it.n > 1 ? ' · ×' + it.n : ''}</span></button>` : `<button class="coll-card off" style="--rc:${rr2[1]}" onclick="openCollItem('${k}')"><div class="q">?</div><b>???</b><span>${esc(when)}</span></button>` }).join('')}</div>`
-}
-function openCollection() { openSheet('collection') }
-// petite fiche d'un élément de la collection, au centre de l'écran
-function openCollItem(k) {
-  const [n, r, when] = EVENTS[k], it = coll()[k], rar = RARITY[r], d = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-  $('coll-pop')?.remove()
-  const el = document.createElement('div'); el.className = 'cdel'; el.id = 'coll-pop'
-  el.innerHTML = it ? `<div class="coll-pop" style="--rc:${rar[1]}"><div class="coll-big"><img src="${it.img}" alt=""><b>${esc(n)}</b></div>
-      <div class="coll-rar">${'★'.repeat(r)}${'☆'.repeat(4 - r)} ${rar[0]}</div>
-      <div class="coll-facts"><div><span>Attrapé</span><b>${it.n} fois</b></div><div><span>Première fois</span><b>${d(it.first)}</b></div><div><span>Dernière fois</span><b>${d(it.last)}</b></div><div><span>Quand le voir</span><b>${esc(when)}</b></div></div>
-      <button class="btn" onclick="closeCollItem()">Fermer</button></div>`
-    : `<div class="coll-pop" style="--rc:${rar[1]}"><div class="coll-big off"><div class="q">?</div><b>???</b></div>
-      <div class="coll-rar">${'★'.repeat(r)}${'☆'.repeat(4 - r)} ${rar[0]}</div>
-      <p class="coll-hint">Pas encore attrapé. Ouvre l'app <b>${esc(when)}</b> et guette le ciel de l'accueil.</p>
-      <button class="btn" onclick="closeCollItem()">Fermer</button></div>`
-  el.onclick = e => { if (e.target === el) closeCollItem() }
-  document.body.appendChild(el); haptic('tap')
-}
-function closeCollItem() { const el = $('coll-pop'); if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 180) }
-
 const HAPTICS = {
   tap: [0],                                   // un bouton
   plus: [0, 70],                              // ＋ / Nouvelle idée : double tic franc
@@ -1282,7 +1163,6 @@ function haptic(name) {
 }
 const buzz = ms => haptic(Array.isArray(ms) ? 'success' : 'tap')
 // un « tic » à chaque bouton touché, sauf si le bouton a déjà sa propre vibration
-document.addEventListener('pointerup', e => { if (e.isTrusted) try { tryCatch(e) } catch {} })
 document.addEventListener('click', e => {
   if (!e.isTrusted || !e.target.closest?.('button, .cday, label.btn, [onclick]') || e.target.closest('label[aria-hidden]')) return
   hapUsed = false
@@ -2454,7 +2334,6 @@ function renderSheet() {
   const body = $('sheet-body')
   if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v) }
   else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
-  else if (sheetKind === 'collection') { body.innerHTML = collectionHtml() }
   else if (sheetKind === 'plan') {
     const list = videos().filter(v => v.stage < LIVE).sort((a, b) => (a.due ? 1 : 0) - (b.due ? 1 : 0) || b.updatedAt - a.updatedAt)
     body.innerHTML = `<h2 style="margin-bottom:4px">Prévoir le ${new Date(planDay + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2><p class="hint" style="margin-bottom:12px">Choisis une vidéo en cours, ou crée-en une.</p>
@@ -2688,11 +2567,10 @@ function merge(remote) {
   const logs = new Map(S.log.map(l => [l.id, l])); (remote.log || []).forEach(l => logs.has(l.id) || logs.set(l.id, l))
   S.log = [...logs.values()].sort((a, b) => a.at - b.at).slice(-3000)
   if (remote.settings && (remote.settings.updatedAt || 0) > (S.settings.updatedAt || 0)) S.settings = remote.settings
-  if (remote.collection) { const c = S.collection || (S.collection = {}); for (const [k, v] of Object.entries(remote.collection)) if (!c[k] || (v.updatedAt || 0) > (c[k].updatedAt || 0)) c[k] = v }
   try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {}
 }
 // Les images encore en cours d'envoi restent sur l'appareil jusqu'à ce qu'elles aient une adresse en ligne
-const pushable = () => ({ ...S, refs: S.refs.filter(r => !r.uploading) })
+const pushable = () => { delete S.collection; return { ...S, refs: S.refs.filter(r => !r.uploading) } }
 const SB_URL = 'https://vxzjfwjxgewdqvfdsxjm.supabase.co'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4empmd2p4Z2V3ZHF2ZmRzeGptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MTM1MDcsImV4cCI6MjEwNDM4OTUwN30.IuIcPXXrVozPDDreB-hkY1didQoboV0pEuH8-8GaWLo'
 const ROW = 'content-simon'
