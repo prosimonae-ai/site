@@ -179,6 +179,22 @@
   .polaroid img { width: 112px; height: 112px; image-rendering: pixelated; display: block; background: #222; }
   .polaroid b { display: block; font-size: 13px; margin-top: 6px; }
   .polaroid span { display: block; font-size: 11px; font-weight: 700; color: #75757f; }
+  .coll-card { font: inherit; border: 0; cursor: pointer; width: 100%; }
+  .coll-card:active { transform: scale(.96); }
+  .coll-pop { width: 100%; max-width: 300px; background: rgba(18,18,28,.94); color: #fff; border-radius: var(--r-l); padding: 22px 18px 16px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); animation: cdelIn .36s cubic-bezier(.2,.9,.3,1.15) both; }
+  .cdel.out .coll-pop { animation: cdelOut .18s ease forwards; }
+  .coll-big { width: 190px; margin: 0 auto; background: #fffdf7; color: #141416; padding: 10px 10px 12px; border-radius: 6px; transform: rotate(-3deg); box-shadow: 0 14px 34px rgba(0,0,0,.45), inset 0 -4px 0 var(--rc); }
+  .coll-big img, .coll-big .q { width: 170px; height: 170px; image-rendering: pixelated; display: block; background: #1b1e33; }
+  .coll-big .q { display: grid; place-items: center; color: rgba(255,255,255,.3); font-family: var(--mono); font-size: 54px; font-weight: 700; }
+  .coll-big b { display: block; margin-top: 8px; font-size: 17px; }
+  .coll-big.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.6); }
+  .coll-rar { margin: 16px 0 12px; color: var(--rc); font-weight: 800; font-size: 14px; letter-spacing: .04em; }
+  .coll-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; text-align: left; }
+  .coll-facts div { background: rgba(255,255,255,.07); border-radius: var(--r-s); padding: 9px 10px; }
+  .coll-facts span { display: block; font-size: 11px; color: rgba(255,255,255,.55); font-weight: 600; }
+  .coll-facts b { display: block; font-size: 13px; margin-top: 2px; }
+  .coll-hint { color: rgba(255,255,255,.7); font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+  .coll-pop .btn { width: 100%; padding: 13px; background: rgba(255,255,255,.12); color: #fff; }
   .coll-bar { display: flex; gap: 3px; margin-bottom: 14px; }
   .coll-bar i { flex: 1; height: 8px; background: rgba(255,255,255,.12); }
   .coll-bar i.on { background: #ffd166; }
@@ -1224,9 +1240,26 @@ function collectionHtml() {
   const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(got / keys.length * 20) ? 'on' : ''}"></i>`).join('')
   const order = keys.sort((a, b) => EVENTS[a][1] - EVENTS[b][1])
   return `<h2 style="margin-bottom:4px">Ma collection</h2><p class="hint" style="margin-bottom:10px">${got} sur ${keys.length} · touche ce qui passe dans le ciel de l'accueil pour le prendre en photo.</p><div class="coll-bar">${blocks}</div>
-    <div class="coll-grid">${order.map(k => { const [n, r, when] = EVENTS[k], it = c[k], rr2 = RARITY[r]; return it ? `<div class="coll-card" style="--rc:${rr2[1]}"><img src="${it.img}" alt=""><b>${esc(n)}</b><span>${rr2[0]}${it.n > 1 ? ' · ×' + it.n : ''}</span></div>` : `<div class="coll-card off" style="--rc:${rr2[1]}"><div class="q">?</div><b>???</b><span>${esc(when)}</span></div>` }).join('')}</div>`
+    <div class="coll-grid">${order.map(k => { const [n, r, when] = EVENTS[k], it = c[k], rr2 = RARITY[r]; return it ? `<button class="coll-card" style="--rc:${rr2[1]}" onclick="openCollItem('${k}')"><img src="${it.img}" alt=""><b>${esc(n)}</b><span>${rr2[0]}${it.n > 1 ? ' · ×' + it.n : ''}</span></button>` : `<button class="coll-card off" style="--rc:${rr2[1]}" onclick="openCollItem('${k}')"><div class="q">?</div><b>???</b><span>${esc(when)}</span></button>` }).join('')}</div>`
 }
 function openCollection() { openSheet('collection') }
+// petite fiche d'un élément de la collection, au centre de l'écran
+function openCollItem(k) {
+  const [n, r, when] = EVENTS[k], it = coll()[k], rar = RARITY[r], d = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  $('coll-pop')?.remove()
+  const el = document.createElement('div'); el.className = 'cdel'; el.id = 'coll-pop'
+  el.innerHTML = it ? `<div class="coll-pop" style="--rc:${rar[1]}"><div class="coll-big"><img src="${it.img}" alt=""><b>${esc(n)}</b></div>
+      <div class="coll-rar">${'★'.repeat(r)}${'☆'.repeat(4 - r)} ${rar[0]}</div>
+      <div class="coll-facts"><div><span>Attrapé</span><b>${it.n} fois</b></div><div><span>Première fois</span><b>${d(it.first)}</b></div><div><span>Dernière fois</span><b>${d(it.last)}</b></div><div><span>Quand le voir</span><b>${esc(when)}</b></div></div>
+      <button class="btn" onclick="closeCollItem()">Fermer</button></div>`
+    : `<div class="coll-pop" style="--rc:${rar[1]}"><div class="coll-big off"><div class="q">?</div><b>???</b></div>
+      <div class="coll-rar">${'★'.repeat(r)}${'☆'.repeat(4 - r)} ${rar[0]}</div>
+      <p class="coll-hint">Pas encore attrapé. Ouvre l'app <b>${esc(when)}</b> et guette le ciel de l'accueil.</p>
+      <button class="btn" onclick="closeCollItem()">Fermer</button></div>`
+  el.onclick = e => { if (e.target === el) closeCollItem() }
+  document.body.appendChild(el); haptic('tap')
+}
+function closeCollItem() { const el = $('coll-pop'); if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 180) }
 
 const HAPTICS = {
   tap: [0],                                   // un bouton
