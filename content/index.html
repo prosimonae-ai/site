@@ -168,6 +168,29 @@
   #v-home.dark .resume b { color: #fff; }
   #v-home.dark .resume:hover, #v-home.dark .geo-ask:hover { background: rgba(0,0,0,.4); }
   #v-home.dark .icon-btn { background: rgba(255,255,255,.14); color: #fff; }
+  /* collection */
+  #v-home > #album-btn { position: absolute; width: auto; }
+  .album-btn { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 7px; border-radius: 14px; background: rgba(14,16,30,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .album-btn svg { width: 22px; height: 22px; }
+  .album-btn em { font-style: normal; }
+  .cam-flash { position: fixed; inset: 0; z-index: 140; background: #fff; pointer-events: none; animation: camFlash .38s ease-out forwards; }
+  @keyframes camFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  .polaroid { position: fixed; z-index: 141; width: 128px; padding: 8px 8px 10px; background: #fffdf7; border-radius: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.4); pointer-events: none; text-align: center; color: #141416; transform: translate(-50%,-50%); }
+  .polaroid img { width: 112px; height: 112px; image-rendering: pixelated; display: block; background: #222; }
+  .polaroid b { display: block; font-size: 13px; margin-top: 6px; }
+  .polaroid span { display: block; font-size: 11px; font-weight: 700; color: #75757f; }
+  .coll-bar { display: flex; gap: 3px; margin-bottom: 14px; }
+  .coll-bar i { flex: 1; height: 8px; background: rgba(255,255,255,.12); }
+  .coll-bar i.on { background: #ffd166; }
+  .coll-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .coll-card { background: #fffdf7; color: #141416; border-radius: 6px; padding: 6px 6px 8px; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,.25), inset 0 -3px 0 var(--rc); transform: rotate(-1deg); min-width: 0; }
+  .coll-card:nth-child(2n) { transform: rotate(1.2deg); }
+  .coll-card img, .coll-card .q { width: 100%; aspect-ratio: 1; image-rendering: pixelated; display: block; background: #1b1e33; }
+  .coll-card .q { display: grid; place-items: center; color: rgba(255,255,255,.35); font-family: var(--mono); font-size: 26px; font-weight: 700; }
+  .coll-card b { display: block; font-size: 12px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coll-card span { display: block; font-size: 10px; font-weight: 700; color: var(--rc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coll-card.off { background: rgba(255,255,255,.08); color: rgba(255,255,255,.5); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rc) 50%, transparent); }
+  .coll-card.off span { color: rgba(255,255,255,.45); font-weight: 600; }
   .hero-simple { min-height: calc(100vh - var(--tab-h) - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding: 20px 0; }
   .hero-simple h1 { font-size: 34px; max-width: 16ch; text-shadow: 0 1px 16px rgba(255,255,255,.7); }
   #ctx { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -940,6 +963,7 @@
 <main>
 <!-- ═══ ACCUEIL / TABLEAU DE BORD ═══ -->
 <section class="view active" id="v-home">
+  <button class="album-btn" id="album-btn" onclick="openCollection()" aria-label="Ma collection"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="2" width="12" height="12" fill="#fff"/><rect x="3" y="3" width="10" height="7" fill="#4da3ff"/><rect x="3" y="7" width="10" height="3" fill="#2fd08a"/><rect x="10" y="4" width="2" height="2" fill="#ffd166"/></svg><em>0</em></button>
   <div class="hero-simple">
     <div id="ctx"></div>
     <button class="big-idea" onclick="openAdd('idee')"><span>＋</span>Nouvelle idée</button>
@@ -1142,6 +1166,65 @@ function hapTick() {
   } catch {}
 }
 /* Chaque moment a sa propre vibration : l'iPhone ne sait faire qu'un « tic », alors on joue sur le nombre et le rythme */
+/* ═════════ Collection : touche un événement du ciel, il est pris en photo et rangé dans ta galerie ═════════ */
+const EVENTS = {
+  birds: ['Oiseaux', 1, 'le jour'], flock: ['Vol en V', 1, 'le matin'], plane: ['Avion', 1, 'le jour'], butterfly: ['Papillon', 1, 'le matin'], shoot: ['Étoile filante', 1, 'la nuit'], nightPlane: ['Avion de nuit', 1, 'la nuit'],
+  hot: ['Montgolfière', 2, 'le jour'], balloon: ['Ballon rouge', 2, 'le jour'], kite: ['Cerf-volant', 2, "l'après-midi"], paper: ['Avion en papier', 2, 'le jour'], heli: ['Hélicoptère', 2, 'souvent'], satellite: ['Satellite', 2, 'la nuit'], bats: ['Chauves-souris', 2, 'la nuit'],
+  paraglider: ['Parapente', 2, "l'après-midi"], drone: ['Drone', 2, 'le jour'], bubbles: ['Bulles de savon', 2, 'le jour'], petals: ['Pétales', 2, 'au printemps'], leaves: ["Feuilles d'automne", 2, 'en automne'], dragonfly: ['Libellule', 2, "l'été"],
+  umbrella: ['Parapluie envolé', 3, 'sous la pluie'], flake: ['Flocon géant', 3, 'sous la neige'], bolt: ['Éclair', 3, "pendant l'orage"], blimp: ['Dirigeable', 3, 'le jour'], banner: ['Banderole', 3, 'le jour'], rainbow: ['Arc-en-ciel', 3, 'après la pluie'],
+  comet: ['Comète', 3, 'la nuit'], owl: ['Hibou', 3, 'la nuit'], lanterns: ['Lanternes', 3, 'au coucher'], fireworks: ["Feu d'artifice", 3, 'le week-end'], fireflies: ['Lucioles', 3, "les nuits d'été"], rocket: ['Fusée', 3, 'la nuit'], meteors: ["Pluie d'étoiles", 3, 'mi-août'], cloudface: ['Nuage rieur', 3, 'le jour'],
+  ufo: ['Ovni', 4, 'la nuit'], aurora: ['Aurore boréale', 4, 'la nuit'], sleigh: ['Traîneau', 4, 'en décembre'], whale: ['Baleine céleste', 4, "n'importe quand"], phoenix: ['Phénix', 4, 'au coucher'], witch: ['Sorcière', 4, 'en octobre'], hearts: ['Cœurs', 4, 'à la Saint-Valentin'],
+}
+const RARITY = { 1: ['Commun', '#9aa4bf'], 2: ['Peu commun', '#4fd18b'], 3: ['Rare', '#4da3ff'], 4: ['Légendaire', '#ffb020'] }
+const ANYWHERE = ['rainbow', 'aurora', 'bolt', 'meteors', 'fireworks', 'fireflies', 'bubbles', 'petals', 'leaves', 'lanterns', 'hearts']
+const coll = () => S.collection || (S.collection = {})
+function evPoints(E) { if (E.list) return E.list.map(o => [o.x, o.y]); if (E.pts) return E.pts; return E.x != null ? [[E.x, E.y]] : [] }
+function tryCatch(e) {
+  if (view !== 'home' || !Sky.ev || Sky.ev.caught) return
+  if (e.target.closest('button, a, input, textarea, .ctx, .sheet, .tabbar')) return
+  const sk = $('sky').getBoundingClientRect(), lx = (e.clientX - sk.left) / 3, ly = (e.clientY - sk.top) / 3, E = Sky.ev
+  const pts = evPoints(E), r = E.type === 'whale' ? 22 : 14
+  let hit = ANYWHERE.includes(E.type) ? [lx, ly] : null
+  if (!hit) for (const [x, y] of pts) if (Math.hypot(x - lx, y - ly) < r) { hit = [x, y]; break }
+  if (!hit) return
+  E.caught = true
+  const img = snapshot(hit[0], hit[1]), c = coll(), prev = c[E.type], info = EVENTS[E.type] || [E.type, 1, '']
+  c[E.type] = { n: (prev?.n || 0) + 1, first: prev?.first || now(), last: now(), img, updatedAt: now() }
+  persist(); haptic(prev ? 'success' : 'party')
+  photoAnim(e.clientX, e.clientY, img, info[0], !prev, RARITY[info[1]], c[E.type].n)
+  setTimeout(() => { if (Sky.ev === E) { Sky.ev = null; Sky.nextEv = Sky.t + rr(5, 14) * 60 } }, 250)
+  renderAlbumBtn()
+}
+// photo : un carré du ciel autour de l'événement, gardé en pixel art (48×48)
+function snapshot(x, y) {
+  try { const src = $('sky'), k = src.width / Sky.lw, sz = 44, c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, (x - sz / 2) * k, (y - sz / 2) * k, sz * k, sz * k, 0, 0, 48, 48); return c.toDataURL('image/png') } catch { return '' }
+}
+function photoAnim(cx, cy, img, name, isNew, rar, n) {
+  const flash = document.createElement('div'); flash.className = 'cam-flash'; document.body.appendChild(flash); setTimeout(() => flash.remove(), 400)
+  const card = document.createElement('div'); card.className = 'polaroid'
+  card.innerHTML = `<img src="${img}" alt=""><b>${esc(name)}</b>${isNew ? `<span style="color:${rar[1]}">Nouveau · ${rar[0]}</span>` : `<span>×${n}</span>`}`
+  card.style.left = cx + 'px'; card.style.top = cy + 'px'; document.body.appendChild(card)
+  const tgt = $('album-btn')?.getBoundingClientRect(), dx = tgt ? tgt.left + tgt.width / 2 - cx : 0, dy = tgt ? tgt.top + tgt.height / 2 - cy : -200
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still || !card.animate) { setTimeout(() => card.remove(), 1400) }
+  else card.animate([
+    { transform: 'translate(-50%,-50%) scale(.2) rotate(-14deg)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1.08) rotate(-4deg)', opacity: 1, offset: .18 },
+    { transform: 'translate(-50%,-50%) scale(1) rotate(-5deg)', opacity: 1, offset: .62 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.12) rotate(8deg)`, opacity: .2 },
+  ], { duration: 1700, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => { card.remove(); const b = $('album-btn'); b?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 300 }) }
+  toast(isNew ? `📸 ${name} ajouté à ta collection !` : `📸 ${name} · ×${n}`)
+}
+function renderAlbumBtn() { const b = $('album-btn'); if (b) b.querySelector('em').textContent = `${Object.keys(coll()).filter(k => EVENTS[k]).length}/${Object.keys(EVENTS).length}` }
+function collectionHtml() {
+  const c = coll(), keys = Object.keys(EVENTS), got = keys.filter(k => c[k]).length
+  const blocks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(got / keys.length * 20) ? 'on' : ''}"></i>`).join('')
+  const order = keys.sort((a, b) => EVENTS[a][1] - EVENTS[b][1])
+  return `<h2 style="margin-bottom:4px">Ma collection</h2><p class="hint" style="margin-bottom:10px">${got} sur ${keys.length} · touche ce qui passe dans le ciel de l'accueil pour le prendre en photo.</p><div class="coll-bar">${blocks}</div>
+    <div class="coll-grid">${order.map(k => { const [n, r, when] = EVENTS[k], it = c[k], rr2 = RARITY[r]; return it ? `<div class="coll-card" style="--rc:${rr2[1]}"><img src="${it.img}" alt=""><b>${esc(n)}</b><span>${rr2[0]}${it.n > 1 ? ' · ×' + it.n : ''}</span></div>` : `<div class="coll-card off" style="--rc:${rr2[1]}"><div class="q">?</div><b>???</b><span>${esc(when)}</span></div>` }).join('')}</div>`
+}
+function openCollection() { openSheet('collection') }
+
 const HAPTICS = {
   tap: [0],                                   // un bouton
   plus: [0, 70],                              // ＋ / Nouvelle idée : double tic franc
@@ -1163,6 +1246,7 @@ function haptic(name) {
 }
 const buzz = ms => haptic(Array.isArray(ms) ? 'success' : 'tap')
 // un « tic » à chaque bouton touché, sauf si le bouton a déjà sa propre vibration
+document.addEventListener('pointerup', e => { if (e.isTrusted) try { tryCatch(e) } catch {} })
 document.addEventListener('click', e => {
   if (!e.isTrusted || !e.target.closest?.('button, .cday, label.btn, [onclick]') || e.target.closest('label[aria-hidden]')) return
   hapUsed = false
@@ -1665,19 +1749,20 @@ const Sky = {
   /* Événements : un seul à la fois, choisi selon la météo et le moment de la journée */
   pool() {
     const m = this.mode, p = this.period, fx = this.fx(m), d = new Date(), mo = d.getMonth(), day = d.getDate(), wd = d.getDay()
+    const summer = mo >= 5 && mo <= 7, halloween = mo === 9, valentine = mo === 1 && day >= 12 && day <= 16, perseids = mo === 7 && day >= 8 && day <= 16
     const spring = mo >= 2 && mo <= 4, autumn = mo >= 8 && mo <= 10, xmas = mo === 11 && day >= 10, party = (mo === 6 && day === 14) || (mo === 11 && day === 31) || (mo === 0 && day === 1), weekend = wd === 5 || wd === 6
     if (fx === 'orage') return [['bolt', 1]]
     if (m.startsWith('nuit')) {
       if (fx === 'neige') return [['nightPlane', 2], ['shoot', 1], ['sleigh', xmas ? 3 : 0], ['lanterns', 1]]
       if (fx) return [['nightPlane', 2], ['heli', 1], ['owl', 1]]
-      return [['shoot', 3], ['satellite', 2], ['nightPlane', 2], ['bats', 2], ['owl', 2], ['fireworks', party ? 10 : weekend ? 2 : 1], ['comet', 1], ['ufo', 1], ['lanterns', 2], ['aurora', 1], ['heli', 1], ['sleigh', xmas ? 4 : 0]]
+      return [['shoot', 3], ['satellite', 2], ['nightPlane', 2], ['bats', 2], ['owl', 2], ['fireworks', party ? 10 : weekend ? 2 : 1], ['comet', 1], ['ufo', 1], ['lanterns', 2], ['aurora', 1], ['heli', 1], ['sleigh', xmas ? 4 : 0], ['fireflies', summer ? 3 : .6], ['witch', halloween ? 4 : 0], ['hearts', valentine ? 5 : 0], ['rocket', 1], ['meteors', perseids ? 6 : .8], ['whale', .35]]
     }
     if (fx === 'pluie') return [['umbrella', 2], ['birds', 1], ['heli', 1], ['rainbow', 2]]
     if (fx === 'neige') return [['flake', 2], ['birds', 1], ['sleigh', xmas ? 2 : 0]]
     if (m === 'brouillard') return [['birds', 2], ['balloon', 1], ['blimp', 1]]
-    if (m === 'golden') return [['flock', 3], ['birds', 3], ['plane', 1], ['hot', 2], ['lanterns', 2], ['blimp', 1], ['banner', 1], ['paper', 1]]
+    if (m === 'golden') return [['flock', 3], ['birds', 3], ['plane', 1], ['hot', 2], ['lanterns', 2], ['blimp', 1], ['banner', 1], ['paper', 1], ['phoenix', .5], ['paraglider', 1.5], ['hearts', valentine ? 4 : 0], ['whale', .3]]
     const morning = p === 'aube' || p === 'matin'
-    return [['birds', morning ? 6 : 4], ['flock', morning ? 3 : 2], ['plane', 2], ['hot', 1], ['balloon', 1], ['kite', p === 'aprem' ? 3 : 1], ['butterfly', morning ? 3 : 2], ['paper', 2], ['blimp', 1], ['heli', 1], ['banner', p === 'aprem' ? 2 : 1], ['rainbow', m === 'nuages' ? 2 : 0], ['petals', spring ? 3 : 0], ['leaves', autumn ? 3 : 0]]
+    return [['birds', morning ? 6 : 4], ['flock', morning ? 3 : 2], ['plane', 2], ['hot', 1], ['balloon', 1], ['kite', p === 'aprem' ? 3 : 1], ['butterfly', morning ? 3 : 2], ['paper', 2], ['blimp', 1], ['heli', 1], ['banner', p === 'aprem' ? 2 : 1], ['rainbow', m === 'nuages' ? 2 : 0], ['petals', spring ? 3 : 0], ['leaves', autumn ? 3 : 0], ['paraglider', p === 'aprem' ? 2 : 1], ['drone', 1], ['bubbles', 1.5], ['dragonfly', summer ? 2.5 : .4], ['cloudface', .8], ['hearts', valentine ? 4 : 0], ['whale', .3]]
   },
   spawn() {
     const pool = this.pool().filter(([, w]) => w > 0), tot = pool.reduce((a, [, w]) => a + w, 0); let r = Math.random() * tot, type = pool[0][0]
@@ -1714,6 +1799,18 @@ const Sky = {
     if (type === 'lanterns') E.list = Array.from({ length: 4 + Math.floor(Math.random() * 4) }, () => ({ x: rr(lw * .1, lw * .9), y: lh * rr(.75, .95), v: rr(.05, .1), ph: rr(0, 6) }))
     if (type === 'petals' || type === 'leaves') E.list = Array.from({ length: 7 + Math.floor(Math.random() * 5) }, () => ({ x: rr(-10, lw), y: rr(-30, -2), v: rr(.08, .16), ph: rr(0, 6), c: type === 'petals' ? [[255, 190, 210], [255, 160, 190], [255, 225, 235]][Math.floor(Math.random() * 3)] : [[230, 120, 50], [200, 70, 40], [240, 180, 60]][Math.floor(Math.random() * 3)] }))
     if (type === 'fireworks') E.list = Array.from({ length: 3 + Math.floor(Math.random() * 3) }, (_, i) => ({ x: rr(lw * .15, lw * .85), y0: lh * .85, ty: fy(.12, .38), start: i * rr(40, 70), c: [[255, 90, 120], [255, 214, 90], [110, 220, 255], [170, 255, 140], [220, 140, 255]][Math.floor(Math.random() * 5)] }))
+    if (type === 'paraglider') Object.assign(E, { x: x0, y: fy(.08, .28), v: .15 })
+    if (type === 'drone') Object.assign(E, { x: x0, y: fy(.15, .4), v: .22 })
+    if (type === 'bubbles') E.list = Array.from({ length: 5 + Math.floor(Math.random() * 4) }, () => ({ x: rr(lw * .1, lw * .9), y: lh * rr(.75, .95), v: rr(.08, .16), ph: rr(0, 6), r: Math.random() < .4 ? 3 : 2 }))
+    if (type === 'whale') Object.assign(E, { x: dir > 0 ? -26 : lw + 26, y: fy(.14, .32), v: .07 })
+    if (type === 'fireflies') Object.assign(E, { life: 640, list: Array.from({ length: 10 + Math.floor(Math.random() * 6) }, () => ({ x: rr(lw * .05, lw * .95), y: rr(lh * .4, lh * .78), ph: rr(0, 6), vx: rr(-.05, .05), vy: rr(-.03, .03) })) })
+    if (type === 'witch') Object.assign(E, { x: x0, y: fy(.12, .32), v: .36 })
+    if (type === 'hearts') E.list = Array.from({ length: 6 + Math.floor(Math.random() * 4) }, () => ({ x: rr(lw * .1, lw * .9), y: lh * rr(.78, 1), v: rr(.1, .18), ph: rr(0, 6) }))
+    if (type === 'rocket') Object.assign(E, { x: rr(lw * .2, lw * .8), y: lh * .92, v: .25 })
+    if (type === 'phoenix') Object.assign(E, { x: x0, y: fy(.12, .3), v: .32 })
+    if (type === 'meteors') E.list = Array.from({ length: 6 + Math.floor(Math.random() * 4) }, (_, i) => ({ x: rr(lw * .05, lw * .7), y: rr(2, lh * .3), start: i * rr(25, 55) }))
+    if (type === 'dragonfly') Object.assign(E, { x: x0, y: fy(.35, .62), v: .3 })
+    if (type === 'cloudface') Object.assign(E, { x: dir > 0 ? -16 : lw + 16, y: fy(.1, .3), v: .07 })
     if (type === 'bolt') { let x = rr(lw * .15, lw * .85), y = lh * .3; E.pts = []; while (y < lh * .7) { E.pts.push([Math.round(x), Math.round(y)]); y += 1; if (Math.random() < .35) x += Math.random() < .5 ? -1 : 1 } this.flash = 1 }
     this.ev = E
   },
@@ -1748,6 +1845,18 @@ const Sky = {
     else if (E.type === 'lanterns') { E.list.forEach(l => { l.y -= l.v * dt; l.x += Math.sin(t * .02 + l.ph) * .05 * dt; const fl = Math.floor(t / 6 + l.ph) % 3 ? [255, 170, 70] : [255, 200, 100]; put(l.x, l.y, [255, 230, 150]); put(l.x + 1, l.y, [255, 230, 150]); put(l.x, l.y + 1, fl); put(l.x + 1, l.y + 1, fl); put(l.x, l.y + 2, [230, 110, 50]); put(l.x + 1, l.y + 2, [230, 110, 50]) }); done = E.list.every(l => l.y < -4) }
     else if (E.type === 'petals' || E.type === 'leaves') { E.list.forEach(l => { l.y += l.v * dt; l.x += Math.sin(t * .03 + l.ph) * .12 * dt + .03 * dt; put(l.x, l.y, l.c); if (Math.floor(t * .1 + l.ph) % 2) put(l.x + 1, l.y, l.c); else put(l.x, l.y + 1, l.c) }); done = E.list.every(l => l.y > lh * .8) }
     else if (E.type === 'fireworks') { let all = true; E.list.forEach(f => { const k = E.t - f.start; if (k < 0) { all = false; return } const rise = 45; if (k < rise) { all = false; const y = f.y0 + (f.ty - f.y0) * (k / rise); put(f.x, y, [255, 240, 200]); put(f.x, y + 1, [255, 180, 120]); put(f.x, y + 2, [180, 120, 90]) } else if (k < rise + 70) { all = false; const q = (k - rise) / 70; for (let i = 0; i < 18; i++) { const ang = i / 18 * Math.PI * 2, r = q * 13, x = f.x + Math.cos(ang) * r, y = f.ty + Math.sin(ang) * r + q * q * 6; if (scHash(i * 7 + f.x, Math.floor(k / 3)) > q * .8) put(x, y, q < .3 ? [255, 255, 255] : f.c); if (q < .5) put(f.x + Math.cos(ang) * r * .5, f.ty + Math.sin(ang) * r * .5, f.c) } } }); if (E.t < 30) all = false; done = all }
+    else if (E.type === 'paraglider') { E.x += E.dir * E.v * dt; E.y += .006 * dt; const y = E.y + Math.sin(t * .03) * 1.2, cols = [[255, 70, 90], [255, 214, 90], [80, 170, 255]]; for (let i = -5; i <= 5; i++) { const wy = y - 7 + (Math.abs(i) > 3 ? 1 : 0) + (Math.abs(i) > 4 ? 1 : 0); put(E.x + i, wy, cols[(i + 6) % 3]); put(E.x + i, wy + 1, cols[(i + 6) % 3].map(v => v * .75)) } for (let k = 1; k < 5; k++) { put(E.x - 4 + k * .8, y - 5 + k, [200, 200, 210]); put(E.x + 4 - k * .8, y - 5 + k, [200, 200, 210]) } put(E.x, y, [60, 60, 80]); put(E.x, y + 1, [40, 90, 200]); done = out(E.x - E.dir * 6) }
+    else if (E.type === 'drone') { E.x += E.dir * E.v * dt * (Math.sin(E.t * .02) > .6 ? .1 : 1); const y = E.y + Math.sin(t * .08) * 1, dk = [60, 64, 78]; for (let i = -2; i <= 2; i++) put(E.x + i, y, dk); put(E.x, y + 1, dk); const sp = Math.floor(t / 2) % 2 ? [170, 176, 190] : [110, 116, 130]; for (const sx of [-3, 3]) { put(E.x + sx - 1, y - 1, sp); put(E.x + sx, y - 1, sp); put(E.x + sx + 1, y - 1, sp) } if (Math.floor(t / 15) % 2) put(E.x - 2 * E.dir, y, [255, 60, 60]); else put(E.x + 2 * E.dir, y, [80, 255, 120]); done = out(E.x) }
+    else if (E.type === 'bubbles') { E.list.forEach(b => { b.y -= b.v * dt; b.x += Math.sin(t * .04 + b.ph) * .1 * dt; for (let a = 0; a < 12; a++) { const an = a / 12 * Math.PI * 2; put(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, a % 4 === 0 ? [255, 200, 240] : [200, 230, 255]) } put(b.x - b.r * .4, b.y - b.r * .4, [255, 255, 255]) }); done = E.list.every(b => b.y < -5) }
+    else if (E.type === 'whale') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .015) * 2, f = E.dir, blue = [64, 104, 186], dark = [44, 72, 140], belly = [190, 214, 240]; for (let j = -4; j <= 4; j++) for (let i = -11; i <= 11; i++) { const e = (i / 11.5) ** 2 + (j / 4.5) ** 2; if (e < 1) put(E.x + i * f, y + j, j > 1 ? belly : j < -2 ? dark : blue) } const tail = Math.floor(t / 20) % 2; for (let k = 0; k < 4; k++) { put(E.x - f * (12 + k), y - 1 - (tail ? k : 0), dark); put(E.x - f * (12 + k), y + 1 + (tail ? 0 : k), dark) } put(E.x + f * 7, y - 1, [255, 255, 255]); put(E.x + f * 7, y - 2, [20, 30, 60]); for (let k = -4; k <= 3; k++) put(E.x + f * k, y + 2, [150, 180, 220]); if (Math.floor(t / 90) % 3 === 0) for (let k = 0; k < 4; k++) put(E.x + f * 4 + (k % 2 ? 1 : -1) * (k >> 1), y - 6 - k, [190, 225, 255]); done = out(E.x - f * 18) }
+    else if (E.type === 'fireflies') { const a = E.t < 100 ? E.t / 100 : E.t > E.life - 100 ? Math.max(0, (E.life - E.t) / 100) : 1; E.list.forEach(f => { f.x += f.vx * dt + Math.sin(t * .02 + f.ph) * .05; f.y += f.vy * dt + Math.cos(t * .017 + f.ph) * .04; const on = Math.sin(t * .06 + f.ph * 3); if (on > .2 && scHash(f.ph * 100, Math.floor(t / 8)) < a) { put(f.x, f.y, on > .7 ? [240, 255, 140] : [180, 230, 90]); if (on > .8) { put(f.x + 1, f.y, [120, 160, 60]); put(f.x - 1, f.y, [120, 160, 60]) } } }); done = E.t > E.life }
+    else if (E.type === 'witch') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .05) * 2, f = E.dir, br = [130, 90, 50], dk = [40, 24, 56]; for (let k = -5; k <= 3; k++) put(E.x + k * f, y + 2, br); for (let k = 0; k < 3; k++) { put(E.x - f * (6 + k), y + 1 + (k % 2), [210, 170, 90]); put(E.x - f * (6 + k), y + 3 - (k % 2), [210, 170, 90]) } for (let j = -3; j <= 1; j++) put(E.x, y + j, dk); put(E.x + f, y - 1, dk); put(E.x - f, y, dk); put(E.x - f * 2, y + 1, dk); put(E.x, y - 4, dk); put(E.x - f, y - 4, dk); put(E.x + f, y - 4, dk); put(E.x, y - 5, dk); put(E.x - f, y - 6, dk); put(E.x + f, y - 2, [140, 220, 120]); done = out(E.x - f * 10) }
+    else if (E.type === 'hearts') { E.list.forEach(h => { h.y -= h.v * dt; h.x += Math.sin(t * .03 + h.ph) * .08 * dt; const c = [255, 90, 140], l = [255, 170, 200]; [[-2, 0], [-1, -1], [1, -1], [2, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3], [0, 0], [-1, 0], [1, 0]].forEach(([dx, dy]) => put(h.x + dx, h.y + dy, dy < 1 && dx < 0 ? l : c)) }); done = E.list.every(h => h.y < -6) }
+    else if (E.type === 'rocket') { E.v = Math.min(1.6, E.v + .012 * dt); E.y -= E.v * dt; const x = E.x, y = E.y; put(x, y - 3, [255, 60, 60]); for (let j = -2; j <= 2; j++) { put(x, y + j, [235, 238, 245]); put(x + 1, y + j, [200, 206, 220]) } put(x - 1, y + 2, [255, 60, 60]); put(x + 2, y + 2, [255, 60, 60]); const fl = Math.floor(t / 2) % 2; put(x, y + 3, [255, 214, 90]); put(x + 1, y + 3, [255, 140, 40]); put(x + fl, y + 4, [255, 90, 30]); for (let k = 0; k < 14; k++) if (scHash(k, Math.floor(t / 4)) > .35) put(x + Math.sin(k) * .8, y + 6 + k * 1.6, [200 - k * 6, 200 - k * 6, 210 - k * 6]); done = y < -12 }
+    else if (E.type === 'phoenix') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .04) * 2, f = E.dir, up = Math.floor(t * .14) % 2, cols = [[255, 220, 90], [255, 150, 40], [230, 70, 40]]; for (let i = -1; i <= 2; i++) put(E.x + i * f, y, cols[1]); put(E.x + 3 * f, y - 1, cols[0]); put(E.x + 4 * f, y - 1, [255, 255, 200]); for (let k = 1; k <= 4; k++) { put(E.x - k * f * .5, y + (up ? -k : k * .5), cols[k % 3]); put(E.x + k * f * .3, y + (up ? -k : k * .5), cols[(k + 1) % 3]) } for (let k = 0; k < 16; k++) if (scHash(k, Math.floor(t / 3)) > .4) put(E.x - f * (3 + k), y + Math.sin(k + t * .1) * 1.5, cols[k % 3]); done = out(E.x - f * 20) }
+    else if (E.type === 'meteors') { let all = true; E.list.forEach(m2 => { const k = E.t - m2.start; if (k < 0) { all = false; return } if (k > 34) return; all = false; const x = m2.x + k * 1.6, y = m2.y + k * .7; for (let q = 0; q < 8; q++) put(x - q * 1.6, y - q * .7, q < 2 ? [255, 255, 255] : q < 5 ? [190, 205, 255] : [110, 125, 200]) }); done = all && E.t > 40 }
+    else if (E.type === 'dragonfly') { const dart = Math.sin(E.t * .05) > .3; E.x += E.dir * E.v * dt * (dart ? 2.2 : .1); const y = E.y + Math.sin(t * .1) * (dart ? .3 : 1.5), f = E.dir, body = [40, 170, 170]; for (let k = -2; k <= 3; k++) put(E.x + k * f, y, body); put(E.x + 4 * f, y, [20, 90, 100]); const wf = Math.floor(t / 2) % 2 ? [220, 240, 255] : [170, 200, 230]; put(E.x, y - 1, wf); put(E.x + f, y - 1, wf); put(E.x, y + 1, wf); put(E.x + f, y + 1, wf); put(E.x - f, y - 2, wf); put(E.x + 2 * f, y - 2, wf); done = out(E.x) }
+    else if (E.type === 'cloudface') { E.x += E.dir * E.v * dt; const y = E.y + Math.sin(t * .02), W2 = [255, 255, 255], G2 = [214, 224, 238]; [[0, 0, 4], [4, -2, 3.5], [8, 0, 4], [-4, 1, 3]].forEach(([dx, dy, r]) => { for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) if (i * i + j * j <= r * r) put(E.x + dx + i, y + dy + j, j > 1 ? G2 : W2) }); const blink = Math.floor(t / 60) % 5 === 0; put(E.x + 1, y, [40, 40, 60]); put(E.x + 6, y, [40, 40, 60]); if (!blink) { put(E.x + 1, y - 1, [40, 40, 60]); put(E.x + 6, y - 1, [40, 40, 60]) } [[2, 2], [3, 3], [4, 3], [5, 2]].forEach(([dx, dy]) => put(E.x + dx, y + dy, [40, 40, 60])); put(E.x - 1, y + 2, [255, 170, 190]); put(E.x + 8, y + 2, [255, 170, 190]); done = out(E.x - E.dir * 14) }
     else if (E.type === 'bolt') { if (E.t < 14 && Math.floor(E.t / 3) % 2 === 0) E.pts.forEach(([x, y]) => { put(x, y, [255, 247, 194]); put(x + 1, y, [255, 255, 255]) }); done = E.t > 22 }
     if (done) { this.ev = null; this.nextEv = t + (this.fx(this.mode) === 'orage' ? rr(4, 12) : rr(5, 16)) * 60 }
   },
@@ -2276,6 +2385,7 @@ function renderSheet() {
   const body = $('sheet-body')
   if (sheetKind === 'video') { const v = vid(openId); if (!v) return closeSheet(); body.innerHTML = videoSheetHtml(v) }
   else if (sheetKind === 'ref') { const r = ref(openId); if (!r) return closeSheet(); body.innerHTML = refDetail(r) }
+  else if (sheetKind === 'collection') { body.innerHTML = collectionHtml() }
   else if (sheetKind === 'plan') {
     const list = videos().filter(v => v.stage < LIVE).sort((a, b) => (a.due ? 1 : 0) - (b.due ? 1 : 0) || b.updatedAt - a.updatedAt)
     body.innerHTML = `<h2 style="margin-bottom:4px">Prévoir le ${new Date(planDay + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2><p class="hint" style="margin-bottom:12px">Choisis une vidéo en cours, ou crée-en une.</p>
@@ -2509,6 +2619,7 @@ function merge(remote) {
   const logs = new Map(S.log.map(l => [l.id, l])); (remote.log || []).forEach(l => logs.has(l.id) || logs.set(l.id, l))
   S.log = [...logs.values()].sort((a, b) => a.at - b.at).slice(-3000)
   if (remote.settings && (remote.settings.updatedAt || 0) > (S.settings.updatedAt || 0)) S.settings = remote.settings
+  if (remote.collection) { const c = S.collection || (S.collection = {}); for (const [k, v] of Object.entries(remote.collection)) if (!c[k] || (v.updatedAt || 0) > (c[k].updatedAt || 0)) c[k] = v }
   try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {}
 }
 // Les images encore en cours d'envoi restent sur l'appareil jusqu'à ce qu'elles aient une adresse en ligne
